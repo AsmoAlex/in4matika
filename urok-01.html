@@ -19,7 +19,7 @@ button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid va
 .wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
 .grid{background-color:#fff;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:34px 34px}
 .h{font-family:var(--disp);font-weight:900;text-transform:uppercase;line-height:.98;letter-spacing:-.025em;position:relative;font-size:clamp(28px,7.2vw,104px)}
-.ln{display:block;clip-path:inset(0 -100vw);padding:.11em 0 .15em;line-height:.88}.ln+.ln{margin-top:-.14em}.ln>span{display:inline-block;transform:translateY(110%);transition:transform .9s cubic-bezier(.2,.85,.2,1) var(--d,0s)}.in .ln>span,.ln.in>span{transform:none}
+.ln{display:block;clip-path:inset(0 -100vw);padding:.11em 0 .15em;line-height:.88}.ln+.ln{margin-top:-.14em}.ln>span{display:block;transform:translateY(110%);transition:transform .9s cubic-bezier(.2,.85,.2,1) var(--d,0s)}.in .ln>span,.ln.in>span{transform:none}
 .pill{display:inline-flex;align-items:center;gap:.5em;padding:.6em 1.15em;border-radius:999px;font-weight:800;font-size:15px;line-height:1.1;color:var(--ink);background:#fff;white-space:nowrap;transition:transform .25s,box-shadow .25s}
 .pill svg{width:30px;height:12px}
 button.pill:hover,a.pill:hover{transform:translateY(-3px) rotate(-2deg);box-shadow:0 6px 0 var(--ink)}
@@ -66,7 +66,7 @@ section{position:relative}
 .win .tb{display:flex;align-items:center;gap:6px;padding:10px 14px;background:#eef1ff;font-size:12px;font-weight:800}.win .tb i{width:10px;height:10px;border-radius:50%;background:var(--red)}.win .tb i+i{background:var(--lime)}.win .tb i+i+i{background:var(--vio)}
 .win pre{margin:0;padding:16px 18px;font:500 clamp(13px,1.6vw,17px)/1.6 var(--mono);white-space:pre}
 .k{color:#8a2fd6}.s{color:#16a34a}.n{color:#1d4ed8}.c{color:#e0245e}.kw{color:#f07400}
-.cur{position:absolute;z-index:4;display:flex;align-items:flex-start;gap:2px;font-size:13px;font-weight:800}.cur svg{width:26px;height:26px}.cur span{padding:3px 10px;border-radius:999px;margin-top:20px}
+.mcur{position:absolute;z-index:4;display:flex;align-items:flex-start;gap:2px;font-size:13px;font-weight:800}.mcur svg{width:26px;height:26px}.mcur span{padding:3px 10px;border-radius:999px;margin-top:20px}
 .cur1{color:var(--pink);animation:c1 9s ease-in-out infinite}.cur1 span{background:var(--pink);color:#fff}
 .cur2{color:var(--lime);animation:c2 11s ease-in-out infinite}.cur2 span{background:var(--lime);color:var(--ink)}
 @keyframes c1{0%,100%{left:12%;top:72%}30%{left:40%;top:30%}60%{left:30%;top:62%}}
@@ -102,8 +102,8 @@ section{position:relative}
       <span class="chip pill p-vio rv" style="right:8%;bottom:24%;--r:6deg;--d:.4s">алгоритм</span>
       <span class="chip pill p-red rv" style="left:8%;bottom:2%;--r:4deg;--d:.5s">print()</span>
       <span class="chip pill rv" style="right:30%;bottom:0;--r:-3deg;--d:.6s">змінні</span>
-      <div class="cur cur1"><svg><use href="#i-cur"/></svg><span>Ти</span></div>
-      <div class="cur cur2"><svg><use href="#i-cur"/></svg><span>Python</span></div>
+      <div class="mcur cur1"><svg><use href="#i-cur"/></svg><span>Ти</span></div>
+      <div class="mcur cur2"><svg><use href="#i-cur"/></svg><span>Python</span></div>
     </div>
   </div>
   <div class="sc-t" style="--c:var(--lime);margin-top:-10px"></div>
@@ -687,7 +687,7 @@ robot.jump()</textarea>
 .nv button:disabled{opacity:.35;cursor:default}
 #cnt2{font:700 14px var(--mono);min-width:56px;text-align:center;white-space:nowrap}.nv button{white-space:nowrap}
 #fs{background:none!important;font-size:18px;padding:0 10px}
-.dhome{display:grid;place-items:center;height:40px;padding:0 14px;border-radius:999px;background:#2b2b35;color:#fff;text-decoration:none;font:900 15px var(--disp);letter-spacing:-.03em}.dhome b{color:var(--lime)}.dhome:hover{background:var(--vio)}
+.dhome{white-space:nowrap;flex:none;display:flex;align-items:center;height:40px;padding:0 14px;border-radius:999px;background:#2b2b35;color:#fff;text-decoration:none;font:900 15px var(--disp);letter-spacing:-.03em}.dhome b{color:var(--lime)}.dhome:hover{background:var(--vio)}
 @media(max-width:520px){.seg button{padding:8px 11px;font-size:13px}.nv button{padding:0 12px;font-size:18px}.nv .tx{display:none}#fs{display:none}#cnt2{min-width:44px;font-size:13px}}
 .slides,.slides body{overflow:hidden;height:100%}
 .slides [data-name]:not(.cur){display:none}
@@ -723,6 +723,31 @@ pre{cursor:zoom-in}
   <div class="nv"><button id="prv" aria-label="Попередній слайд">‹<span class="tx"> Назад</span></button><span id="cnt2">1 / 1</span><button id="nxt" aria-label="Наступний слайд"><span class="tx">Далі </span>›</button><button id="fs" aria-label="На весь екран" title="На весь екран">⛶</button></div>
 </div>
 
+<style>
+/* ---------- mobile ---------- */
+@media(max-width:600px){
+ .rv.in{transform:none}
+ .lead{line-height:1.38}.lead u{text-underline-offset:3px;text-decoration-thickness:2px}
+ .big2{line-height:1.3}
+ .h .stk{width:34px!important;opacity:.85}
+ section:not(.hero) .h .stk{display:none}
+ .hero .stage,.slides .hero.cur .stage{height:auto!important;display:flex;flex-direction:column;gap:14px;margin-top:30px}
+ .hero .stage .win{position:relative;left:auto!important;right:auto!important;top:auto!important;width:100%!important}
+ .hero .stage .chip,.hero .stage .mcur{display:none}
+ .win pre{font-size:13px}
+ .idle pre,.idle .sh pre{font-size:13px;overflow-x:auto}
+ .idle .menu .lang{display:none}
+ .colors .sw{font-size:18px}
+ .cmp pre,.panel pre,.chal pre{font-size:13px}
+ .fan .c{min-height:0}
+ .fan .bg{width:110px;height:110px;opacity:.25}
+ .pyg .id{box-shadow:8px 8px 0 var(--blue)}
+ .dock{gap:4px;padding:5px}.dhome{padding:0 11px;font-size:14px}
+ .slides [data-name].cur:not(.hero){padding-top:22px}
+ .gcard h3{font-size:34px}
+ .alt{flex-direction:column}
+}
+</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
@@ -777,7 +802,7 @@ function onScroll(){
  ticking=false;
  const h=document.documentElement,max=h.scrollHeight-innerHeight;
  $('#bar').style.width=(slideMode?(si+1)/slides.length*100:(max>0?scrollY/max*100:0))+'%';
- if(!reduce)for(const s of stks){const r=s.parentElement.getBoundingClientRect();const off=(r.top+r.height/2-innerHeight/2);s.style.transform=`translateY(${(off*+s.dataset.sp).toFixed(1)}px)`}
+ if(!reduce)for(const s of stks){const r=s.parentElement.getBoundingClientRect();const off=(r.top+r.height/2-innerHeight/2);s.style.transform=`translateY(${Math.max(-90,Math.min(90,off*+s.dataset.sp)).toFixed(1)}px)`}
 }
 addEventListener('scroll',()=>{if(!ticking){ticking=true;requestAnimationFrame(onScroll)}},{passive:true,capture:true});
 addEventListener('resize',onScroll);onScroll();
