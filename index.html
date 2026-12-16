@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>in4матика — уроки інформатики</title>
+<meta name="claude:search" content="Головна сторінка проєкту in4матика: інтерактивні уроки інформатики для 7 класу. Великий напис in4матика по центру на синьому тлі з кольоровими наліпками і перелік уроків розділу 5 «Графічне програмування», з якого можна відкрити потрібний урок.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Manrope:wght@500;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--blue:#3a5ff0;--lime:#d3f75b;--pink:#f2559b;--vio:#b89cf7;--red:#ff5b3a;--ink:#16161b;--mono:"JetBrains Mono",ui-monospace,monospace;--disp:"Unbounded","Arial Black",sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--blue);color:var(--ink);font:500 17px/1.55 "Manrope",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}
+a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+.pill{display:inline-flex;align-items:center;gap:.5em;padding:.6em 1.15em;border-radius:999px;font-weight:800;font-size:15px;line-height:1.1;color:var(--ink);background:#fff;white-space:nowrap;text-decoration:none;transition:transform .25s,box-shadow .25s}
+a.pill:hover{transform:translateY(-3px) rotate(-2deg);box-shadow:0 6px 0 var(--ink)}
+.p-lime{background:var(--lime)}.p-pink{background:var(--pink);color:#fff}.p-vio{background:var(--vio);color:#fff}.p-red{background:var(--red);color:#fff}.p-ink{background:var(--ink);color:#fff}
+.stk{position:absolute;pointer-events:none;z-index:2}.stk svg{width:100%;height:100%;display:block}
+.spin{animation:spin 16s linear infinite}.wob{animation:wob 4s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes wob{50%{transform:rotate(14deg) scale(1.08)}}
+.rv{opacity:0;transform:translateY(40px) rotate(calc(var(--r,0deg) - 3deg));transition:opacity .8s,transform .9s cubic-bezier(.2,.85,.2,1);transition-delay:var(--d,0s)}.rv.in{opacity:1;transform:rotate(var(--r,0deg))}
+
+.hero{min-height:100svh;display:flex;flex-direction:column;color:#fff;background-image:linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px);background-size:34px 34px;overflow:hidden}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:18px}
+.logo{font-family:var(--disp);font-weight:900;font-size:22px;color:#fff;text-decoration:none;letter-spacing:-.03em}.logo b{color:var(--lime)}
+.center{flex:1;display:grid;place-items:center;text-align:center;padding:40px 0 60px}
+.big{position:relative;font-family:var(--disp);font-weight:900;font-size:clamp(56px,13vw,200px);line-height:.95;letter-spacing:-.045em}
+.big .w{display:inline-block;animation:up 1s cubic-bezier(.2,.85,.2,1) both}
+.big b{color:var(--lime);display:inline-block;animation:pop 1s .35s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes up{from{transform:translateY(40%);opacity:0}}@keyframes pop{from{transform:scale(.3) rotate(-30deg);opacity:0}}
+.sub{font-weight:800;font-size:clamp(15px,1.8vw,21px);margin-top:20px;opacity:.95}
+.cta{margin-top:30px}.cta .pill{font-size:clamp(16px,1.6vw,19px);padding:.85em 1.6em}
+.cta svg{width:14px;height:20px}
+
+.lessons{background:#fff;border-radius:40px 40px 0 0;padding:clamp(50px,8vw,100px) 0 clamp(50px,7vw,90px);background-image:linear-gradient(rgba(58,95,240,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(58,95,240,.12) 1px,transparent 1px);background-size:34px 34px}
+.lessons h2{font-family:var(--disp);font-weight:900;text-transform:uppercase;font-size:clamp(30px,5.5vw,76px);line-height:1;letter-spacing:-.025em;text-align:center;color:var(--blue)}
+.kick{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:18px 0 40px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+.les{position:relative;display:flex;flex-direction:column;gap:12px;border:3px solid var(--ink);border-radius:30px;padding:clamp(20px,2.6vw,30px);min-height:250px;text-decoration:none;color:var(--ink);background:#fff;transition:transform .3s cubic-bezier(.2,.85,.2,1),box-shadow .3s}
+a.les{background:var(--lime);box-shadow:10px 10px 0 var(--blue)}
+a.les:hover{transform:translate(-4px,-6px) rotate(-1deg);box-shadow:16px 16px 0 var(--blue)}
+.les .num{font:700 14px var(--mono);background:var(--ink);color:#fff;border-radius:999px;padding:4px 12px;align-self:flex-start}
+.les h3{font-family:var(--disp);font-weight:900;text-transform:uppercase;font-size:clamp(24px,2.6vw,36px);line-height:1;letter-spacing:-.02em}
+.les p{font-weight:700;font-size:16px}
+.les .go{margin-top:auto;align-self:flex-start}
+.les .go svg{width:30px;height:12px}
+.les.soon{border-style:dashed;border-color:#b9c3f4;color:#6b7280;background:rgba(255,255,255,.8)}
+.les.soon .num{background:#e4e8ff;color:var(--blue)}
+.les.soon h3{color:#9aa3c8}
+.tag{margin-top:auto;align-self:flex-start;font-weight:800;font-size:13px;background:#eef1ff;color:var(--blue);border-radius:999px;padding:4px 12px}
+
+.foot{background:var(--ink);color:#fff;padding:40px 0 46px;text-align:center}
+.foot .logo{font-size:30px}
+.foot p{margin-top:14px;font-size:14px;line-height:1.6;opacity:.8;max-width:680px;margin-left:auto;margin-right:auto}
+.foot p b{opacity:1;color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-burst" viewBox="0 0 100 100"><path id="burstp" fill="currentColor"/></symbol>
+<symbol id="i-flower" viewBox="0 0 100 100"><g fill="currentColor"><circle cx="50" cy="27" r="23"/><circle cx="73" cy="50" r="23"/><circle cx="50" cy="73" r="23"/><circle cx="27" cy="50" r="23"/><circle cx="50" cy="50" r="20"/></g></symbol>
+<symbol id="i-ast" viewBox="0 0 100 100"><g fill="currentColor"><rect x="40" y="4" width="20" height="92" rx="10"/><rect x="40" y="4" width="20" height="92" rx="10" transform="rotate(60 50 50)"/><rect x="40" y="4" width="20" height="92" rx="10" transform="rotate(-60 50 50)"/></g></symbol>
+<symbol id="i-bolt" viewBox="0 0 100 100"><path fill="currentColor" d="M64 2 L16 58 H46 L34 98 L86 38 H56 Z"/></symbol>
+<symbol id="i-spark" viewBox="0 0 100 100"><path fill="currentColor" d="M50 0 C53 33 67 47 100 50 C67 53 53 67 50 100 C47 67 33 53 0 50 C33 47 47 33 50 0Z"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 60 20"><path d="M2 10 H52 M42 3 L54 10 L42 17" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-down" viewBox="0 0 14 20"><path d="M7 1 V17 M1 11 L7 18 L13 11" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+<script>{let d='';for(let k=0;k<32;k++){const r=k%2?31:50,a=k/32*Math.PI*2;d+=(k?'L':'M')+(50+Math.cos(a)*r).toFixed(1)+' '+(50+Math.sin(a)*r).toFixed(1)}document.getElementById('burstp').setAttribute('d',d+'Z')}</script>
+
+<header class="hero" id="top">
+  <div class="wrap nav">
+    <a class="logo" href="#top">in<b>4</b>матика</a>
+    <a class="pill" href="#lessons">Уроки</a>
+  </div>
+  <div class="center">
+    <div>
+      <h1 class="big"><span class="w">in</span><b>4</b><span class="w" style="animation-delay:.12s">матика</span>
+        <span class="stk" style="width:clamp(50px,9vw,130px);aspect-ratio:1;left:-8%;top:-34%;color:var(--pink)"><svg class="spin"><use href="#i-burst"/></svg></span>
+        <span class="stk" style="width:clamp(40px,7vw,100px);aspect-ratio:1;right:-6%;top:-26%;color:var(--lime)"><svg class="wob"><use href="#i-bolt"/></svg></span>
+        <span class="stk" style="width:clamp(44px,8vw,110px);aspect-ratio:1;right:6%;bottom:-48%;color:var(--vio)"><svg class="spin"><use href="#i-ast"/></svg></span>
+        <span class="stk" style="width:clamp(44px,8vw,110px);aspect-ratio:1;left:4%;bottom:-44%;color:var(--red)"><svg class="spin"><use href="#i-flower"/></svg></span>
+      </h1>
+      <p class="sub">Інтерактивні уроки інформатики · 7 клас</p>
+      <div class="cta"><a class="pill p-lime" href="#lessons">Обрати урок <svg><use href="#i-down"/></svg></a></div>
+    </div>
+  </div>
+</header>
+
+<main class="lessons" id="lessons">
+  <div class="wrap">
+    <h2>Обери урок</h2>
+    <div class="kick"><span class="pill p-pink">Розділ 5</span><span class="pill p-lime">Графічне програмування</span></div>
+    <div class="grid">
+      <a class="les rv" href="urok-01.html" style="--r:-1deg">
+        <span class="num">Урок 1 · Тема 17</span>
+        <h3>Привіт, Python!</h3>
+        <p>Що таке програмування й алгоритм, мова Python, перша програма в OnlineGDB і робот Байт.</p>
+        <span class="pill p-ink go">Відкрити урок <svg><use href="#i-arrow"/></svg></span>
+      </a>
+      <div class="les soon rv" style="--d:.08s" aria-disabled="true">
+        <span class="num">Урок 2</span>
+        <h3>Змінні та типи даних</h3>
+        <p>Коробки з іменами, числа й рядки.</p>
+        <span class="tag">незабаром</span>
+      </div>
+      <div class="les soon rv" style="--d:.16s" aria-disabled="true">
+        <span class="num">Урок 3</span>
+        <h3>input() та умови</h3>
+        <p>Програма питає й ухвалює рішення.</p>
+        <span class="tag">незабаром</span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <a class="logo" href="#top">in<b>4</b>матика</a>
+    <p>Розробив <b>Смотріч Олександр</b>, вчитель інформатики Чорноморського Ліцею №2.<br>Створено на основі підручника інформатики для 7 класу авторів Інни Тріщук та Олександра Лазарця.</p>
+  </div>
+</footer>
+
+<script>
+{
+const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}},{threshold:.15});
+document.querySelectorAll('.rv').forEach(el=>io.observe(el));
+}
+</script>
+</body>
+</html>
