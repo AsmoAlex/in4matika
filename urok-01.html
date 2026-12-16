@@ -35,6 +35,14 @@ section{position:relative}
 .lead{font-family:var(--disp);font-weight:700;text-transform:uppercase;font-size:clamp(17px,2.3vw,30px);line-height:1.2;text-align:center;max-width:980px;margin:0 auto}
 .lead u{text-decoration-thickness:3px;text-underline-offset:5px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.lgl{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:28px;color:#fff;text-align:center}
+.lgl .yt{display:inline-flex;align-items:center;gap:10px;background:#ff0033;color:#fff;font:800 15px/1 "Manrope",sans-serif;padding:11px 18px 11px 12px;border-radius:999px;text-decoration:none;box-shadow:0 5px 0 rgba(0,0,0,.35);transition:transform .2s,box-shadow .2s}
+.lgl .yt:hover{transform:translateY(-3px) rotate(-2deg);box-shadow:0 8px 0 rgba(0,0,0,.35)}
+.lgl .yt svg{width:30px;height:22px;flex:none}
+.lgl .yt small{display:block;font-size:11px;font-weight:700;opacity:.85;margin-top:3px}
+.lgl p{font-size:13px;font-weight:700;opacity:.8;margin:0;line-height:1.6}
+.end .lgl{padding-bottom:96px}
+.lgl p a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 </style>
 </head>
 <body>
@@ -673,6 +681,8 @@ robot.jump()</textarea>
     <div class="foot"><span class="pill p-pink">Розділ 5</span><span class="pill p-lime">Графічне програмування</span><span class="pill p-vio">Тема 17</span></div>
     <div class="home"><a class="pill p-ink" href="index.html">← На головну in4матика</a></div>
     <p class="credit">Розробив <b>Смотріч Олександр</b>, вчитель інформатики Чорноморського Ліцею №2.<br>Створено на основі підручника інформатики для 7 класу авторів Інни Тріщук та Олександра Лазарця.</p>
+    <div class="lgl"><a class="yt" href="https://www.youtube.com/@Smotrich_Computer_Science" target="_blank" rel="noopener"><svg viewBox="0 0 30 22" aria-hidden="true"><rect width="30" height="22" rx="6" fill="#fff"/><path d="M12 6.5v9l8-4.5z" fill="#ff0033"/></svg><span>YouTube-канал вчителя<small>@Smotrich_Computer_Science</small></span></a>
+      <p>© In4matika 2027. All rights reserved. · <a href="privacy.html">Політика конфіденційності</a></p></div>
   </div>
 </footer>
 
