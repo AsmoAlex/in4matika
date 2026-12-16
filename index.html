@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>in4матика — уроки інформатики</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%2316161b%22/%3E%3Ctext x=%2232%22 y=%2242%22 font-family=%22Arial Black,Arial,sans-serif%22 font-weight=%22900%22 font-size=%2226%22 text-anchor=%22middle%22 letter-spacing=%22-1.5%22 fill=%22%23fff%22%3Ein%3Ctspan fill=%22%23d3f75b%22%3E4%3C/tspan%3E%3C/text%3E%3C/svg%3E">
 <meta name="claude:search" content="Головна сторінка проєкту in4матика: інтерактивні уроки інформатики для 7 класу. Великий напис in4матика по центру на синьому тлі з кольоровими наліпками і перелік уроків розділу 5 «Графічне програмування», з якого можна відкрити потрібний урок.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -25,11 +26,11 @@ a.pill:hover{transform:translateY(-3px) rotate(-2deg);box-shadow:0 6px 0 var(--i
 .rv{opacity:0;transform:translateY(40px) rotate(calc(var(--r,0deg) - 3deg));transition:opacity .8s,transform .9s cubic-bezier(.2,.85,.2,1);transition-delay:var(--d,0s)}.rv.in{opacity:1;transform:rotate(var(--r,0deg))}
 
 .hero{min-height:100svh;display:flex;flex-direction:column;color:#fff;background-image:linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px);background-size:34px 34px;overflow:hidden}
-.nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:18px}
-.logo{font-family:var(--disp);font-weight:900;font-size:22px;color:#fff;text-decoration:none;letter-spacing:-.03em}.logo b{color:var(--lime)}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:18px;width:100%}
+.logo{display:inline-flex;align-items:center;font-family:var(--disp);font-weight:900;font-size:22px;line-height:1;color:#fff;background:var(--ink);border-radius:.55em;padding:.32em .5em .36em;text-decoration:none;letter-spacing:-.05em;white-space:nowrap;transition:transform .25s}.logo b{color:var(--lime)}.logo:hover{transform:rotate(-4deg) scale(1.05)}
 .center{flex:1;display:grid;place-items:center;text-align:center;padding:40px 0 60px}
-.big{position:relative;font-family:var(--disp);font-weight:900;font-size:clamp(56px,13vw,200px);line-height:.95;letter-spacing:-.045em}
-.big .w{display:inline-block;animation:up 1s cubic-bezier(.2,.85,.2,1) both}
+.big{position:relative;font-family:var(--disp);font-weight:900;font-size:clamp(64px,16.5vw,210px);line-height:.92;letter-spacing:-.045em}
+.big .w{display:block;animation:up 1s cubic-bezier(.2,.85,.2,1) both}
 .big b{color:var(--lime);display:inline-block;animation:pop 1s .35s cubic-bezier(.3,1.6,.5,1) both}
 @keyframes up{from{transform:translateY(40%);opacity:0}}@keyframes pop{from{transform:scale(.3) rotate(-30deg);opacity:0}}
 .sub{font-weight:800;font-size:clamp(15px,1.8vw,21px);margin-top:20px;opacity:.95}
@@ -54,7 +55,7 @@ a.les:hover{transform:translate(-4px,-6px) rotate(-1deg);box-shadow:16px 16px 0 
 .tag{margin-top:auto;align-self:flex-start;font-weight:800;font-size:13px;background:#eef1ff;color:var(--blue);border-radius:999px;padding:4px 12px}
 
 .foot{background:var(--ink);color:#fff;padding:40px 0 46px;text-align:center}
-.foot .logo{font-size:30px}
+.foot .logo{font-size:34px;background:#2b2b35}
 .foot p{margin-top:14px;font-size:14px;line-height:1.6;opacity:.8;max-width:680px;margin-left:auto;margin-right:auto}
 .foot p b{opacity:1;color:#fff}
 @media(max-width:600px){.les{min-height:0}.rv.in{transform:none}.big .stk{opacity:.85}.foot p br{display:none}}
@@ -75,16 +76,16 @@ a.les:hover{transform:translate(-4px,-6px) rotate(-1deg);box-shadow:16px 16px 0 
 
 <header class="hero" id="top">
   <div class="wrap nav">
-    <a class="logo" href="#top">in<b>4</b>матика</a>
+    <a class="logo" href="#top" aria-label="in4матика">in<b>4</b></a>
     <a class="pill" href="#lessons">Уроки</a>
   </div>
   <div class="center">
     <div>
-      <h1 class="big"><span class="w">in</span><b>4</b><span class="w" style="animation-delay:.12s">матика</span>
-        <span class="stk" style="width:clamp(50px,9vw,130px);aspect-ratio:1;left:-8%;top:-34%;color:var(--pink)"><svg class="spin"><use href="#i-burst"/></svg></span>
-        <span class="stk" style="width:clamp(40px,7vw,100px);aspect-ratio:1;right:-6%;top:-26%;color:var(--lime)"><svg class="wob"><use href="#i-bolt"/></svg></span>
-        <span class="stk" style="width:clamp(44px,8vw,110px);aspect-ratio:1;right:6%;bottom:-48%;color:var(--vio)"><svg class="spin"><use href="#i-ast"/></svg></span>
-        <span class="stk" style="width:clamp(44px,8vw,110px);aspect-ratio:1;left:4%;bottom:-44%;color:var(--red)"><svg class="spin"><use href="#i-flower"/></svg></span>
+      <h1 class="big"><span class="w">in<b>4</b></span><span class="w" style="animation-delay:.12s">матика</span>
+        <span class="stk" style="width:clamp(50px,9vw,130px);aspect-ratio:1;left:-4%;top:-4%;color:var(--pink)"><svg class="spin"><use href="#i-burst"/></svg></span>
+        <span class="stk" style="width:clamp(40px,7vw,100px);aspect-ratio:1;right:2%;top:4%;color:var(--lime)"><svg class="wob"><use href="#i-bolt"/></svg></span>
+        <span class="stk" style="width:clamp(44px,8vw,110px);aspect-ratio:1;right:-2%;bottom:-8%;color:var(--vio)"><svg class="spin"><use href="#i-ast"/></svg></span>
+        <span class="stk" style="width:clamp(44px,8vw,110px);aspect-ratio:1;left:2%;bottom:-6%;color:var(--red)"><svg class="spin"><use href="#i-flower"/></svg></span>
       </h1>
       <p class="sub">Інтерактивні уроки інформатики · 7 клас</p>
       <div class="cta"><a class="pill p-lime" href="#lessons">Обрати урок <svg><use href="#i-down"/></svg></a></div>
@@ -121,7 +122,7 @@ a.les:hover{transform:translate(-4px,-6px) rotate(-1deg);box-shadow:16px 16px 0 
 
 <footer class="foot">
   <div class="wrap">
-    <a class="logo" href="#top">in<b>4</b>матика</a>
+    <a class="logo" href="#top" aria-label="in4матика">in<b>4</b></a>
     <p>Розробив <b>Смотріч Олександр</b>, вчитель інформатики Чорноморського Ліцею №2.<br>Створено на основі підручника інформатики для 7 класу авторів Інни Тріщук та Олександра Лазарця.</p>
   </div>
 </footer>
