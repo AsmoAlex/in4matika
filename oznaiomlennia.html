@@ -51,11 +51,22 @@ section{position:relative;padding:clamp(70px,10vw,130px) 0}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .logo{display:inline-flex;align-items:center;font:900 22px/1 var(--disp);color:#fff;background:var(--ink);border-radius:.55em;padding:.32em .5em .36em;text-decoration:none;letter-spacing:-.05em}.logo b{color:var(--lime)}
 .hero{padding-top:0;color:#fff;overflow:hidden}
-.hero h1{font-size:clamp(46px,11vw,170px);text-align:center;margin-top:clamp(30px,6vw,70px)}
-.hero .sub{text-align:center;font-weight:700;font-size:clamp(15px,1.8vw,21px);margin:18px auto 0;max-width:720px}
-.hero .bots{display:flex;justify-content:center;align-items:flex-end;margin-top:20px;gap:0}
-.hero .bots img{width:clamp(110px,18vw,230px);margin:0 -1.5vw}
-.hero .bots img:nth-child(2){width:clamp(150px,24vw,310px);z-index:1;position:relative}
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(10px,3vw,40px);align-items:center;min-height:min(78vh,760px);padding-bottom:40px}
+@media(max-width:860px){.hgrid{grid-template-columns:minmax(0,1fr);min-height:0}.htxt{padding-top:26px}}
+.htxt .hk{justify-content:flex-start}
+.hero h1{font-size:clamp(40px,6.6vw,104px);text-align:left;margin-top:clamp(20px,4vw,40px)}
+.hero .sub{text-align:left;font-weight:700;font-size:clamp(15px,1.6vw,20px);margin:20px 0 0;max-width:560px}
+.hero .cta{justify-content:flex-start}
+.hstage{position:relative;height:clamp(340px,44vw,600px)}
+.hb{position:absolute;bottom:6%}
+.hb canvas{display:block}
+.hb.b2{left:19%;width:62%;height:100%;z-index:3;animation:fl 4.6s ease-in-out infinite}
+.hb.b1{left:-6%;width:48%;height:76%;z-index:2;animation:fl 5.2s ease-in-out -1.4s infinite}
+.hb.b3{right:-6%;width:48%;height:76%;z-index:2;animation:fl 5s ease-in-out -2.6s infinite}
+@keyframes fl{50%{transform:translateY(-14px)}}
+.plat{position:absolute;left:8%;right:8%;bottom:4%;height:14%;border-radius:50%;background:radial-gradient(closest-side,rgba(211,247,91,.55),rgba(211,247,91,0));z-index:1;animation:pl 4.6s ease-in-out infinite}
+@keyframes pl{50%{transform:scale(.92);opacity:.7}}
+.hb.fallback{display:grid;place-items:end center}.hb.fallback img{width:100%}
 .cta{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:24px}
 /* рівні */
 .lv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:40px;align-items:center}
@@ -72,8 +83,15 @@ section{position:relative;padding:clamp(70px,10vw,130px) 0}
 .unl b{font:900 13px var(--disp);background:var(--ink);color:var(--lime);border-radius:999px;padding:4px 10px;flex:none}
 .sw{display:inline-block;width:18px;height:18px;border-radius:6px;vertical-align:-3px}
 /* байтси */
-.bigcoin{width:clamp(140px,22vw,260px);aspect-ratio:1;margin:30px auto 0;background:url(app/assets/baitsy.svg) center/contain no-repeat;animation:flip 4s ease-in-out infinite;filter:drop-shadow(0 16px 0 rgba(0,0,0,.18))}
-@keyframes flip{0%,100%{transform:rotateY(0)}50%{transform:rotateY(180deg) translateY(-10px)}}
+.coin3d{--s:clamp(150px,20vw,240px);width:var(--s);height:calc(var(--s) * 1.25);margin:24px auto 0;perspective:900px;position:relative}
+.cspin{position:absolute;left:0;top:0;width:var(--s);height:var(--s);transform-style:preserve-3d;animation:cspin 5s linear infinite}
+.cspin .l{position:absolute;inset:0;border-radius:50%;background:linear-gradient(90deg,#7a4a00,#e9a514 30%,#ffe27a 50%,#e9a514 70%,#7a4a00)}
+.cspin .f{position:absolute;inset:0;border-radius:50%;background:url(app/assets/baitsy.svg) center/100% no-repeat;backface-visibility:hidden}
+.cspin .f.bk{transform:rotateY(180deg) translateZ(var(--z))}
+.cspin .f.fr{transform:translateZ(var(--z))}
+.cshadow{position:absolute;left:15%;right:15%;bottom:0;height:12%;border-radius:50%;background:radial-gradient(closest-side,rgba(242,181,28,.45),transparent);animation:csh 2.5s ease-in-out infinite}
+@keyframes cspin{0%{transform:translateY(0) rotateY(0)}25%{transform:translateY(-12px) rotateY(90deg)}50%{transform:translateY(0) rotateY(180deg)}75%{transform:translateY(-12px) rotateY(270deg)}100%{transform:translateY(0) rotateY(360deg)}}
+@keyframes csh{50%{transform:scale(.8);opacity:.6}}
 .flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:30px;align-items:stretch}
 @media(max-width:760px){.flow{grid-template-columns:minmax(0,1fr)}}
 .flow .card{text-align:center}
@@ -90,10 +108,19 @@ section{position:relative;padding:clamp(70px,10vw,130px) 0}
 .feat div span{font-size:24px;line-height:1}
 .feat b{display:block;font-weight:900}
 /* магазин */
-.shelf{margin-top:30px}
-.shelf h3{font:900 18px var(--disp);text-transform:uppercase;color:#fff;margin:26px 0 12px;display:flex;align-items:center;gap:10px}
-.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
-.it{background:#fff;border-radius:22px;padding:10px;text-align:center;font-weight:800;font-size:14px;position:relative}
+.upd{display:flex;gap:14px;align-items:center;max-width:760px;margin:26px auto 0;background:var(--lime);color:var(--ink);border-radius:22px;padding:14px 20px;box-shadow:8px 8px 0 var(--ink);text-align:left;font-weight:600;font-size:15px}
+.upd b{display:block;font:900 clamp(15px,1.6vw,19px) var(--disp);text-transform:uppercase;margin-bottom:2px}
+.ud{font-size:34px;animation:spin 6s linear infinite;flex:none}
+.mqs{display:grid;gap:14px;margin-top:30px;width:100vw;position:relative;left:50%;transform:translateX(-50%)}
+.mqr{position:relative;overflow:hidden;padding:40px 0 6px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.mql{position:absolute;left:max(16px,calc(50vw - 560px));top:4px;transform:rotate(-2deg);z-index:3;background:var(--ink);color:#fff;font:900 13px var(--disp);text-transform:uppercase;border-radius:999px;padding:7px 14px;box-shadow:0 4px 0 rgba(0,0,0,.25);pointer-events:none}
+.mqt{display:flex;gap:14px;width:max-content;animation:mq var(--dur,40s) linear infinite}
+.mqr.rev .mqt{animation-direction:reverse}
+.mqr:hover .mqt{animation-play-state:paused}
+@keyframes mq{to{transform:translateX(calc(-50% - 7px))}}
+.mqt .it{width:clamp(130px,13vw,170px);flex:none}
+.it{background:#fff;border-radius:22px;padding:10px;text-align:center;font-weight:800;font-size:14px;position:relative;transition:transform .2s}
+.it:hover{transform:translateY(-4px) rotate(-1.5deg)}
 .it .p{aspect-ratio:1;border-radius:16px;background:radial-gradient(circle at 50% 35%,#fff,#e3e9ff 70%);display:grid;place-items:center;overflow:hidden;margin-bottom:8px;background-size:cover;background-position:center}
 .it .p img{width:100%}.it .p svg{width:70%;height:70%}
 .it.rare{box-shadow:0 0 0 3px #5fb8ff}.it.epic{box-shadow:0 0 0 3px #9b5cff,0 8px 24px rgba(124,58,237,.45)}.it.legend{box-shadow:0 0 0 3px var(--gold),0 8px 28px rgba(242,181,28,.6);background:linear-gradient(160deg,#fff8d6,#ffd24a)}
@@ -150,11 +177,9 @@ footer .credit{font-size:13px;opacity:.8;margin-top:22px;line-height:1.6}
 .slides.back [data-name].cur{animation-name:slInB}
 .slides [data-name].cur>*{flex:none;width:100%}
 .slides [data-name] .h{font-size:clamp(28px,min(6.4vw,11vh),92px)}
-.slides .hero.cur .h{font-size:clamp(44px,min(11vw,17vh),170px)}
-.slides .hero .bots img{width:clamp(90px,min(14vw,20vh),200px)}.slides .hero .bots img:nth-child(2){width:clamp(120px,min(19vw,27vh),270px)}
+.slides .hero.cur .h{font-size:clamp(36px,min(6.4vw,12vh),104px)}.slides .hgrid{min-height:0}.slides .hstage{height:min(62vh,600px)}
 .slides .top{display:none}
-.slides .row{grid-template-columns:repeat(auto-fill,minmax(min(16%,140px),1fr));gap:10px}
-.slides .shelf{margin-top:14px}.slides .shelf h3{margin:14px 0 8px}
+.slides .mqs{margin-top:18px;gap:4px}.slides .mqt .it{width:clamp(110px,min(12vw,17vh),160px)}.slides .upd{margin-top:16px}
 .slides .cards{margin-top:28px}
 .slides .prof{margin-top:22px}.slides .pstage{max-height:56vh;margin:0 auto;width:min(100%,56vh)}
 .slides .feat div{padding:9px 14px}
@@ -179,14 +204,22 @@ footer .credit{font-size:13px;opacity:.8;margin-top:22px;line-height:1.6}
 <header class="hero gridb bg-blue" id="top" data-name="Старт">
   <div class="wrap top"><div class="nav"><a class="logo" href="index.html" aria-label="in4матика — на головну">in<b>4</b></a>
     <div style="display:flex;gap:8px"><a class="pill" href="index.html#lessons">Уроки</a><a class="pill p-lime" href="app/">Увійти</a></div></div></div>
-  <div class="wrap">
-    <h1 class="h"><span class="ln"><span>Знайомся:</span></span><span class="ln"><span style="--d:.12s">in<b style="color:var(--lime)">4</b>матика</span></span>
-      <span class="stk" style="width:clamp(50px,8vw,120px);aspect-ratio:1;left:0;top:-6%;color:var(--pink)"><svg class="spin"><use href="#i-burst"/></svg></span>
-      <span class="stk" style="width:clamp(40px,6vw,96px);aspect-ratio:1;right:2%;top:8%;color:var(--lime)"><svg class="wob"><use href="#i-bolt"/></svg></span>
-    </h1>
-    <p class="sub rv">Платформа, де уроки інформатики — це гра: виконуй завдання, отримуй досвід і Байтси, прокачуй свого робота та змагайся в рейтингу.</p>
-    <div class="bots rv" style="--d:.15s"><img alt="" data-bot='{"costume":"costume-elf","emotion":"happy"}'><img alt="Робот in4 у костюмі мага" data-bot='{"costume":"costume-wizard","emotion":"cool"}'><img alt="" data-bot='{"costume":"costume-67","emotion":"wink"}'></div>
-    <div class="cta"><a class="pill p-lime" href="#what">Як це працює ↓</a></div>
+  <div class="wrap hgrid">
+    <div class="htxt">
+      <div class="kicker hk rv"><span class="pill p-pink">Ознайомлення</span><span class="pill p-lime">7 клас</span></div>
+      <h1 class="h"><span class="ln"><span>Знайомся:</span></span><span class="ln"><span style="--d:.12s">in<b style="color:var(--lime)">4</b>матика</span></span></h1>
+      <p class="sub rv">Платформа, де уроки інформатики — це гра: виконуй завдання, отримуй досвід і Байтси, прокачуй свого робота та змагайся в рейтингу.</p>
+      <div class="cta rv" style="--d:.1s"><a class="pill p-lime" href="#what">Як це працює ↓</a><a class="pill" href="app/">Увійти</a></div>
+    </div>
+    <div class="hstage rv" style="--d:.15s" id="hstage">
+      <span class="stk" style="width:clamp(56px,8vw,120px);aspect-ratio:1;left:4%;top:2%;color:var(--pink)"><svg class="spin"><use href="#i-burst"/></svg></span>
+      <span class="stk" style="width:clamp(44px,6vw,96px);aspect-ratio:1;right:2%;top:10%;color:var(--lime)"><svg class="wob"><use href="#i-bolt"/></svg></span>
+      <span class="stk" style="width:clamp(40px,5vw,80px);aspect-ratio:1;right:10%;bottom:8%;color:var(--vio)"><svg class="spin"><use href="#i-ast"/></svg></span>
+      <div class="hb b1" data-live='{"costume":"costume-elf","emotion":"happy"}'></div>
+      <div class="hb b3" data-live='{"costume":"costume-67","emotion":"wink"}'></div>
+      <div class="hb b2" data-live='{"costume":"costume-wizard","emotion":"cool"}'></div>
+      <div class="plat"></div>
+    </div>
   </div>
 </header>
 
@@ -255,7 +288,7 @@ footer .credit{font-size:13px;opacity:.8;margin-top:22px;line-height:1.6}
     <div class="kicker"><span class="pill p-pink">04</span><span class="pill p-lime">Валюта</span></div>
     <h2 class="h" style="color:#fff"><span class="ln"><span>Байтси</span></span></h2>
     <p class="lead rv" style="color:#fff">Внутрішня валюта in4матики — золоті монети з літерою <u>Б</u></p>
-    <div class="bigcoin" role="img" aria-label="Монета Байтс"></div>
+    <div class="coin3d" role="img" aria-label="Монета Байтс"><div class="cspin" id="cspin"></div><div class="cshadow"></div></div>
     <div class="flow">
       <div class="card rv" style="--r:-1deg"><span style="font-size:34px">💪</span><b>Заробляй</b><p style="font-weight:600;opacity:.8">разом з XP за уроки, ДЗ, тести й активність</p></div>
       <div class="card rv" style="--d:.08s"><span style="font-size:34px">🏦</span><b>Збирай</b><p style="font-weight:600;opacity:.8">баланс видно вгорі кабінету, Байтси не згорають</p></div>
@@ -290,13 +323,11 @@ footer .credit{font-size:13px;opacity:.8;margin-top:22px;line-height:1.6}
     <div class="c"><div class="kicker"><span class="pill p-pink">06</span><span class="pill p-lime">Магазин</span></div>
     <h2 class="h"><span class="ln"><span>Магазин</span></span></h2>
     <p class="lead rv">Витрачай Байтси на речі, які роблять твого робота <u>унікальним</u></p></div>
-    <div class="shelf">
-      <h3>🎽 Костюми</h3>
-      <div class="row" id="rowCos"></div>
-      <h3>🏅 Бейджі</h3>
-      <div class="row" id="rowBdg"></div>
-      <h3>🌄 Фони</h3>
-      <div class="row" id="rowBg"></div>
+    <div class="upd rv"><span class="ud">🔄</span><div><b>Магазин регулярно оновлюється</b>Протягом року з'являються нові костюми, бейджі й фони — зокрема святкові та лімітовані. Заглядай частіше!</div></div>
+    <div class="mqs">
+      <div class="mqr"><span class="mql">🎽 Костюми</span><div class="mqt" id="rowCos"></div></div>
+      <div class="mqr rev"><span class="mql">🏅 Бейджі</span><div class="mqt" id="rowBdg"></div></div>
+      <div class="mqr"><span class="mql">🌄 Фони</span><div class="mqt" id="rowBg"></div></div>
     </div>
     <div class="rars rv"><span class="pill">Звичайне</span><span class="pill" style="box-shadow:0 0 0 3px #5fb8ff">Рідкісне ✨</span><span class="pill" style="box-shadow:0 0 0 3px #9b5cff">Епічне 💜</span><span class="pill" style="background:linear-gradient(160deg,#fff8d6,#ffd24a);box-shadow:0 0 0 3px var(--gold)">Легендарне 👑</span></div>
     <p class="note rv">Деякі речі відкриваються лише з певного рівня. Рідкісніші костюми світяться і мають власні ефекти.</p>
@@ -395,12 +426,25 @@ if ($('#pbot') && R) {
 const COS = [['costume-elf', 'Ельф', ''], ['costume-nicholas', 'Святий Миколай', 'rare'], ['costume-67', '67', 'epic'], ['costume-icezombie', 'Зимовий зомбі', 'epic'], ['costume-wizard', 'Воїн-Маг', 'legend'], ['costume-king', 'Король класу', 'legend']];
 const BDG = [['col-cat', 'Піксель-кіт', ''], ['col-ghost', 'Привид коду', 'rare'], ['col-rocket', 'Ракета', 'rare'], ['col-dragon', 'Кубо-дракон', 'epic'], ['grade-12', 'Іхпторовлщь', 'legend'], ['hacker', 'Хакер', 'epic']];
 const BGS = [['bg-lesson', 'На уроці', ''], ['bg-winter', 'Зимовий', 'rare'], ['bg-space', 'Космічний', 'rare'], ['bg-hell', 'Пекельний', 'epic'], ['bg-disco', 'Disco', 'legend']];
-const item = (cls, inner, name, d, st) => `<div class="it rv ${cls}" style="--d:${d}s"><div class="p" ${st || ''}>${inner}</div>${name}</div>`;
+const item = (cls, inner, name, d, st) => `<div class="it ${cls}"><div class="p" ${st || ''}>${inner}</div>${name}</div>`;
 $('#rowCos').innerHTML = COS.map(([id, n, r], i) => item(r, `<img alt="" src="${snap({ costume: id, emotion: 'happy' }, 300)}">`, n, i * .05)).join('');
 $('#rowBdg').innerHTML = BDG.map(([a, n, r], i) => item(r, B ? B.svg({ art: a, name: n }, 120) : '', n, i * .05)).join('');
 $('#rowBg').innerHTML = BGS.map(([id, n, r], i) => { const st = G ? `style="background-image:url(${G.url(id, 300, 300, 'bg', 240)})"` : ''; const f = G ? G.url(id, 300, 300, 'fg', 240) : '';
   return item(r, `<img alt="" src="${snap({ hoodie: 'blue', accent: 'lime', shoes: 'white', emotion: 'happy' }, 300)}" style="position:relative">${f ? `<img alt="" src="${f}" style="position:absolute;inset:0;width:100%;height:100%">` : ''}`, n, i * .05, st); }).join('');
 $$('#rowBg .p').forEach(p => p.style.position = 'relative');
+/* нескінченна стрічка: дублюємо вміст, доки не стане вдвічі ширшим за екран */
+$$('.mqt').forEach((t, i) => { const one = t.innerHTML; let html = one; while ((html.match(/class="it /g) || []).length < 14) html += one; t.innerHTML = html + html; t.style.setProperty('--dur', (34 + i * 6) + 's'); });
+/* 3D-монета: товщина з шарів */
+const cs = $('#cspin');
+if (cs) { const n = 14, z = 9; let h = ''; for (let k = 0; k < n; k++) h += `<div class="l" style="transform:translateZ(${(-z + 2 * z * k / (n - 1)).toFixed(2)}px)"></div>`; cs.style.setProperty('--z', (z + .5) + 'px'); cs.innerHTML = h + '<div class="f fr"></div><div class="f bk"></div>'; }
+/* живі 3D-роботи в хіро */
+const live = $$('[data-live]'); const stages = [];
+live.forEach(el => {
+  const o = JSON.parse(el.dataset.live);
+  try { if (!R || !window.THREE) throw 0; stages.push(R.mount(el, o)); }
+  catch (e) { const u = snap(o, 400); el.classList.add('fallback'); if (u) el.innerHTML = `<img alt="" src="${u}">`; }
+});
+let wi = 0; setInterval(() => { if (document.hidden || !stages.length) return; const st = stages[wi++ % stages.length]; (wi % 3 ? st.wave : st.spin).call(st); }, 2600);
 
 /* поява при гортанні */
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .15 });
