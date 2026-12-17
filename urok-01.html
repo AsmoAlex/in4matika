@@ -200,6 +200,7 @@ section{position:relative}
     <div class="game rv" id="game">
       <div>
         <h3>Гра «Робот-бутерброд»</h3>
+        <div class="rwchip" data-g="g1-burger"></div>
         <p class="hint">Робот виконує <b>лише</b> те, що написано, і саме в такому порядку. Склади програму, щоб він зробив бутерброд із маслом і сиром. <b>З першої спроби — ★★★!</b></p>
         <div class="lbl">Команди (клацни, щоб додати)</div>
         <div class="pool" id="pool"></div>
@@ -623,7 +624,7 @@ x = x + 1
 </style>
 <section class="robot" id="robot" data-name="Робот Байт">
   <div class="wrap">
-    <div class="kicker"><span class="pill p-lime">3D-демо</span><span class="pill p-pink">керуємо кодом</span></div>
+    <div class="kicker"><span class="pill p-lime">3D-демо</span><span class="pill p-pink">керуємо кодом</span><span class="rwchip" data-g="g1-robot"></span></div>
     <h2 class="h"><span class="ln"><span>Керуй</span></span><span class="ln"><span style="--d:.1s;color:var(--lime)">роботом</span></span></h2>
     <p class="lead" style="color:#fff;margin-top:16px">Знайомтесь: <u>Байт</u>. Він розуміє команди Python. Напиши програму, натисни «Запустити» — і доведи Байта до зірки. <b style="color:var(--lime)">Нагорода: 1 зірка — ★, 3 зірки — ★★, 5 зірок — ★★★, плюс XP і Байтси!</b></p>
     <div class="rg">
@@ -774,6 +775,7 @@ html:not(.slides) .gdots button:hover span,html:not(.slides) .gdots button:focus
 </style>
 <style>
 .dme{flex:none;display:flex;align-items:center;gap:6px;height:40px;border-radius:999px;padding:0 14px;background:var(--lime);color:var(--ink);font-weight:800;font-size:14px;min-height:40px;white-space:nowrap}
+.game .rwchip{margin:12px 0 4px}
 .dme[hidden]{display:none!important}
 .dme.in{background:#2b2b35;color:#fff;padding:0 4px 0 12px}
 .dme .lv{font:900 11px var(--disp)}

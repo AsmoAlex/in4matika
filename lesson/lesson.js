@@ -113,6 +113,7 @@ function hud() {
   if (me) { $('#meIn').hidden = false; $('#meOut').hidden = true; $('#meLv').textContent = (me.nickname ? me.nickname + ' · ' : '') + 'Рів. ' + levelOf(me.xp); $('#meCoins').textContent = me.coins; }
   else { $('#meIn').hidden = true; $('#meOut').hidden = false; }
   $$('.gstars a').forEach(a => { const r = results[a.dataset.g]; a.classList.toggle('ok', !!r); a.textContent = r ? '★'.repeat(r.stars) : '☆'; });
+  $$('.rwchip').forEach(c => { const r = results[c.dataset.g], st = $('.rs', c); if (st) st.innerHTML = [1, 2, 3].map(i => `<span class="${r && r.stars >= i ? 'on' : ''}">★</span>`).join(''); });
   $$('#gdots button').forEach(d => { const r = results[d.dataset.g]; d.classList.toggle('ok', !!r); });
   $$('.game').forEach(g => { const r = results[g.dataset.game]; const st = $('.gh .st', g); if (st) st.innerHTML = [1, 2, 3].map(i => `<span class="${r && r.stars >= i ? 'on' : ''}">★</span>`).join(''); });
 }
@@ -350,6 +351,8 @@ window.In4Lesson = {
     $('#win').addEventListener('click', e => { if (e.target.id === 'win') $('#win').classList.remove('on'); });
     addEventListener('keydown', e => { if (e.key === 'Escape') { $('#win').classList.remove('on'); $('#login').classList.remove('on'); } });
     if ($('.gstars')) $('.gstars').innerHTML = L.games.map((g, i) => `<a href="#${g.id}" data-g="${g.id}" title="${esc(g.title)}">☆</a>`).join('');
+    $$('.rwchip').forEach(c => { const m = L.games.find(g => g.id === c.dataset.g); if (!m) return;
+      c.innerHTML = `<span class="rx">+${m.xp} XP</span><span class="rc"><img src="${COIN}" alt="">+${m.coins}</span><span class="rs"></span>`; c.title = `Нагорода: +${m.xp} XP і +${m.coins} Байтсів за перше проходження, ще +${m.bonus3 || 5} Б за три зірки`; });
     $$('.try').forEach(mountTry);
     $$('.game[data-game]').forEach(mountGame);
     reveal(); if (cfg.deck !== false) deck(); hud(); loadMe();

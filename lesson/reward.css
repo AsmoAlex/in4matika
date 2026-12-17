@@ -37,3 +37,9 @@
 #toast.toast.on{transform:translate(-50%,0)}
 
 .lwin [hidden],.lmodal [hidden]{display:none!important}
+.rwchip{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;vertical-align:middle;font:800 13px/1 "Manrope",system-ui,sans-serif}
+.rwchip:empty{display:none}
+.rwchip>span{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 11px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;white-space:nowrap}
+.rwchip .rx{background:linear-gradient(135deg,#3a5ff0,#b89cf7)}
+.rwchip .rc{color:#ffc928}.rwchip .rc img{width:18px;height:18px}
+.rwchip .rs{color:#585a6e;font-size:16px;letter-spacing:1px}.rwchip .rs .on{color:#ffc928}
