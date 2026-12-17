@@ -203,5 +203,6 @@ document.querySelectorAll('.rv').forEach(el=>io.observe(el));
 </script>
 <script>{const n=document.querySelector('.nav'),b=document.getElementById('burg');b.onclick=e=>{e.stopPropagation();const o=n.classList.toggle('open');b.setAttribute('aria-expanded',o)};document.addEventListener('click',e=>{if(!n.contains(e.target)||e.target.closest('.navl a')){n.classList.remove('open');b.setAttribute('aria-expanded',false)}})}</script>
 <script src="practice/state.js"></script>
+<script src="practice/track.js" data-kind="home" data-page="home"></script>
 </body>
 </html>
