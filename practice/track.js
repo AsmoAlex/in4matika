@@ -5,6 +5,12 @@
   const me = document.currentScript, KIND = me.dataset.kind || 'other', PAGE = me.dataset.page || location.pathname;
   const API = 'https://fdsqpjgaeczjvuyhtczk.supabase.co/rest/v1/rpc/student_ping', KEY = 'sb_publishable_eh4-relklduaxmz7EkGOSg_9MH_6-2p';
   const IDLE = KIND === 'lesson' ? 120e3 : 90e3;   // читання слайда без дій — до 2 хв
+  const ua = navigator.userAgent, touch = navigator.maxTouchPoints > 1;
+  const DEV = window.in4dev = /iPad/.test(ua) || (/Macintosh/.test(ua) && touch) ? 'tablet:iPadOS'
+    : /iPhone|iPod/.test(ua) ? 'phone:iOS'
+    : /Android/.test(ua) ? (/Mobile/.test(ua) ? 'phone:Android' : 'tablet:Android')
+    : /CrOS/.test(ua) ? 'desktop:ChromeOS' : /Windows/.test(ua) ? 'desktop:Windows' : /Mac OS X/.test(ua) ? 'desktop:macOS'
+    : /Linux/.test(ua) ? (touch && Math.min(screen.width, screen.height) < 600 ? 'phone:Linux' : 'desktop:Linux') : 'desktop:other';
   const tok = () => { try { return localStorage.getItem('in4.student'); } catch { return null; } };
   let lastAct = Date.now(), lastTick = Date.now(), acc = 0;
   const poke = () => { lastAct = Date.now(); };
@@ -21,7 +27,7 @@
     acc = 0;
     try {
       fetch(API, { method: 'POST', keepalive: !!keep, headers: { apikey: KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ p_token: t, p_kind: KIND, p_page: PAGE, p_secs: Math.min(s, 35) }) }).catch(() => {});
+        body: JSON.stringify({ p_token: t, p_kind: KIND, p_page: PAGE, p_secs: Math.min(s, 35), p_dev: DEV }) }).catch(() => {});
     } catch {}
   }
   setInterval(() => send(false), 30e3);
