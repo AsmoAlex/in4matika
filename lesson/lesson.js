@@ -112,6 +112,7 @@ function hud() {
   if (me) { $('#meIn').hidden = false; $('#meOut').hidden = true; $('#meLv').textContent = (me.nickname ? me.nickname + ' · ' : '') + 'Рів. ' + levelOf(me.xp); $('#meCoins').textContent = me.coins; }
   else { $('#meIn').hidden = true; $('#meOut').hidden = false; }
   $$('.gstars a').forEach(a => { const r = results[a.dataset.g]; a.classList.toggle('ok', !!r); a.textContent = r ? '★'.repeat(r.stars) : '☆'; });
+  $$('#gdots button').forEach(d => { const r = results[d.dataset.g]; d.classList.toggle('ok', !!r); });
   $$('.game').forEach(g => { const r = results[g.dataset.game]; const st = $('.gh .st', g); if (st) st.innerHTML = [1, 2, 3].map(i => `<span class="${r && r.stars >= i ? 'on' : ''}">★</span>`).join(''); });
 }
 async function loadMe() {
@@ -223,6 +224,104 @@ function quiz(body, api, qs) {
   draw();
 }
 
+
+/* ---------- презентація: Скрол / Слайди + крапки вправ ---------- */
+const MODE_KEY = 'kodMode';
+function deck() {
+  const root = document.documentElement;
+  const stops = [];
+  $$('body > .hero, body > section, body > footer').forEach(sec => {
+    const gs = $$(':scope > .wrap > .game[data-game]', sec);
+    const rest = $$(':scope > .wrap > *', sec).filter(e => !e.matches('.game, .kick, .h'));
+    if (!gs.length || rest.length) stops.push({ sec, game: null });
+    gs.forEach(g => stops.push({ sec, game: g }));
+  });
+  const ex = stops.filter(s => s.game);
+  document.body.insertAdjacentHTML('beforeend', `
+    <nav class="gdots" id="gdots" aria-label="Практичні вправи уроку">${ex.map((s, i) => {
+      const meta = L.games.find(g => g.id === s.game.dataset.game) || { title: 'Вправа' };
+      return `<button type="button" data-i="${i}" data-g="${esc(s.game.dataset.game)}" aria-label="Вправа ${i + 1}: ${esc(meta.title)}"><i></i><span>${i + 1}. ${esc(meta.title)}</span></button>`; }).join('')}</nav>
+    <div class="dock" id="dock">
+      <div class="seg" role="group" aria-label="Режим перегляду"><button id="mScroll" type="button" aria-pressed="true">Скрол</button><button id="mSlides" type="button" aria-pressed="false">Слайди</button></div>
+      <div class="nv"><button id="prv" type="button" aria-label="Попередній слайд">‹<span class="tx"> Назад</span></button><span id="cnt2">1 / 1</span><button id="nxt" type="button" aria-label="Наступний слайд"><span class="tx">Далі </span>›</button><button id="fs" type="button" aria-label="На весь екран" title="На весь екран">⛶</button></div>
+    </div>`);
+  root.classList.add('has-dock');
+  const dots = $$('#gdots button');
+  let slideMode = false, si = 0, active = -1;
+  const setActive = k => { if (k === active) return; active = k; dots.forEach((d, i) => d.classList.toggle('on', i === k)); };
+  // скрол-режим: яка вправа зараз на екрані
+  const spy = () => {
+    if (slideMode) return;
+    const mid = innerHeight * .5; let k = -1;
+    ex.forEach((s, i) => { const r = s.game.getBoundingClientRect(); if (r.top < mid + 60 && r.bottom > mid - 60) k = i; });
+    setActive(k);
+  };
+  let raf = 0; addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; spy(); }); }, { passive: true });
+  addEventListener('resize', spy);
+  function show(i, dir) {
+    si = Math.max(0, Math.min(stops.length - 1, i));
+    root.classList.toggle('back', dir < 0);
+    stops.forEach(s => { s.sec.classList.remove('sl-cur'); delete s.sec.dataset.part; s.game && s.game.classList.remove('gcur'); });
+    const s = stops[si];
+    s.sec.dataset.part = s.game ? 'game' : 'theory';
+    if (s.game) s.game.classList.add('gcur');
+    s.sec.classList.add('sl-cur'); s.sec.style.animation = 'none'; void s.sec.offsetWidth; s.sec.style.animation = '';
+    s.sec.scrollTop = 0;
+    $$('.CodeMirror', s.sec).forEach(c => c.CodeMirror && c.CodeMirror.refresh());
+    $('#cnt2').textContent = (si + 1) + ' / ' + stops.length;
+    $('#prv').disabled = si === 0; $('#nxt').disabled = si === stops.length - 1;
+    setActive(ex.indexOf(s));
+  }
+  function nearest() {
+    const mid = innerHeight * .45;
+    const gi = stops.findIndex(s => { if (!s.game) return false; const r = s.game.getBoundingClientRect(); return r.top < mid && r.bottom > mid; });
+    if (gi >= 0) return gi;
+    let best = 0; stops.forEach((s, k) => { if (s.game) return; const r = s.sec.getBoundingClientRect(); if (r.top <= mid) best = k; });
+    return best;
+  }
+  function setMode(m, save) {
+    if (m === slideMode) return;
+    if (m) { const k = nearest(); slideMode = true; root.classList.add('slides'); show(k, 1); }
+    else {
+      slideMode = false; const s = stops[si];
+      root.classList.remove('slides', 'back');
+      stops.forEach(x => { x.sec.classList.remove('sl-cur'); delete x.sec.dataset.part; x.game && x.game.classList.remove('gcur'); });
+      $$('.CodeMirror').forEach(c => c.CodeMirror && c.CodeMirror.refresh());
+      root.style.scrollBehavior = 'auto'; (s.game || s.sec).scrollIntoView(); root.style.scrollBehavior = ''; spy();
+    }
+    $('#mScroll').setAttribute('aria-pressed', !m); $('#mSlides').setAttribute('aria-pressed', m);
+    if (save) store.set(MODE_KEY, m ? 'slides' : 'scroll');
+  }
+  const goGame = i => {
+    const s = ex[i]; if (!s) return;
+    if (slideMode) { const k = stops.indexOf(s); show(k, k >= si ? 1 : -1); }
+    else { s.game.scrollIntoView({ behavior: 'smooth', block: 'start' }); setActive(i); }
+  };
+  dots.forEach(d => d.onclick = () => goGame(+d.dataset.i));
+  $('#mScroll').onclick = () => setMode(false, true);
+  $('#mSlides').onclick = () => setMode(true, true);
+  $('#nxt').onclick = () => show(si + 1, 1);
+  $('#prv').onclick = () => show(si - 1, -1);
+  $('#fs').onclick = () => { try { const p = document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch {} };
+  addEventListener('keydown', e => {
+    if (!slideMode || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target.closest('textarea,input,select,[contenteditable]') || $('#win.on, #login.on')) return;
+    if (['ArrowRight', 'PageDown'].includes(e.key)) { e.preventDefault(); show(si + 1, 1); }
+    else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(si - 1, -1); }
+    else if (e.key === 'Home') { e.preventDefault(); show(0, -1); }
+    else if (e.key === 'End') { e.preventDefault(); show(stops.length - 1, 1); }
+  });
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="#"]'); if (!a || !slideMode) return;
+    const t = document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1))); if (!t) return;
+    let k = stops.findIndex(s => s.game && (s.game === t || s.game.contains(t)));
+    if (k < 0) k = stops.findIndex(s => s.sec === t || s.sec.contains(t));
+    if (k >= 0) { e.preventDefault(); show(k, k >= si ? 1 : -1); }
+  });
+  if (store.get(MODE_KEY) === 'slides') setMode(true, false); else spy();
+  return { dots };
+}
+
 /* ---------- reveal ---------- */
 function reveal() {
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .15 });
@@ -251,7 +350,7 @@ window.In4Lesson = {
     $('.gstars').innerHTML = L.games.map((g, i) => `<a href="#${g.id}" data-g="${g.id}" title="${esc(g.title)}">☆</a>`).join('');
     $$('.try').forEach(mountTry);
     $$('.game[data-game]').forEach(mountGame);
-    reveal(); hud(); loadMe();
+    reveal(); deck(); hud(); loadMe();
     window.in4lesson = { finish, celebrate, me: () => me };
   }
 };

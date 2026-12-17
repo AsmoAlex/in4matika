@@ -160,3 +160,55 @@ table.t td:first-child{font:700 16px var(--mono);white-space:nowrap}
 .foot{color:#fff;opacity:.75;font-size:13px;font-weight:700;margin-top:30px}
 .foot a{color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}.rv{opacity:1;transform:none}}
+
+/* ---------- панель Скрол / Слайди ---------- */
+.dock{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:6px;background:var(--ink);color:#fff;padding:6px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:calc(100vw - 20px)}
+.dock .seg{display:flex;background:#2b2b35;border-radius:999px;padding:3px}
+.dock .seg button{padding:9px 16px;border-radius:999px;color:#fff;font-weight:800;font-size:14px;min-height:40px;transition:background .2s,color .2s}
+.dock .seg button[aria-pressed=true]{background:var(--lime);color:var(--ink)}
+.dock .nv{display:none;align-items:center;gap:6px}
+.slides .dock .nv{display:flex}
+.dock .nv button{min-height:40px;border-radius:999px;font-weight:800;font-size:14px;padding:0 14px;background:#2b2b35;color:#fff;white-space:nowrap}
+.dock .nv button:hover{background:var(--vio)}
+.dock #nxt{background:var(--pink)}.dock #nxt:hover{background:var(--red)}
+.dock .nv button:disabled{opacity:.35;cursor:default}
+#cnt2{font:700 14px var(--mono);min-width:56px;text-align:center;white-space:nowrap}
+#fs{background:none!important;font-size:18px;padding:0 10px}
+@media(max-width:520px){.dock .seg button{padding:8px 11px;font-size:13px}.dock .nv button{padding:0 12px;font-size:18px}.dock .nv .tx{display:none}#fs{display:none}#cnt2{min-width:44px;font-size:13px}}
+.has-dock section.end{padding-bottom:calc(clamp(54px,8vw,104px) + 70px)}
+.has-dock .toast{bottom:86px}
+
+/* ---------- крапки практичних вправ ---------- */
+.gdots{position:fixed;z-index:65;display:flex;gap:4px;background:rgba(22,22,27,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-radius:999px;padding:5px;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.gdots:empty{display:none}
+.gdots button{all:unset;box-sizing:border-box;cursor:pointer;position:relative;width:24px;height:24px;display:grid;place-items:center;border-radius:50%}
+.gdots i{display:block;background:transparent;box-sizing:border-box;width:10px;height:10px;border-radius:50%;border:2px solid rgba(255,255,255,.75);transition:transform .25s cubic-bezier(.3,1.6,.5,1),background .2s,border-color .2s}
+.gdots button:hover i{transform:scale(1.3);border-color:#fff}
+.gdots button.ok i{background:var(--gold);border-color:var(--gold)}
+.gdots button.on i{background:var(--lime);border-color:var(--lime);transform:scale(1.45);box-shadow:0 0 0 3px rgba(211,247,91,.3)}
+.gdots span{position:absolute;white-space:nowrap;background:var(--ink);color:#fff;font:800 12px/1 "Manrope";padding:7px 11px;border-radius:999px;pointer-events:none;opacity:0;transition:opacity .15s,transform .15s}
+.gdots button:hover span,.gdots button:focus-visible span{opacity:1}
+/* скрол: праворуч, вертикально */
+html:not(.slides) .gdots{right:12px;top:50%;transform:translateY(-50%);flex-direction:column}
+html:not(.slides) .gdots span{right:calc(100% + 10px);top:50%;transform:translate(6px,-50%)}
+html:not(.slides) .gdots button:hover span,html:not(.slides) .gdots button:focus-visible span{transform:translate(0,-50%)}
+/* слайди: знизу над панеллю */
+.slides .gdots{left:50%;bottom:76px;transform:translateX(-50%);flex-direction:row}
+.slides .gdots span{bottom:calc(100% + 10px);left:50%;transform:translate(-50%,6px)}
+.slides .gdots button:hover span,.slides .gdots button:focus-visible span{transform:translate(-50%,0)}
+@media(max-width:600px){html:not(.slides) .gdots{right:4px;padding:3px}html:not(.slides) .gdots button{width:18px;height:20px}.gdots i{width:8px;height:8px}}
+
+/* ---------- режим слайдів ---------- */
+.slides,.slides body{overflow:hidden;height:100%}
+.slides body>.hero:not(.sl-cur),.slides body>section:not(.sl-cur),.slides body>footer:not(.sl-cur){display:none}
+.slides .sl-cur{position:fixed;inset:0;z-index:10;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;justify-content:safe center;padding-top:clamp(70px,9vh,96px);padding-bottom:132px;animation:slIn .55s cubic-bezier(.2,.85,.2,1)}
+.slides.back .sl-cur{animation-name:slInB}
+.slides .sl-cur>*{flex:none;width:100%}
+.slides .sc-t,.slides .sc-b{display:none}
+.slides [data-part=theory]>.wrap>.game{display:none}
+.slides [data-part=game]>.wrap>:not(.kick):not(.gcur){display:none}
+.slides [data-part=game] .gcur{margin-top:14px}
+.slides .rv{transition-duration:.45s}
+@keyframes slIn{from{opacity:0;transform:translateX(70px)}}
+@keyframes slInB{from{opacity:0;transform:translateX(-70px)}}
+@media(hover:none){.gdots span{display:none}}
