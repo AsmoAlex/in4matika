@@ -130,8 +130,12 @@ async function runPy(code, out, askInput) {
 }
 
 /* ---------- стан ---------- */
-let L, token = store.get(TK), me = null, doneSet = new Set(), busy = false;
-const pendKey = () => 'in4.pend.' + L.lesson, doneKey = () => 'in4.done.' + L.lesson;
+// Усе прив'язано до конкретного учня (uid): на спільному шкільному ПК чужий код і нагороди не змішуються.
+let L, token = store.get(TK), me = null, uid = null, doneSet = new Set(), busy = false;
+const K = {
+  code: id => `in4.t.${uid}.${id}.code`, stats: id => `in4.t.${uid}.${id}.stats`, ts: id => `in4.t.${uid}.${id}.ts`,
+  pend: () => `in4.t.${uid}.${L.lesson}.pend`
+};
 
 function hud() {
   const n = L.tasks.length, d = L.tasks.filter(t => doneSet.has(t.id)).length;
@@ -139,27 +143,47 @@ function hud() {
   $('#prog').textContent = `${d}/${n}`;
   if (me) {
     $('#meIn').hidden = false; $('#meOut').hidden = true;
-    $('#meLv').textContent = 'Рівень ' + levelOf(me.xp);
+    $('#meLv').textContent = (me.nickname ? me.nickname + ' · ' : '') + 'Рів. ' + levelOf(me.xp);
     const l = levelOf(me.xp), a = floorOf(l), b = floorOf(l + 1);
     $('#meXp').style.width = Math.round(100 * (me.xp - a) / (b - a)) + '%';
     $('#meCoins').textContent = me.coins;
   } else { $('#meIn').hidden = true; $('#meOut').hidden = false; }
   $$('.task').forEach(el => el.classList.toggle('done', doneSet.has(el.dataset.id)));
+  document.body.classList.toggle('locked', !me);
+}
+function lockAll() {
+  L.tasks.forEach(t => { if (t._cm) { t._load = true; t._cm.setValue(''); t._load = false; t._cm.setOption('readOnly', 'nocursor'); t._st && Object.assign(t._st, { typed: 0, pastes: 0, tries: 0, ms: 0, runs: 0 }); t._status(''); } });
+  doneSet = new Set(); me = null; uid = null; hud();
 }
 async function loadMe() {
-  doneSet = new Set(jget(doneKey(), []));
-  if (!token) return hud();
-  try {
-    const r = await rpc('student_tasks', { p_token: token, p_lesson: L.lesson });
-    me = r.me; r.tasks.forEach(t => t.done && doneSet.add(t.id));
-    store.set(doneKey(), JSON.stringify([...doneSet]));
-  } catch (e) { if (e.hint === 'auth' || e.hint === 'blocked') { token = null; store.set(TK, null); me = null; } }
+  if (!token) return lockAll();
+  let r;
+  try { r = await rpc('student_tasks', { p_token: token, p_lesson: L.lesson }); }
+  catch (e) {
+    if (e.hint === 'auth' || e.hint === 'blocked') { token = null; store.set(TK, null); lockAll(); openLogin(e.hint === 'blocked' ? e.message : 'Сесія завершилась — увійди ще раз.'); }
+    else { toast('Немає зв\'язку з сервером. Спробую ще раз…', 3000); setTimeout(loadMe, 8000); }
+    return;
+  }
+  me = r.me; uid = me.id; doneSet = new Set();
+  L.tasks.forEach(t => {
+    const s = r.tasks.find(x => x.id === t.id) || {};
+    if (s.done) doneSet.add(t.id);
+    // беремо новішу версію: з сервера чи з цього пристрою
+    const lts = +(store.get(K.ts(t.id)) || 0), sts = s.saved_at ? Date.parse(s.saved_at) : 0;
+    const useLocal = lts > sts + 1000 && store.get(K.code(t.id)) != null;
+    const code = useLocal ? store.get(K.code(t.id)) : (s.code || '');
+    const st = useLocal ? jget(K.stats(t.id), {}) : (s.stats || {});
+    t._load = true; t._cm.setValue(code); t._load = false; t._cm.clearHistory();
+    Object.assign(t._st, { typed: 0, pastes: 0, tries: 0, ms: 0, runs: 0 }, st);
+    t._cm.setOption('readOnly', false);
+    if (useLocal) t._dirty = true, t._push(); else t._status(s.saved_at ? 'saved' : '');
+  });
   hud(); claimPending();
 }
 
-/* ---------- вхід ---------- */
+/* ---------- вхід і вихід ---------- */
 function openLogin(why) {
-  $('#lgWhy').textContent = why || 'Введи свій код з картки, щоб отримувати XP і Байтси за завдання.';
+  $('#lgWhy').textContent = why || 'Введи свій код з картки — і можна починати. Прогрес зберігається після кожного завдання.';
   $('#lgErr').textContent = ''; $('#login').classList.add('on'); setTimeout(() => $('#lgCode').focus(), 50);
 }
 async function doLogin() {
@@ -167,33 +191,55 @@ async function doLogin() {
   $('#lgGo').disabled = true; $('#lgErr').textContent = '';
   try {
     const r = await rpc('student_login', { p_code: code });
-    token = r.token; store.set(TK, token); $('#login').classList.remove('on'); $('#lgCode').value = '';
-    toast('Ти увійшов! Нагороди тепер зараховуються 🎉'); await loadMe();
+    lockAll(); token = r.token; store.set(TK, token); $('#login').classList.remove('on'); $('#lgCode').value = '';
+    await loadMe(); if (me) toast(`Привіт${me.nickname ? ', ' + me.nickname : ''}! Можна починати ✍️`);
   } catch (e) { $('#lgErr').textContent = e.message; }
   $('#lgGo').disabled = false;
 }
+async function logout() {
+  if (!confirm('Вийти з кабінету на цьому пристрої? Твій код уже збережено.')) return;
+  await flushAll();
+  try { await rpc('student_logout', { p_token: token }); } catch {}
+  token = null; store.set(TK, null); lockAll(); toast('Ти вийшов. Наступний учень може входити своїм кодом 👋');
+}
+
+/* ---------- збереження чернеток ---------- */
+async function flushAll() { await Promise.all(L.tasks.filter(t => t._dirty).map(t => t._push(true))); }
+addEventListener('online', () => { if (me) { flushAll(); claimPending(); } });
+addEventListener('pagehide', () => {
+  if (!token || !me) return;
+  L.tasks.filter(t => t._dirty).forEach(t => {
+    try { fetch(`${API.url}/rest/v1/rpc/student_task_save`, { method: 'POST', keepalive: true, headers: { apikey: API.key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_token: token, p_task: t.id, p_code: t._cm.getValue(), p_stats: t._st }) }); } catch {}
+  });
+});
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && me) flushAll(); });
 
 /* ---------- нагорода ---------- */
-async function claim(task, stats, silent) {
+async function claim(task, stats) {
   const r = await rpc('student_task_done', { p_token: token, p_task: task.id, p_stats: stats });
-  doneSet.add(task.id); store.set(doneKey(), JSON.stringify([...doneSet]));
+  doneSet.add(task.id);
   const before = me; me = r.me; return { r, before };
 }
+function addPending(id, stats) { const p = jget(K.pend(), []).filter(x => x.id !== id); p.push({ id, stats }); store.set(K.pend(), JSON.stringify(p)); }
+let claiming = false;
 async function claimPending() {
-  if (!token) return;
-  let pend = jget(pendKey(), []);
+  if (!token || !uid || claiming) return; claiming = true;
+  let pend = jget(K.pend(), []);
   for (const p of [...pend]) {
     const task = L.tasks.find(t => t.id === p.id); if (!task) continue;
     try {
       const { r, before } = await claim(task, p.stats);
-      pend = pend.filter(x => x.id !== p.id); store.set(pendKey(), JSON.stringify(pend));
-      if (r.awarded) { hud(); celebrate(task, r, before, true); return; } // решта — після «Далі»
+      pend = pend.filter(x => x.id !== p.id); store.set(K.pend(), JSON.stringify(pend));
+      if (r.awarded) { hud(); claiming = false; celebrate(task, r, before, true); return; }
     } catch (e) {
-      if (e.hint === 'rate') { setTimeout(claimPending, 5500); return; }
-      pend = pend.filter(x => x.id !== p.id); store.set(pendKey(), JSON.stringify(pend)); toast(e.message, 4000);
+      if (e.hint === 'net') { claiming = false; setTimeout(claimPending, 15000); return; }
+      if (e.hint === 'rate') { claiming = false; setTimeout(claimPending, 5500); return; }
+      if (e.hint === 'auth') { claiming = false; return; }
+      pend = pend.filter(x => x.id !== p.id); store.set(K.pend(), JSON.stringify(pend)); toast(e.message, 4000);
     }
   }
-  hud();
+  claiming = false; hud();
 }
 
 /* ---------- конфеті ---------- */
@@ -238,7 +284,7 @@ function flyCoins(from, n, onEach) {
 function celebrate(task, r, before, fromPending) {
   const w = $('#win');
   $('#wTitle').textContent = task.hw ? 'ДЗ виконано!' : `Завдання ${task.n} виконано!`;
-  $('#wSub').textContent = fromPending ? 'Нагороду зараховано після входу' : (r ? task.title : 'Програма працює правильно');
+  $('#wSub').textContent = fromPending ? 'Нагороду зараховано — зв\'язок відновився' : task.title;
   const logged = !!r;
   $('#wX').textContent = '+0'; $('#wC').textContent = '+0';
   const xp = r ? r.xp : task.xp, coins = r ? r.coins : task.coins;
@@ -282,7 +328,7 @@ function closeWin(goNext) {
     if (nx) { $('#t-' + nx.id).scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => nx._cm && !touch && nx._cm.focus(), 700); }
     else toast('Усі завдання виконано! Ти супер 🏆', 4000);
   }
-  if (jget(pendKey(), []).length && token) setTimeout(claimPending, 5600);
+  if (uid && jget(K.pend(), []).length && token) setTimeout(claimPending, 5600);
 }
 
 /* ---------- картка завдання ---------- */
@@ -300,19 +346,21 @@ function buildTask(task) {
       <div class="tip">✍️ Вставляти готовий код не можна — тільки набирати. Так руки запам’ятовують Python.</div>
     </div>
     <div class="tr">
-      <div class="eh"><b>main.py</b><span class="sp"></span><button class="mini rs" type="button">✕ Очистити</button></div>
+      <div class="eh"><b>main.py</b><span class="sv"></span><span class="sp"></span><button class="mini rs" type="button">✕ Очистити</button></div>
       <div class="keys" role="toolbar" aria-label="Символи"></div>
       <div class="ed"><div class="ph">${esc(task.placeholder || '# Набери код тут')}</div></div>
       <div class="act"><button class="pill run" type="button">▶ Запустити й перевірити</button></div>
       <div class="out" aria-live="polite"><span class="sys">Тут з'явиться результат програми.</span></div>
+      <div class="lock"><div><b>🔒</b><p>Увійди своїм кодом, щоб почати. Прогрес зберігається після кожного завдання.</p><button class="pill p-lime lg" type="button">Увійти</button></div></div>
     </div>`;
+  $('.lock .lg', el).onclick = () => openLogin();
   if (task.sample) drawSample($('canvas', el), task.sample);
 
-  const key = `in4.code.${task.id}`, sk = `in4.stats.${task.id}`;
-  const st = Object.assign({ typed: 0, pastes: 0, tries: 0, ms: 0, runs: 0 }, jget(sk, {}));
+  const st = { typed: 0, pastes: 0, tries: 0, ms: 0, runs: 0 };
+  task._st = st;
   const cm = CodeMirror($('.ed', el), {
     mode: { name: 'python', version: 3 }, lineNumbers: true, indentUnit: 4, tabSize: 4, autoCloseBrackets: true, matchBrackets: true,
-    lineWrapping: true, inputStyle: 'contenteditable', spellcheck: false, autocorrect: false, autocapitalize: false, dragDrop: false, value: store.get(key) || '',
+    lineWrapping: true, inputStyle: 'contenteditable', spellcheck: false, autocorrect: false, autocapitalize: false, dragDrop: false, value: '', readOnly: 'nocursor',
     extraKeys: { Tab: c => c.replaceSelection('    '), 'Ctrl-Enter': () => run(), 'Cmd-Enter': () => run() }
   });
   task._cm = cm;
@@ -331,6 +379,7 @@ function buildTask(task) {
   // лічильник набраних символів і часу набору
   let last = 0;
   cm.on('change', (c, ch) => {
+    if (task._load) { setPh(); return; }
     const ins = ch.text.join('\n').replace(/\s/g, '').length;
     if (ch.origin === '+input' || ch.origin === '*compose' || ch.origin === 'in4key') {
       if (ins > 24) st.pastes++; else st.typed += ins;          // величезна «вставка» через автозаповнення = підозріло
@@ -338,9 +387,23 @@ function buildTask(task) {
     }
     setPh(); save(); clearErr();
   });
-  function save() { store.set(key, cm.getValue()); store.set(sk, JSON.stringify(st)); }
+  // збереження: одразу на пристрій, за 2 с — на сервер
+  const sv = $('.sv', el);
+  task._status = k => { sv.className = 'sv ' + k; sv.textContent = { saving: '● зберігаю…', saved: '☁ збережено', local: '⚠ збережено на пристрої', '': '' }[k] ?? ''; };
+  let saveT;
+  function save() {
+    if (!uid) return;
+    store.set(K.code(task.id), cm.getValue()); store.set(K.stats(task.id), JSON.stringify(st)); store.set(K.ts(task.id), String(Date.now()));
+    task._dirty = true; task._status('saving'); clearTimeout(saveT); saveT = setTimeout(() => task._push(), 2000);
+  }
+  task._push = async () => {
+    clearTimeout(saveT); if (!uid || !token) return;
+    const code = cm.getValue(), stats = { ...st };
+    try { await rpc('student_task_save', { p_token: token, p_task: task.id, p_code: code, p_stats: stats }); if (cm.getValue() === code) task._dirty = false; task._status(task._dirty ? 'saving' : 'saved'); }
+    catch (e) { task._status('local'); if (e.hint === 'auth') { openLogin('Сесія завершилась — увійди ще раз. Твій код збережено на цьому пристрої.'); } else setTimeout(() => task._dirty && task._push(), 15000); }
+  };
   function clearErr() { cm.eachLine(l => cm.removeLineClass(l, 'background', 'errline')); }
-  $('.rs', el).onclick = () => { if (!cm.getValue() || confirm('Очистити код цього завдання?')) { cm.setValue(''); Object.assign(st, { typed: 0, pastes: 0, ms: 0 }); last = 0; save(); cm.focus(); } };
+  $('.rs', el).onclick = () => { if (!me) return openLogin(); if (!cm.getValue() || confirm('Очистити код цього завдання?')) { task._load = true; cm.setValue(''); task._load = false; Object.assign(st, { typed: 0, pastes: 0, ms: 0 }); last = 0; save(); cm.focus(); } };
   // символи для телефона
   if (touch) {
     const K = [['⇥', '    ', 'w'], [':'], ['('], [')'], ['"'], ["'"], ['='], ['+'], [','], ['.'], ['#'], ['['], [']'], ['*'], ['-'], ['/'], ['_'], [';'], ['←', 'L', 'w'], ['→', 'R', 'w']];
@@ -366,6 +429,7 @@ function buildTask(task) {
   });
 
   async function run() {
+    if (!me) return openLogin();
     if (busy) return; busy = true;
     const btn = $('.run', el); btn.disabled = true; btn.textContent = '⏳ Виконую…';
     clearErr(); out.innerHTML = ''; st.runs++; save();
@@ -393,15 +457,13 @@ function buildTask(task) {
       } else {
         m.className = 'good'; m.textContent = '✓ Усе правильно!'; out.appendChild(m);
         const stats = { len: code.replace(/\s/g, '').length, typed: st.typed, pastes: st.pastes, ms: st.ms, runs: st.runs, tries: st.tries };
-        if (doneSet.has(task.id) && token) toast('Це завдання вже зараховано раніше ✓');
-        else if (!token) {
-          const pend = jget(pendKey(), []).filter(x => x.id !== task.id); pend.push({ id: task.id, stats }); store.set(pendKey(), JSON.stringify(pend));
-          doneSet.add(task.id); store.set(doneKey(), JSON.stringify([...doneSet])); hud();
-          celebrate(task, null, null);
-        } else {
+        task._push();
+        if (doneSet.has(task.id)) toast('Це завдання вже зараховано раніше ✓');
+        else {
           try { const { r, before } = await claim(task, stats); hud(); if (r.awarded) celebrate(task, r, before); else toast('Це завдання вже зараховано раніше ✓'); }
           catch (e) {
-            if (e.hint === 'auth') { token = null; store.set(TK, null); me = null; hud(); openLogin('Сесія завершилась — увійди ще раз, і нагорода зарахується.'); const pend = jget(pendKey(), []); pend.push({ id: task.id, stats }); store.set(pendKey(), JSON.stringify(pend)); }
+            if (e.hint === 'net') { addPending(task.id, stats); doneSet.add(task.id); hud(); const b = document.createElement('span'); b.className = 'bad'; b.textContent = 'Немає інтернету — завдання виконано й запам’ятовано. Нагорода прийде, щойно з’явиться зв’язок.'; out.appendChild(b); setTimeout(claimPending, 15000); }
+            else if (e.hint === 'auth') { addPending(task.id, stats); openLogin('Сесія завершилась — увійди ще раз, і нагорода за це завдання зарахується.'); }
             else { const b = document.createElement('span'); b.className = 'bad'; b.textContent = e.message; out.appendChild(b); }
           }
         }
@@ -425,6 +487,7 @@ window.In4Tasks = {
       box.appendChild(buildTask(t));
     });
     $('#meOut').onclick = () => openLogin();
+    $('#meExit').onclick = logout;
     $('#lgGo').onclick = doLogin; $('#lgCode').onkeydown = e => { if (e.key === 'Enter') doLogin(); };
     $('#lgNo').onclick = () => $('#login').classList.remove('on');
     $('#wNext').onclick = () => closeWin(true);

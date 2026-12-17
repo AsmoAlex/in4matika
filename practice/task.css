@@ -151,3 +151,15 @@ a{color:inherit}
 .foot{color:#fff;text-align:center;padding:20px 16px 40px;font-size:14px;opacity:.85}
 .foot a{font-weight:800}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* вхід обов'язковий */
+.tr{position:relative}
+.lock{position:absolute;inset:0;z-index:5;display:none;place-items:center;background:rgba(22,22,27,.78);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);text-align:center;padding:20px;color:#fff}
+.lock b{font-size:44px;display:block}
+.lock p{margin:8px auto 14px;max-width:280px;font-weight:700;color:#d6dbf5}
+body.locked .lock{display:grid}
+body:not(.locked) #introLogin{display:none}
+.exit{width:32px;height:32px;border-radius:50%;background:var(--soft);font-size:16px;font-weight:800;display:grid;place-items:center}
+.exit:hover{background:#ffe3dc}
+.sv{font-size:12px;font-weight:800;color:#8a92b2;margin-left:6px}
+.sv.saved{color:var(--lime)}.sv.local{color:var(--gold)}
