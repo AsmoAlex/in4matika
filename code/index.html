@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Редактор Python · in4матика</title>
+<meta name="description" content="Python у браузері: пиши код, запускай, малюй черепашкою turtle — з комп'ютера, планшета чи телефона.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%2316161b%22/%3E%3Ctext x=%2232%22 y=%2242%22 font-family=%22Arial Black,Arial,sans-serif%22 font-weight=%22900%22 font-size=%2226%22 text-anchor=%22middle%22 letter-spacing=%22-1.5%22 fill=%22%23fff%22%3Ein%3Ctspan fill=%22%23d3f75b%22%3E4%3C/tspan%3E%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;900&family=Manrope:wght@600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lib/codemirror.css">
+<style>
+:root{--blue:#3a5ff0;--lime:#d3f75b;--pink:#f2559b;--vio:#b89cf7;--red:#ff5b3a;--ink:#16161b;--soft:#eef1ff;--disp:"Unbounded","Arial Black",sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;--fs:15px;--kb:0px}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--blue);color:var(--ink);font:600 15px/1.45 "Manrope",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,select{font:inherit;cursor:pointer;border:0;color:inherit}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+/* шапка */
+.top{display:flex;align-items:center;gap:8px;padding:10px 14px;flex:none;flex-wrap:wrap}
+.logo{display:inline-flex;align-items:center;font:900 20px/1 var(--disp);color:#fff;background:var(--ink);border-radius:.55em;padding:.32em .5em .36em;text-decoration:none;letter-spacing:-.05em;flex:none}.logo b{color:var(--lime)}
+.ttl{font:900 15px/1 var(--disp);color:#fff;text-transform:uppercase;letter-spacing:-.01em;margin:0 6px;white-space:nowrap}
+.sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:999px;font-weight:800;font-size:14px;background:#fff;color:var(--ink);white-space:nowrap;text-decoration:none;transition:transform .15s}
+.pill:hover{transform:translateY(-2px)}
+.pill:disabled{opacity:.45;transform:none;cursor:default}
+.p-lime{background:var(--lime)}.p-ink{background:var(--ink);color:#fff}.p-red{background:var(--red);color:#fff}
+.run{font:900 14px var(--disp);padding:0 18px;box-shadow:0 4px 0 var(--ink)}
+.run:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+select.pill{appearance:none;padding-right:30px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2316161b' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center}
+.ic{width:40px;padding:0;justify-content:center;font-size:16px}
+/* вкладки (телефон) */
+.tabs{display:none;gap:4px;margin:0 12px 8px;background:rgba(0,0,0,.2);border-radius:999px;padding:4px;flex:none}
+.tabs button{flex:1;height:38px;border-radius:999px;color:#fff;font-weight:800;font-size:14px;background:none;position:relative}
+.tabs button[aria-selected=true]{background:#fff;color:var(--ink)}
+.tabs .dot{position:absolute;top:6px;right:14px;width:8px;height:8px;border-radius:50%;background:var(--pink);display:none}
+.tabs .dot.on{display:block}
+/* робоча зона */
+.work{flex:1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px;padding:0 14px 14px;min-height:0}
+.col{display:flex;flex-direction:column;gap:12px;min-height:0}
+.panel{background:#fff;border-radius:22px;display:flex;flex-direction:column;min-height:0;overflow:hidden;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.ph{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:2px solid var(--soft);flex:none}
+.ph b{font:900 12px var(--disp);text-transform:uppercase;letter-spacing:.02em}
+.ph .sp{flex:1}
+.mini{height:30px;padding:0 10px;border-radius:999px;background:var(--soft);font-size:12.5px;font-weight:800;display:inline-flex;align-items:center;gap:4px}
+.mini:hover{background:var(--lime)}
+#edp{flex:1.4}
+.edwrap{flex:1;min-height:0;position:relative}
+.CodeMirror{position:absolute;inset:0;height:auto;font:400 var(--fs)/1.6 var(--mono);background:#fff}
+.CodeMirror-gutters{background:#f6f7ff;border-right:2px solid var(--soft)}
+.CodeMirror-linenumber{color:#9aa3c7}
+.cm-s-default .cm-keyword{color:#c2185b;font-weight:700}
+.cm-s-default .cm-builtin{color:#3a5ff0}
+.cm-s-default .cm-string{color:#2e8b57}
+.cm-s-default .cm-number{color:#d35400}
+.cm-s-default .cm-comment{color:#8a92b2;font-style:italic}
+.cm-s-default .cm-def{color:#7b3fe4;font-weight:700}
+.cm-s-default .cm-variable-2{color:#16161b}
+.errline{background:#ffe3dc!important}
+.CodeMirror-matchingbracket{background:#e7f9b5;color:inherit!important;outline:1px solid #b9df4a}
+/* малюнок */
+#drp{flex:1.1}
+.canwrap{flex:1;min-height:0;display:grid;place-items:center;background-color:#fbfcff;background-image:linear-gradient(rgba(58,95,240,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(58,95,240,.08) 1px,transparent 1px);background-size:20px 20px;position:relative;overflow:hidden}
+#turtle{position:relative;line-height:0}
+#turtle canvas{display:block;max-width:100%;max-height:100%}
+#turtle canvas+canvas{position:absolute;left:0;top:0}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#8a92b2;font-weight:700;padding:20px;pointer-events:none}
+.empty b{display:block;font:900 14px var(--disp);text-transform:uppercase;color:#b6bddb;margin-bottom:6px}
+/* консоль */
+#cop{flex:1}
+.console{flex:1;min-height:0;overflow:auto;background:var(--ink);color:#e8ebff;font:400 calc(var(--fs) - 1px)/1.55 var(--mono);padding:12px 14px;white-space:pre-wrap;word-break:break-word}
+.console .sys{color:#8a92b2}
+.console .err{color:#ff8a70}
+.console .hint{display:block;background:#2a1e22;border-left:4px solid var(--red);border-radius:8px;padding:8px 12px;margin:6px 0;color:#ffd7cc;font-family:"Manrope",sans-serif;font-weight:700;white-space:normal}
+.console .hint small{display:block;color:#b48a80;font-weight:600;margin-top:4px;font-family:var(--mono)}
+.console .ok{color:var(--lime)}
+.console .inp{color:var(--lime)}
+.inrow{display:flex;gap:8px;align-items:center;margin-top:4px}
+.inrow input{flex:1;background:#262633;border:2px solid var(--lime);border-radius:10px;color:#fff;font:400 var(--fs) var(--mono);padding:8px 10px;outline:none}
+.inrow button{height:38px;padding:0 14px;border-radius:10px;background:var(--lime);color:var(--ink);font-weight:800}
+/* панель символів над клавіатурою */
+.keys{position:fixed;left:0;right:0;bottom:var(--kb);z-index:40;display:none;gap:6px;padding:8px;background:#22232d;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.keys::-webkit-scrollbar{display:none}
+.keys.on{display:flex}
+.keys button{flex:none;min-width:42px;height:42px;padding:0 10px;border-radius:10px;background:#3a3b4a;color:#fff;font:700 18px var(--mono)}
+.keys button.w{background:var(--lime);color:var(--ink);font:800 14px "Manrope",sans-serif}
+.keys button:active{background:var(--blue)}
+/* toast */
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,120px);background:var(--ink);color:#fff;font-weight:800;padding:12px 18px;border-radius:999px;transition:transform .3s;z-index:60;max-width:90vw;text-align:center}
+.toast.on{transform:translate(-50%,0)}
+/* телефон і планшет у портреті */
+@media (max-width:860px){
+  .ttl{display:none}
+  .top{padding:8px 10px;gap:6px}
+  .hide-m{display:none!important}
+  .tabs{display:flex}
+  .work{display:block;padding:0 10px 10px;position:relative}
+  .col{display:contents}
+  .panel{position:absolute;inset:0 10px 10px;display:none}
+  .panel.on{display:flex}
+  .CodeMirror{font-size:calc(var(--fs) + 1px)}
+  body.kbd .work{padding-bottom:calc(10px + 58px)}
+  .top{flex-wrap:nowrap}
+  #tpl{max-width:130px}
+  body:not(.busy) #stop{display:none}
+  body.busy #run{display:none}
+}
+@media (max-width:420px){.pill{padding:0 11px;font-size:13px}.run{padding:0 14px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="../index.html" aria-label="in4матика — на головну">in<b>4</b></a>
+  <span class="ttl">Редактор Python</span>
+  <select class="pill" id="tpl" aria-label="Приклади коду"><option value="">📄 Приклади</option></select>
+  <span class="sp"></span>
+  <button class="pill ic hide-m" id="fsm" title="Менший шрифт" aria-label="Менший шрифт">A−</button>
+  <button class="pill ic hide-m" id="fsp" title="Більший шрифт" aria-label="Більший шрифт">A+</button>
+  <button class="pill ic" id="share" title="Поділитися посиланням на код" aria-label="Поділитися">🔗</button>
+  <button class="pill p-red" id="stop" disabled>■ Стоп</button>
+  <button class="pill p-lime run" id="run">▶ Запустити</button>
+</header>
+<nav class="tabs" role="tablist" aria-label="Панелі">
+  <button role="tab" data-p="edp" aria-selected="true">Код</button>
+  <button role="tab" data-p="drp" aria-selected="false">Малюнок<i class="dot" id="dotD"></i></button>
+  <button role="tab" data-p="cop" aria-selected="false">Консоль<i class="dot" id="dotC"></i></button>
+</nav>
+<main class="work">
+  <section class="panel on" id="edp" aria-label="Код">
+    <div class="ph"><b>main.py</b><span class="sp"></span>
+      <button class="mini" id="dl" title="Завантажити файл .py">⬇ .py</button>
+      <button class="mini" id="reset" title="Очистити редактор">✕ Очистити</button></div>
+    <div class="edwrap" id="ed"></div>
+  </section>
+  <div class="col">
+    <section class="panel" id="drp" aria-label="Малюнок черепашки">
+      <div class="ph"><b>Малюнок</b><span class="sp"></span><button class="mini" id="png" title="Зберегти малюнок PNG">⬇ PNG</button></div>
+      <div class="canwrap" id="canwrap"><div id="turtle"></div>
+        <div class="empty" id="emptyD"><div><b>Тут малює черепашка</b>Напиши <code>import turtle</code> і натисни «Запустити»</div></div></div>
+    </section>
+    <section class="panel" id="cop" aria-label="Консоль">
+      <div class="ph"><b>Консоль</b><span class="sp"></span><button class="mini" id="clr">Очистити</button></div>
+      <div class="console" id="out" aria-live="polite"><span class="sys">Тут з'явиться те, що виводить print(), і помилки.\n</span></div>
+    </section>
+  </div>
+</main>
+<div class="keys" id="keys" role="toolbar" aria-label="Символи Python"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="lib/codemirror.js"></script>
+<script src="lib/python.js"></script>
+<script src="lib/closebrackets.js"></script>
+<script src="lib/matchbrackets.js"></script>
+<script src="lib/lz-string.min.js"></script>
+<script src="lib/skulpt.min.js"></script>
+<script src="lib/skulpt-stdlib.js"></script>
+<script>
+(() => {
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const mobile = () => matchMedia('(max-width:860px)').matches;
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+const toast = msg => { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2200); };
+
+/* ---------- приклади ---------- */
+const TPL = {
+  'Привіт!': `# Моя перша програма
+name = input("Як тебе звати? ")
+print("Привіт,", name + "!")
+print("Ласкаво просимо до in4матики 🚀")`,
+  'Квадрат': `import turtle
+
+t = turtle.Turtle()
+t.shape("turtle")
+t.color("blue")
+t.pensize(3)
+
+for i in range(4):
+    t.forward(120)
+    t.left(90)`,
+  'Зірка': `import turtle
+
+t = turtle.Turtle()
+t.color("orange")
+t.pensize(3)
+t.begin_fill()
+for i in range(5):
+    t.forward(150)
+    t.right(144)
+t.end_fill()`,
+  'Кольорова спіраль': `import turtle
+
+t = turtle.Turtle()
+t.speed(0)
+colors = ["red", "orange", "gold", "green", "blue", "purple"]
+
+for i in range(120):
+    t.pencolor(colors[i % 6])
+    t.forward(i * 1.5)
+    t.left(59)`,
+  'Квітка': `import turtle
+
+t = turtle.Turtle()
+t.speed(0)
+t.color("deeppink")
+
+def petal():
+    for i in range(2):
+        t.circle(80, 60)
+        t.left(120)
+
+for i in range(12):
+    petal()
+    t.left(30)`,
+  'Зоряне небо': `import turtle
+import random
+
+screen = turtle.Screen()
+screen.bgcolor("midnightblue")
+t = turtle.Turtle()
+t.hideturtle()
+t.speed(0)
+t.penup()
+
+for i in range(40):
+    x = random.randint(-180, 180)
+    y = random.randint(-180, 180)
+    t.goto(x, y)
+    t.dot(random.randint(2, 7), "white")`,
+  'Вгадай число': `import random
+
+secret = random.randint(1, 20)
+tries = 0
+print("Я загадав число від 1 до 20!")
+
+while True:
+    guess = int(input("Твоя спроба: "))
+    tries += 1
+    if guess < secret:
+        print("Більше ⬆")
+    elif guess > secret:
+        print("Менше ⬇")
+    else:
+        print("Вгадав за", tries, "спроб! 🎉")
+        break`,
+  'Таблиця множення': `n = int(input("Яке число? "))
+
+for i in range(1, 11):
+    print(n, "x", i, "=", n * i)`
+};
+if (mobile()) $('#tpl').options[0].textContent = '📄 Приклад';
+Object.keys(TPL).forEach(k => $('#tpl').insertAdjacentHTML('beforeend', `<option value="${k}">${k}</option>`));
+
+/* ---------- редактор ---------- */
+const cm = CodeMirror($('#ed'), {
+  mode: { name: 'python', version: 3 }, lineNumbers: true, indentUnit: 4, tabSize: 4, indentWithTabs: false,
+  autoCloseBrackets: true, matchBrackets: true, lineWrapping: mobile(), inputStyle: 'contenteditable', spellcheck: false, autocorrect: false, autocapitalize: false,
+  extraKeys: { Tab: c => c.somethingSelected() ? c.indentSelection('add') : c.replaceSelection('    '), 'Shift-Tab': c => c.indentSelection('subtract'),
+    'Ctrl-Enter': () => run(), 'Cmd-Enter': () => run() }
+});
+// код із посилання, інакше збережений, інакше приклад
+let start = TPL['Квадрат'];
+const h = location.hash.match(/[#&]c=([^&]+)/);
+if (h) { try { const c = LZString.decompressFromEncodedURIComponent(h[1]); if (c) { start = c; toast('Відкрито код за посиланням'); } } catch {} history.replaceState(null, '', location.pathname); }
+else if (store.get('in4.code')) start = store.get('in4.code');
+cm.setValue(start); cm.clearHistory();
+let saveT; cm.on('change', () => { clearTimeout(saveT); saveT = setTimeout(() => store.set('in4.code', cm.getValue()), 400); clearErr(); });
+let fs = +(store.get('in4.fs') || 15);
+const setFs = v => { fs = Math.max(11, Math.min(24, v)); document.documentElement.style.setProperty('--fs', fs + 'px'); store.set('in4.fs', fs); cm.refresh(); };
+setFs(fs);
+$('#fsm').onclick = () => setFs(fs - 1); $('#fsp').onclick = () => setFs(fs + 1);
+$('#tpl').onchange = e => { const k = e.target.value; if (!k) return; if (cm.getValue().trim() && cm.getValue() !== start && !confirm('Замінити твій код прикладом «' + k + '»?')) { e.target.value = ''; return; } cm.setValue(TPL[k]); start = TPL[k]; e.target.value = ''; show('edp'); cm.focus(); };
+$('#reset').onclick = () => { if (confirm('Очистити весь код?')) { cm.setValue(''); cm.focus(); } };
+$('#dl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([cm.getValue()], { type: 'text/x-python' })); a.download = 'main.py'; a.click(); };
+$('#share').onclick = async () => {
+  const url = location.origin + location.pathname + '#c=' + LZString.compressToEncodedURIComponent(cm.getValue());
+  if (url.length > 7500) return toast('Код задовгий для посилання — завантаж файл .py');
+  try { if (navigator.share && mobile()) { await navigator.share({ title: 'Мій код на Python', url }); return; } } catch { return; }
+  try { await navigator.clipboard.writeText(url); toast('Посилання скопійовано 🔗'); } catch { prompt('Скопіюй посилання:', url); }
+};
+
+/* ---------- вкладки на телефоні ---------- */
+function show(id) {
+  $$('.panel').forEach(p => p.classList.toggle('on', p.id === id));
+  $$('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.p === id));
+  if (id === 'drp') $('#dotD').classList.remove('on'); if (id === 'cop') $('#dotC').classList.remove('on');
+  if (id === 'edp') setTimeout(() => cm.refresh(), 0);
+}
+$$('.tabs button').forEach(b => b.onclick = () => show(b.dataset.p));
+const cur = () => ($$('.panel.on')[0] || {}).id;
+
+/* ---------- панель символів над клавіатурою ---------- */
+const KEYS = [['⇥', '    ', 'w'], [':'], ['('], [')'], ['"'], ["'"], ['='], ['['], [']'], ['+'], ['-'], ['*'], ['/'], ['<'], ['>'], ['#'], ['_'], [','], ['.'], ['{'], ['}'], ['%'], ['←', 'L', 'w'], ['→', 'R', 'w'], ['⌫', 'B', 'w']];
+$('#keys').innerHTML = KEYS.map(([l, v, w], i) => `<button type="button" data-i="${i}" class="${w || ''}" aria-label="${l}">${l}</button>`).join('');
+$('#keys').addEventListener('pointerdown', e => e.preventDefault()); // не забирати фокус з редактора
+$('#keys').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const [l, v] = KEYS[+b.dataset.i];
+  if (v === 'L') cm.execCommand('goCharLeft'); else if (v === 'R') cm.execCommand('goCharRight'); else if (v === 'B') cm.execCommand('delCharBefore');
+  else cm.replaceSelection(v || l);
+  cm.focus();
+});
+const touch = matchMedia('(pointer:coarse)').matches;
+const vv = window.visualViewport;
+function placeKeys() {
+  if (!vv) return;
+  const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+  document.documentElement.style.setProperty('--kb', kb + 'px');
+}
+cm.on('focus', () => { if (touch) { $('#keys').classList.add('on'); document.body.classList.add('kbd'); placeKeys(); } });
+cm.on('blur', () => { $('#keys').classList.remove('on'); document.body.classList.remove('kbd'); });
+if (vv) { vv.addEventListener('resize', placeKeys); vv.addEventListener('scroll', placeKeys); }
+
+/* ---------- консоль ---------- */
+const out = $('#out');
+function print(text, cls) { const s = document.createElement('span'); if (cls) s.className = cls; s.textContent = text; out.appendChild(s); out.scrollTop = out.scrollHeight; }
+$('#clr').onclick = () => { out.innerHTML = ''; };
+let pendingInput = null;
+function askInput(promptText) {
+  return new Promise((resolve, reject) => {
+    if (promptText) print(String(promptText));
+    const row = document.createElement('div'); row.className = 'inrow';
+    row.innerHTML = '<input type="text" autocomplete="off" autocapitalize="off" aria-label="Введення"><button type="button">OK</button>';
+    out.appendChild(row); out.scrollTop = out.scrollHeight;
+    const inp = row.querySelector('input');
+    const done = () => { const v = inp.value; row.remove(); print(v + '\n', 'inp'); pendingInput = null; resolve(v); };
+    row.querySelector('button').onclick = done;
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); done(); } });
+    pendingInput = { reject, row };
+    if (mobile()) show('cop'); else $('#dotC').classList.add('on');
+    setTimeout(() => inp.focus(), 30);
+  });
+}
+
+/* ---------- помилки українською ---------- */
+function explain(err) {
+  const raw = err && err.toString ? err.toString() : String(err);
+  const type = (raw.match(/^(\w+)/) || [])[1] || '';
+  let line = null; try { if (err.traceback && err.traceback.length) line = err.traceback[0].lineno; } catch {}
+  const m = raw.match(/on line (\d+)/); if (!line && m) line = +m[1];
+  const nm = (raw.match(/name '([^']+)' is not defined/) || [])[1];
+  const at = (raw.match(/has no attribute '([^']+)'/) || [])[1];
+  let hint = 'Щось пішло не так. Перевір цей рядок.';
+  if (type === 'SyntaxError' && /EOF|parenthes|bracket/i.test(raw)) hint = 'Не закрита дужка або лапка. Порахуй, чи всі ( ) [ ] " " мають пару.';
+  else if (type === 'SyntaxError') hint = 'Синтаксична помилка. Найчастіше: забута двокрапка в кінці рядка з if/for/while/def, зайва чи пропущена дужка або лапка.';
+  else if (type === 'IndentationError' || /indent/i.test(raw)) hint = /expected an indented/i.test(raw) ? 'Після рядка з двокрапкою потрібен відступ: 4 пробіли або кнопка ⇥.' : 'Відступи не збігаються. Рядки одного блоку мають починатися однаково.';
+  else if (type === 'NameError' && nm) hint = `Python не знає, що таке «${nm}». Перевір написання (великі й малі літери різні) або чи створена ця змінна вище.`;
+  else if (type === 'AttributeError' && at) hint = `Немає команди чи властивості «${at}». Перевір, як вона пишеться (наприклад, forward, а не foward).`;
+  else if (type === 'TypeError' && /str|concaten|unsupported operand/i.test(raw)) hint = 'Не можна поєднувати текст і число. Перетвори: str(число) — у текст, int(текст) — у число.';
+  else if (type === 'TypeError') hint = 'Неправильний тип даних або кількість значень у дужках команди.';
+  else if (type === 'ValueError' && /int\(\)/.test(raw)) hint = 'Це не схоже на ціле число. Введи цифри без букв і пробілів.';
+  else if (type === 'ZeroDivisionError') hint = 'Ділення на нуль — так не можна.';
+  else if (type === 'IndexError') hint = 'Звертання до елемента, якого немає. Нумерація в списку починається з 0.';
+  else if (type === 'TimeLimitError' || /time limit/i.test(raw)) hint = 'Програма працює надто довго. Можливо, цикл while ніколи не закінчується.';
+  else if (type === 'KeyboardInterrupt') hint = null;
+  return { raw, line, hint };
+}
+function clearErr() { cm.eachLine(l => cm.removeLineClass(l, 'background', 'errline')); }
+
+/* ---------- черепашка ---------- */
+function turtleSize() {
+  const w = $('#canwrap'), r = w.getBoundingClientRect();
+  const W = Math.max(240, Math.floor((r.width || 400) - 16)), H = Math.max(240, Math.floor((r.height || 400) - 16));
+  return [Math.min(W, 900), Math.min(H, 900)];
+}
+$('#png').onclick = () => {
+  const cs = $$('#turtle canvas'); if (!cs.length) return toast('Спершу намалюй щось 🐢');
+  const c = document.createElement('canvas'); c.width = cs[0].width; c.height = cs[0].height; const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); cs.forEach(x => g.drawImage(x, 0, 0));
+  const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = 'in4-turtle.png'; a.click();
+};
+
+/* ---------- запуск ---------- */
+let running = false, stopReq = false;
+function builtinRead(x) {
+  if (Sk.builtinFiles === undefined || Sk.builtinFiles.files[x] === undefined) throw "Модуль не знайдено: '" + x + "'";
+  return Sk.builtinFiles.files[x];
+}
+async function run() {
+  if (running) return;
+  const code = cm.getValue();
+  clearErr(); running = true; stopReq = false; document.body.classList.add('busy');
+  $('#run').disabled = true; $('#stop').disabled = false;
+  out.innerHTML = ''; print('▶ Запуск…\n', 'sys');
+  const usesTurtle = /\bimport\s+turtle|\bfrom\s+turtle\b/.test(code);
+  $('#turtle').innerHTML = ''; $('#emptyD').style.display = usesTurtle ? 'none' : '';
+  if (mobile()) show(usesTurtle ? 'drp' : 'cop');
+  else if (usesTurtle) $('#dotD').classList.add('on');
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const [W, Hh] = turtleSize();
+  (Sk.TurtleGraphics || (Sk.TurtleGraphics = {})).target = 'turtle';
+  Sk.TurtleGraphics.width = W; Sk.TurtleGraphics.height = Hh;
+  if (Sk.TurtleGraphics.reset) try { Sk.TurtleGraphics.reset(); } catch {}
+  Sk.configure({
+    output: t => print(t), read: builtinRead, __future__: Sk.python3,
+    inputfun: p => askInput(p), inputfunTakesPrompt: true,
+    yieldLimit: 100, execLimit: null, killableWhile: true, killableFor: true
+  });
+  const t0 = performance.now();
+  try {
+    await Sk.misceval.asyncToPromise(() => Sk.importMainWithBody('<stdin>', false, code, true), {
+      '*': () => { if (stopReq) throw new Sk.builtin.KeyboardInterrupt('зупинено'); }
+    });
+    print(`\n✓ Готово за ${((performance.now() - t0) / 1000).toFixed(2)} с\n`, 'ok');
+  } catch (err) {
+    if (pendingInput) { pendingInput.row.remove(); pendingInput = null; }
+    const e = explain(err);
+    if (stopReq || (e.raw && /KeyboardInterrupt/.test(e.raw))) print('\n■ Зупинено\n', 'sys');
+    else {
+      const box = document.createElement('span'); box.className = 'hint';
+      box.textContent = (e.line ? `Рядок ${e.line}: ` : '') + (e.hint || '');
+      const sm = document.createElement('small'); sm.textContent = e.raw; box.appendChild(sm); out.appendChild(box);
+      if (e.line) { const ln = e.line - 1; cm.addLineClass(ln, 'background', 'errline'); cm.scrollIntoView({ line: ln, ch: 0 }, 80); }
+      if (mobile() && cur() !== 'cop') { $('#dotC').classList.add('on'); show('cop'); }
+    }
+  } finally {
+    running = false; document.body.classList.remove('busy'); $('#run').disabled = false; $('#stop').disabled = true;
+  }
+}
+$('#run').onclick = run;
+$('#stop').onclick = () => { stopReq = true; if (pendingInput) { const p = pendingInput; pendingInput = null; p.row.remove(); p.reject(new Sk.builtin.KeyboardInterrupt('зупинено')); } };
+window.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); } });
+window.in4run = run; // для тестів
+})();
+</script>
+</body>
+</html>
