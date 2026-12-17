@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Практична робота №17 · Перші програми — in4матика</title>
+<meta name="description" content="Практична робота №17: перші програми на Python. Набирай код сам, запускай і отримуй XP та Байтси за кожне правильне завдання.">
+<link rel="canonical" href="https://in4matika.org.ua/praktychna-17.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="in4матика">
+<meta property="og:locale" content="uk_UA">
+<meta property="og:title" content="Практична робота №17 · Перші програми — in4матика">
+<meta property="og:description" content="Набирай код сам, запускай і отримуй XP та Байтси за кожне правильне завдання.">
+<meta property="og:url" content="https://in4matika.org.ua/praktychna-17.html">
+<meta property="og:image" content="https://in4matika.org.ua/og/pr17.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://in4matika.org.ua/og/pr17.jpg">
+<meta name="theme-color" content="#3a5ff0">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;900&family=Manrope:wght@600;700;800&family=JetBrains+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="code/lib/codemirror.css">
+<link rel="stylesheet" href="practice/task.css">
+</head>
+<body>
+<header class="hud">
+  <a class="logo" href="index.html" aria-label="in4матика — на головну">in<b>4</b></a>
+  <span class="ttl">Практична №17</span>
+  <nav class="dots" aria-label="Завдання"></nav>
+  <span class="sp"></span>
+  <span class="pill" style="height:34px;font-size:13px;padding:0 12px" title="Виконано завдань">✓ <b id="prog">0/9</b></span>
+  <button class="pill p-lime" id="meOut" type="button">Увійти</button>
+  <div class="me" id="meIn" hidden>
+    <span class="lv" id="meLv">Рівень 1</span>
+    <span class="xpb" aria-hidden="true"><i id="meXp"></i></span>
+    <span class="coins" id="meCoinsBox"><img src="app/assets/baitsy.svg" alt="Байтси"><span id="meCoins">0</span></span>
+  </div>
+</header>
+
+<section class="intro">
+  <h1>Практична <b>№17</b></h1>
+  <p>Перші програми на Python. Читай умову, <b>набирай код сам</b>, натискай «Запустити й перевірити» — і за кожне правильне завдання отримуй XP і Байтси.</p>
+  <div class="rules"><span>✍️ Код тільки набирати — вставка вимкнена</span><span>✓ Перевірка автоматична</span><span>🎁 Нагорода — один раз за завдання</span></div>
+</section>
+
+<main class="tasks" id="tasks"></main>
+
+<p class="foot">Створено на основі підручника інформатики для 7 класу (І. Тріщук, О. Лазарець), розділ 5. · <a href="urok-01.html">← До уроку 1</a> · <a href="code/">🐍 Вільний редактор</a></p>
+
+<div class="win" id="win" role="dialog" aria-modal="true" aria-labelledby="wTitle">
+  <canvas class="cf" id="cf"></canvas>
+  <div class="wc">
+    <div class="burst"><svg viewBox="0 0 100 100"><path id="wb" fill="currentColor"/></svg><b>🎉</b></div>
+    <h3 id="wTitle">Завдання виконано!</h3>
+    <p class="sub" id="wSub"></p>
+    <div class="gain" id="wGain"><div class="gx"><span id="wX">+0</span><small>досвіду XP</small></div><div class="gc"><span><img src="app/assets/baitsy.svg" alt=""><span id="wC">+0</span></span><small>Байтсів</small></div></div>
+    <div class="wbar" id="wBarBox"><div class="lb"><span id="wLvL">Рівень 1</span><span id="wLvR">0 XP</span></div><div class="bb"><i id="wBar"></i></div></div>
+    <div class="lvup" id="wLv"></div>
+    <p class="wnote" id="wNote"></p>
+    <div class="wbtn"><button class="pill p-ink" id="wLogin" type="button" hidden>Увійти й забрати</button><button class="pill next" id="wNext" type="button">Далі →</button></div>
+  </div>
+</div>
+
+<div class="modal" id="login" role="dialog" aria-modal="true" aria-labelledby="lgT">
+  <div class="mc">
+    <h3 id="lgT">Вхід у in4</h3>
+    <p id="lgWhy"></p>
+    <input id="lgCode" placeholder="IN4-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Код учня">
+    <div class="err" id="lgErr"></div>
+    <div class="row"><button class="pill" id="lgNo" type="button">Пізніше</button><button class="pill p-lime" id="lgGo" type="button">Увійти</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="code/lib/codemirror.js"></script>
+<script src="code/lib/python.js"></script>
+<script src="code/lib/closebrackets.js"></script>
+<script src="code/lib/matchbrackets.js"></script>
+<script src="code/lib/skulpt.min.js"></script>
+<script src="code/lib/skulpt-stdlib.js"></script>
+<script src="practice/task.js"></script>
+<script>
+{let d='';for(let k=0;k<32;k++){const r=k%2?31:50,a=k/32*Math.PI*2;d+=(k?'L':'M')+(50+Math.cos(a)*r).toFixed(1)+' '+(50+Math.sin(a)*r).toFixed(1)}document.getElementById('wb').setAttribute('d',d+'Z')}
+
+const nums = s => (s.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+const near = (a, b, e = .005) => a != null && b != null && Math.abs(a - b) < e;
+const norm = s => s.replace(/\s+/g, ' ').replace(/\s+([.,!?;:])/g, '$1').trim();
+const KEYWORDS = ['print', 'input', 'int', 'float', 'str', 'sep', 'end', 'import', 'for', 'if', 'else', 'elif', 'while', 'def', 'True', 'False', 'None', 'and', 'or', 'not', 'in', 'range', 'len', 'return', 'turtle'];
+
+In4Tasks.init({
+  lesson: 'pr17',
+  tasks: [
+    { id: 'pr17-1', n: 1, title: 'Про себе', xp: 20, coins: 10,
+      text: '<p>Напиши програму, яка виводить на екран <b>твоє ім’я</b>, <b>захоплення</b> та назву <b>улюбленої книги</b>. Ось як це зробила Христина — а ти напиши про себе.</p>',
+      sampleLabel: 'Приклад — напиши про себе',
+      sample: `print('Мене звати Христина')\nprint('Мої захоплення: малювання, гра на скрипці')\nprint('Моя найкраща книга "Чарівна крамниця"')`,
+      req: ['Програма виводить щонайменше <b>3 рядки</b>', 'Рядок «Мене звати …» з <b>твоїм</b> ім’ям', 'Рядок про твої <b>захоплення</b>', 'Рядок про улюблену <b>книгу</b>'],
+      check: c => [c.lines.length >= 3, /звати\s+\S+/i.test(c.out) && !/христин/i.test(c.out), /захоплен/i.test(c.out), /книг/i.test(c.out)] },
+
+    { id: 'pr17-2', n: 2, title: 'Визначення понять', xp: 20, coins: 10,
+      text: '<p>Напиши програму, яка виведе на екран визначення понять: <b>алгоритм</b> і <b>програмування</b>.</p>',
+      sample: `print('Алгоритм — це точна послідовність дій, яка веде до результату.')\nprint("Програмування — це створення програм для комп'ютера.")`,
+      req: ['Є визначення слова <b>алгоритм</b>', 'Є визначення слова <b>програмування</b>', 'Кожне визначення — окремим рядком, повним реченням'],
+      check: c => [/алгоритм/i.test(c.out), /програмуванн/i.test(c.out), c.lines.length >= 2 && c.lines.every(l => l.length >= 25)] },
+
+    { id: 'pr17-3', n: 3, title: 'Вірш одним print', xp: 25, coins: 15,
+      text: '<p>Виведи на екран вірш про Україну, використавши команду <code>print</code> <b>лише один раз</b>. Додай <b>коментар</b> з автором і назвою вірша.</p><p class="tip">Підказка: текст у потрійних лапках <code>"""…"""</code> може займати кілька рядків.</p>',
+      sample: `# Тарас Шевченко, «Заповіт»\nprint("""Як умру, то поховайте\nМене на могилі,\nСеред степу широкого,\nНа Вкраїні милій""")`,
+      req: ['У коді рівно <b>один</b> <code>print</code>', 'Є <b>коментар</b> <code>#</code> з автором і назвою', 'На екрані щонайменше <b>4 рядки</b> вірша'],
+      check: c => [(c.code.match(/\bprint\s*\(/g) || []).length === 1, /^\s*#.*\S{3,}/m.test(c.code), c.lines.length >= 4] },
+
+    { id: 'pr17-4a', n: 4, title: 'Периметр трикутника', xp: 20, coins: 10,
+      text: '<p>Знайди периметр трикутника зі сторонами <code>a = 5</code>, <code>b = 7</code>, <code>c = 6</code>.</p>',
+      sample: `a = 5\nb = 7\nc = 6\nP = a + b + c\nprint('P =', P)`,
+      req: ['Змінні <code>a</code>, <code>b</code>, <code>c</code> дорівнюють 5, 7 і 6', '<code>P</code> — сума трьох сторін', 'На екрані: <code>P = 18</code>'],
+      check: c => [c.num('a') === 5 && c.num('b') === 7 && c.num('c') === 6, c.num('P') != null && near(c.num('P'), c.num('a') + c.num('b') + c.num('c')), /P\s*=\s*18\b/.test(c.out)] },
+
+    { id: 'pr17-4b', n: '4б', title: 'Периметр з дробами', xp: 20, coins: 10,
+      text: '<p>Заміни значення сторін трикутника <b>десятковими дробами</b> і знову знайди периметр. Дріб у Python пишеться через <b>крапку</b>: <code>4.5</code>.</p>',
+      sampleLabel: 'Приклад — візьми свої числа',
+      sample: `a = 4.5\nb = 6.2\nc = 3.8\nP = a + b + c\nprint('P =', P)`,
+      req: ['Хоча б одна сторона — <b>десятковий дріб</b>', '<code>P = a + b + c</code>', 'На екрані правильний периметр'],
+      check: c => { const a = c.num('a'), b = c.num('b'), d = c.num('c'), P = c.num('P');
+        return [a != null && b != null && d != null && ['a', 'b', 'c'].some(k => c.g[k].t === 'float' && !Number.isInteger(c.g[k].v)), P != null && near(P, a + b + d, 1e-6), P != null && nums(c.out).some(x => near(x, P))]; } },
+
+    { id: 'pr17-5', n: 5, title: 'Вартість покупки', xp: 30, coins: 15,
+      text: '<p>Напиши програму, яка визначає сумарну вартість покупки. Товарів — <b>не менше трьох</b>, імена змінних — як назви товарів. Ціни — і цілі (лише гривні), і дробові (гривні з копійками).</p>',
+      sampleLabel: 'Приклад — придумай свою покупку',
+      sample: `# Покупка в канцтоварах\nzoshyt = 28\nruchka = 15.50\nolivets = 9.75\nsuma = zoshyt + ruchka + olivets\nprint('Разом до сплати:', suma, 'грн')`,
+      req: ['Щонайменше <b>3 товари</b> — змінні з цінами', 'Є ціна в <b>цілих</b> гривнях і ціна з <b>копійками</b>', 'Є змінна із <b>сумою</b> всіх товарів', 'Сума виводиться на екран'],
+      check: c => {
+        const ks = Object.keys(c.g).filter(k => c.num(k) != null);
+        const total = ks.find(k => { const rest = ks.filter(x => x !== k); return rest.length >= 2 && near(c.num(k), rest.reduce((s, x) => s + c.num(x), 0), 1e-6); });
+        const items = ks.filter(k => k !== total);
+        return [items.length >= 3, items.some(k => c.g[k].t === 'int' || Number.isInteger(c.g[k].v)) && items.some(k => !Number.isInteger(c.g[k].v)), !!total, !!total && nums(c.out).some(x => near(x, c.num(total)))];
+      } },
+
+    { id: 'pr17-6', n: 6, title: 'sep та end', xp: 30, coins: 15,
+      text: '<p>Дано три змінні: ім’я, вік і улюблений предмет. Виведи їх у форматі <code>Христина;12;інформатика.</code> за допомогою <code>sep</code> та <code>end</code>.</p><p class="tip"><code>sep</code> — що ставити <b>між</b> значеннями, <code>end</code> — що поставити <b>в кінці</b>.</p>',
+      sample: `name = 'Христина'\nage = 12\nsubject = 'інформатика'\nprint(name, age, subject, sep=';', end='.')`,
+      req: ['Є змінні з <b>ім’ям</b>, <b>віком</b> (число) і <b>предметом</b>', 'У <code>print</code> є і <code>sep=</code>, і <code>end=</code>', 'На екрані: <code>ім’я;вік;предмет.</code>'],
+      check: c => [Object.values(c.g).filter(v => v.t === 'str').length >= 2 && Object.values(c.g).some(v => v.t === 'int'), /sep\s*=/.test(c.code) && /end\s*=/.test(c.code), /^[^;\s][^;]*;\d+;[^;]+\.$/.test(c.lines[0] || '')] },
+
+    { id: 'hw17-1', n: 1, hw: true, title: 'Ключові слова', xp: 25, coins: 15,
+      text: '<p>Напиши програму, яка виводить перелік <b>ключових слів і команд</b>, з якими ти познайомився в цій темі. Додай коментар «Список ключових слів мови Python». Почни, як у прикладі, і допиши ще.</p>',
+      sampleLabel: 'Початок — допиши ще щонайменше 3',
+      sample: `# Список ключових слів мови Python\nprint('print — виводить дані на екран')\nprint('input — отримує дані від користувача')`,
+      req: ['Є коментар <code># Список ключових слів мови Python</code>', 'Виводиться щонайменше <b>5</b> різних ключових слів чи команд'],
+      check: c => [/#.*список\s+ключових\s+слів/i.test(c.code), KEYWORDS.filter(w => new RegExp('(^|[^\\wА-яІіЇїЄєҐґ])' + w + '($|[^\\wА-яІіЇїЄєҐґ])').test(c.out)).length >= 5] },
+
+    { id: 'hw17-2', n: 2, hw: true, title: 'name та age', xp: 25, coins: 15,
+      text: '<p>Використовуючи змінні <code>name</code> та <code>age</code>, виведи: <i>Привіт! Мене звати (name). Мені (age) років. Я вивчаю мову <b>Python</b>.</i></p>',
+      sampleLabel: 'Приклад — підстав своє ім’я та вік',
+      sample: `name = 'Оля'\nage = 12\nprint('Привіт! Мене звати', name + '.', 'Мені', age, 'років. Я вивчаю мову Python.')`,
+      req: ['<code>name</code> — <b>твоє</b> ім’я (текст)', '<code>age</code> — твій вік (ціле число)', 'Виводиться речення точно за зразком'],
+      check: c => [c.g.name && c.g.name.t === 'str' && c.g.name.v.trim().length > 1 && c.g.name.v.trim() !== 'Оля', c.g.age && c.g.age.t === 'int',
+        !!c.g.name && !!c.g.age && norm(c.out) === norm(`Привіт! Мене звати ${c.g.name.v}. Мені ${c.g.age.v} років. Я вивчаю мову Python.`)] }
+  ]
+});
+</script>
+</body>
+</html>

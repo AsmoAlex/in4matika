@@ -1,0 +1,439 @@
+/* in4 — практичні завдання: редактор без вставки, перевірка коду, нагорода XP і Байтсами.
+   In4Tasks.init({ lesson: 'pr17', title: '…', tasks: [{ id, n, title, text, sample, req:[…], check(ctx) → [bool…], placeholder }] }) */
+(() => {
+const API = { url: 'https://fdsqpjgaeczjvuyhtczk.supabase.co', key: 'sb_publishable_eh4-relklduaxmz7EkGOSg_9MH_6-2p' };
+const TK = 'in4.student';
+const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
+const jget = (k, d) => { try { return JSON.parse(store.get(k)) ?? d; } catch { return d; } };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const touch = matchMedia('(pointer:coarse)').matches;
+const COIN = 'app/assets/baitsy.svg';
+const levelOf = xp => Math.max(1, Math.floor((1 + Math.sqrt(1 + Math.max(xp, 0) / 12.5)) / 2));
+const floorOf = l => 50 * l * (l - 1);
+
+async function rpc(fn, args) {
+  let r;
+  try { r = await fetch(`${API.url}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: API.key, 'Content-Type': 'application/json' }, body: JSON.stringify(args) }); }
+  catch { throw Object.assign(new Error('Немає зв\'язку з сервером. Перевір інтернет.'), { hint: 'net' }); }
+  const t = await r.text(); let d = null; try { d = t ? JSON.parse(t) : null; } catch { d = t; }
+  if (!r.ok) throw Object.assign(new Error((d && d.message) || 'Щось пішло не так.'), { hint: d && d.hint });
+  return d;
+}
+function toast(m, ms = 2600) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), ms); }
+
+/* ---------- звук перемоги (WebAudio, без файлів) ---------- */
+let actx;
+function chime(big) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const notes = big ? [523, 659, 784, 1047, 1319] : [523, 659, 784, 1047];
+    notes.forEach((f, i) => {
+      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + i * .09;
+      o.type = 'triangle'; o.frequency.value = f; o.connect(g); g.connect(actx.destination);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + .35);
+      o.start(t); o.stop(t + .4);
+    });
+  } catch {}
+}
+function coinTick() {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+    o.type = 'square'; o.frequency.setValueAtTime(1320, t); o.frequency.setValueAtTime(1760, t + .05);
+    o.connect(g); g.connect(actx.destination); g.gain.setValueAtTime(.05, t); g.gain.exponentialRampToValueAtTime(.001, t + .15); o.start(t); o.stop(t + .16);
+  } catch {}
+}
+
+/* ---------- зразок коду малюємо на canvas: його не можна виділити й скопіювати ---------- */
+const KW = /\b(import|from|for|in|if|elif|else|while|def|return|and|or|not|True|False|None|break|continue)\b/;
+const BI = /\b(print|input|int|float|str|range|len|round)\b/;
+function tokens(line) {
+  const out = []; let i = 0;
+  const re = /(#.*$)|("""|'''|"(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_\u0400-\u04FF][\w\u0400-\u04FF]*)|(\s+)|(.)/g;
+  let m;
+  while ((m = re.exec(line))) {
+    const [t, c, s, n, w] = m;
+    out.push([t, c ? '#8a92b2' : s ? '#2e8b57' : n ? '#d35400' : w ? (KW.test(w) && w.match(KW)[0] === w ? '#c2185b' : (BI.test(w) && w.match(BI)[0] === w ? '#3a5ff0' : '#16161b')) : '#16161b', !!c]);
+    i += t.length;
+  }
+  return out;
+}
+async function drawSample(cv, code) {
+  try { await document.fonts.load('400 15px "JetBrains Mono"'); } catch {}
+  const lines = code.split('\n'), fs = touch && innerWidth < 500 ? 13 : 15, lh = Math.round(fs * 1.65), font = `${fs}px "JetBrains Mono", Menlo, monospace`;
+  const g = cv.getContext('2d'); g.font = font;
+  const cw = g.measureText('M').width, gut = cw * 3.2;
+  const W = Math.ceil(gut + cw * Math.max(...lines.map(l => l.length)) + 8), H = lines.length * lh + 6, dpr = Math.min(3, devicePixelRatio || 1);
+  cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.font = font; g.textBaseline = 'middle';
+  let inStr = false; // багаторядкові рядки """…"""
+  lines.forEach((l, i) => {
+    const y = i * lh + lh / 2 + 3;
+    g.fillStyle = '#9aa3c7'; g.textAlign = 'right'; g.fillText(String(i + 1), gut - cw, y); g.textAlign = 'left';
+    let x = gut;
+    if (inStr) {
+      const end = l.indexOf('"""');
+      const part = end < 0 ? l : l.slice(0, end + 3);
+      g.fillStyle = '#2e8b57'; g.fillText(part, x, y); x += cw * part.length;
+      if (end < 0) return; inStr = false; l = l.slice(end + 3);
+    }
+    for (const [t, c, isC] of tokens(l)) {
+      g.fillStyle = c; g.font = (isC ? 'italic ' : '') + font; g.fillText(t, x, y); x += cw * t.length;
+      if (t === '"""' || t === "'''") inStr = !inStr;
+    }
+  });
+}
+
+/* ---------- запуск Python (Skulpt) ---------- */
+function explain(err) {
+  const raw = err && err.toString ? err.toString() : String(err);
+  const type = (raw.match(/^(\w+)/) || [])[1] || '';
+  let line = null; try { if (err.traceback && err.traceback.length) line = err.traceback[0].lineno; } catch {}
+  const m = raw.match(/on line (\d+)/); if (!line && m) line = +m[1];
+  const nm = (raw.match(/name '([^']+)' is not defined/) || [])[1];
+  let hint = 'Щось пішло не так. Перевір цей рядок.';
+  if (type === 'SyntaxError' && /EOF|parenthes|bracket|string/i.test(raw)) hint = 'Не закрита дужка або лапка. Перевір, чи всі ( ) " " \' \' мають пару.';
+  else if (type === 'SyntaxError') hint = 'Синтаксична помилка: зайва чи пропущена дужка, лапка, кома або двокрапка.';
+  else if (type === 'IndentationError' || /indent/i.test(raw)) hint = 'Зайвий пробіл на початку рядка або неправильний відступ.';
+  else if (type === 'NameError' && nm) hint = `Python не знає «${nm}». Перевір написання (великі й малі літери різні) або лапки навколо тексту.`;
+  else if (type === 'TypeError' && /concaten|unsupported operand/i.test(raw)) hint = 'Не можна додавати текст і число через «+». Використай кому в print або str().';
+  else if (type === 'TypeError') hint = 'Неправильний тип даних або аргументи команди.';
+  else if (type === 'ZeroDivisionError') hint = 'Ділення на нуль.';
+  else if (/time limit/i.test(raw)) hint = 'Програма працює надто довго.';
+  return { raw, line, hint };
+}
+function pyToJs(v) {
+  try {
+    if (v instanceof Sk.builtin.int_ || v instanceof Sk.builtin.lng) return { t: 'int', v: Number(Sk.ffi.remapToJs(v)) };
+    if (v instanceof Sk.builtin.float_) return { t: 'float', v: Number(Sk.ffi.remapToJs(v)) };
+    if (v instanceof Sk.builtin.str) return { t: 'str', v: Sk.ffi.remapToJs(v) };
+    if (v instanceof Sk.builtin.bool) return { t: 'bool', v: Sk.ffi.remapToJs(v) };
+  } catch {}
+  return null;
+}
+async function runPy(code, out, askInput) {
+  let text = '';
+  const print = (s, cls) => { const e = document.createElement('span'); if (cls) e.className = cls; e.textContent = s; out.appendChild(e); out.scrollTop = out.scrollHeight; };
+  Sk.configure({
+    output: s => { text += s; print(s); }, __future__: Sk.python3,
+    read: x => { if (!Sk.builtinFiles || !Sk.builtinFiles.files[x]) throw "Модуль не знайдено: '" + x + "'"; return Sk.builtinFiles.files[x]; },
+    inputfun: p => askInput(p, s => { text += (p || '') + s + '\n'; }), inputfunTakesPrompt: true,
+    execLimit: 8000, yieldLimit: 100, killableWhile: true, killableFor: true
+  });
+  try {
+    const mod = await Sk.misceval.asyncToPromise(() => Sk.importMainWithBody('<stdin>', false, code, true));
+    const g = {};
+    for (const k in mod.$d) { if (k.startsWith('__')) continue; const v = pyToJs(mod.$d[k]); if (v) g[k.replace(/_\$r[nw]\$$/, '')] = v; }
+    return { ok: true, text, g };
+  } catch (e) { return { ok: false, text, err: explain(e) }; }
+}
+
+/* ---------- стан ---------- */
+let L, token = store.get(TK), me = null, doneSet = new Set(), busy = false;
+const pendKey = () => 'in4.pend.' + L.lesson, doneKey = () => 'in4.done.' + L.lesson;
+
+function hud() {
+  const n = L.tasks.length, d = L.tasks.filter(t => doneSet.has(t.id)).length;
+  $$('.dots a').forEach(a => a.classList.toggle('done', doneSet.has(a.dataset.id)));
+  $('#prog').textContent = `${d}/${n}`;
+  if (me) {
+    $('#meIn').hidden = false; $('#meOut').hidden = true;
+    $('#meLv').textContent = 'Рівень ' + levelOf(me.xp);
+    const l = levelOf(me.xp), a = floorOf(l), b = floorOf(l + 1);
+    $('#meXp').style.width = Math.round(100 * (me.xp - a) / (b - a)) + '%';
+    $('#meCoins').textContent = me.coins;
+  } else { $('#meIn').hidden = true; $('#meOut').hidden = false; }
+  $$('.task').forEach(el => el.classList.toggle('done', doneSet.has(el.dataset.id)));
+}
+async function loadMe() {
+  doneSet = new Set(jget(doneKey(), []));
+  if (!token) return hud();
+  try {
+    const r = await rpc('student_tasks', { p_token: token, p_lesson: L.lesson });
+    me = r.me; r.tasks.forEach(t => t.done && doneSet.add(t.id));
+    store.set(doneKey(), JSON.stringify([...doneSet]));
+  } catch (e) { if (e.hint === 'auth' || e.hint === 'blocked') { token = null; store.set(TK, null); me = null; } }
+  hud(); claimPending();
+}
+
+/* ---------- вхід ---------- */
+function openLogin(why) {
+  $('#lgWhy').textContent = why || 'Введи свій код з картки, щоб отримувати XP і Байтси за завдання.';
+  $('#lgErr').textContent = ''; $('#login').classList.add('on'); setTimeout(() => $('#lgCode').focus(), 50);
+}
+async function doLogin() {
+  const code = $('#lgCode').value.trim(); if (!code) return;
+  $('#lgGo').disabled = true; $('#lgErr').textContent = '';
+  try {
+    const r = await rpc('student_login', { p_code: code });
+    token = r.token; store.set(TK, token); $('#login').classList.remove('on'); $('#lgCode').value = '';
+    toast('Ти увійшов! Нагороди тепер зараховуються 🎉'); await loadMe();
+  } catch (e) { $('#lgErr').textContent = e.message; }
+  $('#lgGo').disabled = false;
+}
+
+/* ---------- нагорода ---------- */
+async function claim(task, stats, silent) {
+  const r = await rpc('student_task_done', { p_token: token, p_task: task.id, p_stats: stats });
+  doneSet.add(task.id); store.set(doneKey(), JSON.stringify([...doneSet]));
+  const before = me; me = r.me; return { r, before };
+}
+async function claimPending() {
+  if (!token) return;
+  let pend = jget(pendKey(), []);
+  for (const p of [...pend]) {
+    const task = L.tasks.find(t => t.id === p.id); if (!task) continue;
+    try {
+      const { r, before } = await claim(task, p.stats);
+      pend = pend.filter(x => x.id !== p.id); store.set(pendKey(), JSON.stringify(pend));
+      if (r.awarded) { hud(); celebrate(task, r, before, true); return; } // решта — після «Далі»
+    } catch (e) {
+      if (e.hint === 'rate') { setTimeout(claimPending, 5500); return; }
+      pend = pend.filter(x => x.id !== p.id); store.set(pendKey(), JSON.stringify(pend)); toast(e.message, 4000);
+    }
+  }
+  hud();
+}
+
+/* ---------- конфеті ---------- */
+function confetti(cv) {
+  const g = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; g.scale(dpr, dpr);
+  const C = ['#d3f75b', '#f2559b', '#b89cf7', '#ffc928', '#ffffff', '#3a5ff0'];
+  const P = Array.from({ length: 160 }, (_, i) => ({ x: innerWidth / 2, y: innerHeight * .42, vx: (Math.random() - .5) * 18, vy: -Math.random() * 17 - 4, r: Math.random() * 6 + 4, a: Math.random() * 6, va: (Math.random() - .5) * .4, c: C[i % C.length], s: Math.random() < .3 }));
+  let t0 = performance.now();
+  (function f(t) {
+    const dt = Math.min(2, (t - t0) / 16.7); t0 = t;
+    g.clearRect(0, 0, innerWidth, innerHeight); let alive = 0;
+    for (const p of P) {
+      p.vy += .45 * dt; p.vx *= .99; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt;
+      if (p.y > innerHeight + 20) continue; alive++;
+      g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = p.c;
+      if (p.s) { g.beginPath(); g.arc(0, 0, p.r * .6, 0, 7); g.fill(); } else g.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
+      g.restore();
+    }
+    if (alive && $('#win').classList.contains('on')) requestAnimationFrame(f); else g.clearRect(0, 0, innerWidth, innerHeight);
+  })(t0);
+}
+function countUp(el, from, to, ms, pre = '') {
+  const t0 = performance.now();
+  (function f(t) { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = pre + Math.round(from + (to - from) * e); if (k < 1) requestAnimationFrame(f); })(t0);
+}
+function flyCoins(from, n, onEach) {
+  const to = $('#meCoinsBox').getBoundingClientRect(), tx = to.left + 14, ty = to.top + to.height / 2 - 15;
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('img'); c.src = COIN; c.className = 'fly'; c.alt = '';
+    const sx = from.left + from.width / 2 + (Math.random() - .5) * 80, sy = from.top + from.height / 2 + (Math.random() - .5) * 30;
+    c.style.left = sx + 'px'; c.style.top = sy + 'px'; document.body.appendChild(c);
+    const mx = (sx + tx) / 2 + (Math.random() - .5) * 200, my = Math.min(sy, ty) - 60 - Math.random() * 80;
+    const dur = 700 + Math.random() * 300, delay = 450 + i * 70;
+    c.animate([
+      { transform: 'translate(0,0) scale(.3)', opacity: 0 },
+      { transform: `translate(${mx - sx}px,${my - sy}px) scale(1.2)`, opacity: 1, offset: .45 },
+      { transform: `translate(${tx - sx}px,${ty - sy}px) scale(.7)`, opacity: 1 }
+    ], { duration: dur, delay, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'both' }).onfinish = () => { c.remove(); onEach && onEach(i); };
+  }
+}
+function celebrate(task, r, before, fromPending) {
+  const w = $('#win');
+  $('#wTitle').textContent = task.hw ? 'ДЗ виконано!' : `Завдання ${task.n} виконано!`;
+  $('#wSub').textContent = fromPending ? 'Нагороду зараховано після входу' : (r ? task.title : 'Програма працює правильно');
+  const logged = !!r;
+  $('#wX').textContent = '+0'; $('#wC').textContent = '+0';
+  const xp = r ? r.xp : task.xp, coins = r ? r.coins : task.coins;
+  $('#wGain').hidden = false;
+  $('#wNote').innerHTML = logged ? '' : 'Увійди своїм кодом, щоб <b>забрати нагороду</b> — вона почекає.';
+  $('#wLogin').hidden = logged;
+  $('#wLv').classList.toggle('on', !!(r && r.level_after > r.level_before));
+  if (r && r.level_after > r.level_before) $('#wLv').textContent = `🎉 Новий рівень ${r.level_after}!`;
+  const bar = $('#wBar');
+  if (logged) {
+    $('#wBarBox').hidden = false;
+    const x0 = before ? before.xp : me.xp - xp, l0 = levelOf(x0), a0 = floorOf(l0), b0 = floorOf(l0 + 1);
+    $('#wLvL').textContent = 'Рівень ' + l0; $('#wLvR').textContent = `${x0} XP`;
+    bar.style.transition = 'none'; bar.style.width = Math.round(100 * (x0 - a0) / (b0 - a0)) + '%';
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      bar.style.transition = '';
+      const l1 = levelOf(me.xp), a1 = floorOf(l1), b1 = floorOf(l1 + 1);
+      bar.style.width = (l1 > l0 ? 100 : Math.round(100 * (me.xp - a1) / (b1 - a1))) + '%';
+      countUp($('#wLvR'), x0, me.xp, 1300); $('#wLvR').dataset.suf = '';
+      setTimeout(() => { $('#wLvR').textContent = me.xp + ' XP'; if (l1 > l0) { $('#wLvL').textContent = 'Рівень ' + l1; bar.style.transition = 'none'; bar.style.width = '0%'; requestAnimationFrame(() => { bar.style.transition = ''; bar.style.width = Math.round(100 * (me.xp - a1) / (b1 - a1)) + '%'; }); } }, 1450);
+    }));
+  } else $('#wBarBox').hidden = true;
+  w.classList.add('on'); confetti($('#cf')); chime(r && r.level_after > r.level_before);
+  setTimeout(() => { countUp($('#wX'), 0, xp, 900, '+'); countUp($('#wC'), 0, coins, 900, '+'); }, 250);
+  if (logged) {
+    const coinsBefore = before ? before.coins : me.coins - coins, n = Math.min(10, Math.max(4, Math.round(coins / 2)));
+    let shown = coinsBefore; $('#meCoins').textContent = shown;
+    flyCoins($('#wC').getBoundingClientRect(), n, i => {
+      coinTick(); shown = i === n - 1 ? me.coins : Math.round(coinsBefore + (coins * (i + 1)) / n);
+      $('#meCoins').textContent = shown; const b = $('#meCoinsBox'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
+    });
+    setTimeout(hud, 1600);
+  }
+  w._task = task;
+}
+function closeWin(goNext) {
+  $('#win').classList.remove('on');
+  const t = $('#win')._task;
+  if (goNext && t) {
+    const i = L.tasks.indexOf(t), nx = L.tasks.slice(i + 1).find(x => !doneSet.has(x.id)) || L.tasks.find(x => !doneSet.has(x.id));
+    if (nx) { $('#t-' + nx.id).scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => nx._cm && !touch && nx._cm.focus(), 700); }
+    else toast('Усі завдання виконано! Ти супер 🏆', 4000);
+  }
+  if (jget(pendKey(), []).length && token) setTimeout(claimPending, 5600);
+}
+
+/* ---------- картка завдання ---------- */
+function buildTask(task) {
+  const el = document.createElement('article');
+  el.className = 'task'; el.id = 't-' + task.id; el.dataset.id = task.id;
+  el.innerHTML = `
+    <div class="tl">
+      <div class="tn"><span class="num">${task.hw ? 'ДЗ ' + task.n : '№ ' + task.n}</span>
+        <span class="rw">+${task.xp} XP</span><span class="rw"><img src="${COIN}" alt="">+${task.coins}</span><span class="ok">✓ Виконано</span></div>
+      <h2>${esc(task.title)}</h2>
+      <div class="txt">${task.text}</div>
+      ${task.sample ? `<div class="sample" aria-label="Зразок коду — перепиши його в редактор"><span class="lb">${task.sampleLabel || 'Перепиши цей код'}</span><div class="cv"><canvas></canvas></div></div>` : ''}
+      <ul class="req">${task.req.map(r => `<li><span>${r}</span></li>`).join('')}</ul>
+      <div class="tip">✍️ Вставляти готовий код не можна — тільки набирати. Так руки запам’ятовують Python.</div>
+    </div>
+    <div class="tr">
+      <div class="eh"><b>main.py</b><span class="sp"></span><button class="mini rs" type="button">✕ Очистити</button></div>
+      <div class="keys" role="toolbar" aria-label="Символи"></div>
+      <div class="ed"><div class="ph">${esc(task.placeholder || '# Набери код тут')}</div></div>
+      <div class="act"><button class="pill run" type="button">▶ Запустити й перевірити</button></div>
+      <div class="out" aria-live="polite"><span class="sys">Тут з'явиться результат програми.</span></div>
+    </div>`;
+  if (task.sample) drawSample($('canvas', el), task.sample);
+
+  const key = `in4.code.${task.id}`, sk = `in4.stats.${task.id}`;
+  const st = Object.assign({ typed: 0, pastes: 0, tries: 0, ms: 0, runs: 0 }, jget(sk, {}));
+  const cm = CodeMirror($('.ed', el), {
+    mode: { name: 'python', version: 3 }, lineNumbers: true, indentUnit: 4, tabSize: 4, autoCloseBrackets: true, matchBrackets: true,
+    lineWrapping: true, inputStyle: 'contenteditable', spellcheck: false, autocorrect: false, autocapitalize: false, dragDrop: false, value: store.get(key) || '',
+    extraKeys: { Tab: c => c.replaceSelection('    '), 'Ctrl-Enter': () => run(), 'Cmd-Enter': () => run() }
+  });
+  task._cm = cm;
+  const fld = cm.getInputField();
+  ['autocomplete', 'autocorrect', 'autocapitalize'].forEach(a => fld.setAttribute(a, 'off'));
+  fld.setAttribute('data-form-type', 'other'); fld.setAttribute('aria-label', 'Код завдання ' + task.n);
+  const ph = $('.ph', el), setPh = () => { ph.style.display = cm.getValue() ? 'none' : ''; };
+  setPh();
+  // заборона вставки
+  const nope = () => { st.tries++; save(); toast('Вставляти не можна ✋ Набери код сам — так він краще запам’ятається', 3200); };
+  cm.on('beforeChange', (c, ch) => {
+    if (ch.origin === 'paste' || ch.origin === 'drop') { ch.cancel(); nope(); }
+  });
+  cm.getWrapperElement().addEventListener('paste', e => { e.preventDefault(); e.stopPropagation(); nope(); }, true);
+  cm.getWrapperElement().addEventListener('drop', e => { e.preventDefault(); e.stopPropagation(); nope(); }, true);
+  // лічильник набраних символів і часу набору
+  let last = 0;
+  cm.on('change', (c, ch) => {
+    const ins = ch.text.join('\n').replace(/\s/g, '').length;
+    if (ch.origin === '+input' || ch.origin === '*compose' || ch.origin === 'in4key') {
+      if (ins > 24) st.pastes++; else st.typed += ins;          // величезна «вставка» через автозаповнення = підозріло
+      const now = Date.now(); if (last) st.ms += Math.min(30000, now - last); last = now;
+    }
+    setPh(); save(); clearErr();
+  });
+  function save() { store.set(key, cm.getValue()); store.set(sk, JSON.stringify(st)); }
+  function clearErr() { cm.eachLine(l => cm.removeLineClass(l, 'background', 'errline')); }
+  $('.rs', el).onclick = () => { if (!cm.getValue() || confirm('Очистити код цього завдання?')) { cm.setValue(''); Object.assign(st, { typed: 0, pastes: 0, ms: 0 }); last = 0; save(); cm.focus(); } };
+  // символи для телефона
+  if (touch) {
+    const K = [['⇥', '    ', 'w'], [':'], ['('], [')'], ['"'], ["'"], ['='], ['+'], [','], ['.'], ['#'], ['['], [']'], ['*'], ['-'], ['/'], ['_'], [';'], ['←', 'L', 'w'], ['→', 'R', 'w']];
+    const kb = $('.keys', el); kb.classList.add('on');
+    kb.innerHTML = K.map(([l, v, w], i) => `<button type="button" data-i="${i}" class="${w || ''}">${l}</button>`).join('');
+    kb.addEventListener('pointerdown', e => e.preventDefault());
+    kb.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return; const [l, v] = K[+b.dataset.i];
+      if (v === 'L') cm.execCommand('goCharLeft'); else if (v === 'R') cm.execCommand('goCharRight');
+      else { const a = cm.getCursor('from'), z = cm.getCursor('to'); cm.replaceRange(v || l, a, z, 'in4key'); }
+      cm.focus();
+    });
+  }
+  // інлайн-введення для input()
+  const out = $('.out', el);
+  const askInput = (p, log) => new Promise(res => {
+    if (p) { const s = document.createElement('span'); s.textContent = p; out.appendChild(s); }
+    const row = document.createElement('div'); row.className = 'inrow';
+    row.innerHTML = '<input type="text" autocomplete="off" aria-label="Введення"><button type="button">OK</button>';
+    out.appendChild(row); const inp = $('input', row); setTimeout(() => inp.focus(), 30);
+    const ok = () => { const v = inp.value; row.remove(); const s = document.createElement('span'); s.style.color = '#d3f75b'; s.textContent = v + '\n'; out.appendChild(s); log(v); res(v); };
+    $('button', row).onclick = ok; inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } };
+  });
+
+  async function run() {
+    if (busy) return; busy = true;
+    const btn = $('.run', el); btn.disabled = true; btn.textContent = '⏳ Виконую…';
+    clearErr(); out.innerHTML = ''; st.runs++; save();
+    const code = cm.getValue();
+    const res = await runPy(code, out, askInput);
+    const lis = $$('.req li', el);
+    if (!res.ok) {
+      const b = document.createElement('span'); b.className = 'hint';
+      b.textContent = (res.err.line ? `Рядок ${res.err.line}: ` : '') + res.err.hint;
+      const s = document.createElement('small'); s.textContent = res.err.raw; b.appendChild(s); out.appendChild(b);
+      if (res.err.line) cm.addLineClass(res.err.line - 1, 'background', 'errline');
+      lis.forEach(li => li.className = '');
+    } else {
+      const ctx = { code, out: res.text, lines: res.text.split('\n').map(s => s.trim()).filter(Boolean), g: res.g, num: k => res.g[k] && (res.g[k].t === 'int' || res.g[k].t === 'float') ? res.g[k].v : null };
+      let marks = [];
+      try { marks = task.check(ctx); } catch (e) { marks = task.req.map(() => false); }
+      lis.forEach((li, i) => li.className = marks[i] ? 'y' : 'n');
+      const ok = marks.length && marks.every(Boolean);
+      const m = document.createElement('span');
+      if (!ok) {
+        m.className = 'bad';
+        const first = task.req[marks.findIndex(x => !x)];
+        m.innerHTML = 'Майже! Програма працює, але ще не все з умов виконано: <b>' + first.replace(/<[^>]+>/g, '') + '</b>';
+        out.appendChild(m);
+      } else {
+        m.className = 'good'; m.textContent = '✓ Усе правильно!'; out.appendChild(m);
+        const stats = { len: code.replace(/\s/g, '').length, typed: st.typed, pastes: st.pastes, ms: st.ms, runs: st.runs, tries: st.tries };
+        if (doneSet.has(task.id) && token) toast('Це завдання вже зараховано раніше ✓');
+        else if (!token) {
+          const pend = jget(pendKey(), []).filter(x => x.id !== task.id); pend.push({ id: task.id, stats }); store.set(pendKey(), JSON.stringify(pend));
+          doneSet.add(task.id); store.set(doneKey(), JSON.stringify([...doneSet])); hud();
+          celebrate(task, null, null);
+        } else {
+          try { const { r, before } = await claim(task, stats); hud(); if (r.awarded) celebrate(task, r, before); else toast('Це завдання вже зараховано раніше ✓'); }
+          catch (e) {
+            if (e.hint === 'auth') { token = null; store.set(TK, null); me = null; hud(); openLogin('Сесія завершилась — увійди ще раз, і нагорода зарахується.'); const pend = jget(pendKey(), []); pend.push({ id: task.id, stats }); store.set(pendKey(), JSON.stringify(pend)); }
+            else { const b = document.createElement('span'); b.className = 'bad'; b.textContent = e.message; out.appendChild(b); }
+          }
+        }
+      }
+    }
+    btn.disabled = false; btn.textContent = '▶ Запустити й перевірити'; busy = false;
+  }
+  $('.run', el).onclick = run;
+  return el;
+}
+
+/* ---------- старт ---------- */
+window.In4Tasks = {
+  init(cfg) {
+    L = cfg;
+    const box = $('#tasks');
+    $('.dots').innerHTML = L.tasks.map(t => `<a href="#t-${t.id}" data-id="${t.id}" class="${t.hw ? 'hw' : ''}" title="${esc(t.title)}">${t.hw ? 'Д' + t.n : t.n}</a>`).join('');
+    let hwShown = false;
+    L.tasks.forEach(t => {
+      if (t.hw && !hwShown) { hwShown = true; const h = document.createElement('h2'); h.className = 'sect'; h.innerHTML = 'Домашнє завдання <span>вдома</span>'; box.appendChild(h); }
+      box.appendChild(buildTask(t));
+    });
+    $('#meOut').onclick = () => openLogin();
+    $('#lgGo').onclick = doLogin; $('#lgCode').onkeydown = e => { if (e.key === 'Enter') doLogin(); };
+    $('#lgNo').onclick = () => $('#login').classList.remove('on');
+    $('#wNext').onclick = () => closeWin(true);
+    $('#wLogin').onclick = () => { closeWin(false); openLogin('Увійди — і нагорода за виконані завдання зарахується одразу.'); };
+    $('#win').addEventListener('click', e => { if (e.target.id === 'win') closeWin(false); });
+    addEventListener('keydown', e => { if (e.key === 'Escape') { closeWin(false); $('#login').classList.remove('on'); } });
+    // Ctrl+V поза редактором — не страшно, а копіювати зразок неможливо (це canvas)
+    loadMe();
+    window.in4test = { celebrate, L: () => L, me: () => me };
+  }
+};
+})();
