@@ -165,6 +165,7 @@ async function loadMe() {
     return;
   }
   me = r.me; uid = me.id; doneSet = new Set();
+  const act = {}; r.tasks.forEach(x => act[x.id] = x.active !== false); applyState(r.lesson_open, act);
   L.tasks.forEach(t => {
     const s = r.tasks.find(x => x.id === t.id) || {};
     if (s.done) doneSet.add(t.id);
@@ -179,6 +180,15 @@ async function loadMe() {
     if (useLocal) t._dirty = true, t._push(); else t._status(s.saved_at ? 'saved' : '');
   });
   hud(); claimPending();
+}
+
+/* ---------- урок закрито / завдання вимкнено вчителем ---------- */
+function applyState(open, act) {
+  document.body.classList.toggle('closed', open === false);
+  if (act) L.tasks.forEach(t => { const el = $('#t-' + t.id); el && el.classList.toggle('off', act[t.id] === false); });
+}
+async function checkOpen() {
+  try { const st = await rpc('lessons_state', {}); const me_ = st.find(x => x.id === L.lesson); applyState(me_ ? me_.open : true); } catch {}
 }
 
 /* ---------- вхід і вихід ---------- */
@@ -351,6 +361,7 @@ function buildTask(task) {
       <div class="ed"><div class="ph">${esc(task.placeholder || '# Набери код тут')}</div></div>
       <div class="act"><button class="pill run" type="button">▶ Запустити й перевірити</button></div>
       <div class="out" aria-live="polite"><span class="sys">Тут з'явиться результат програми.</span></div>
+      <div class="shut"><div><b>⏸</b><p class="s1">Урок поки що закритий вчителем. Код, який ти вже набрав, збережено.</p><p class="s2">Це завдання поки що вимкнене вчителем.</p></div></div>
       <div class="lock"><div><b>🔒</b><p>Увійди своїм кодом, щоб почати. Прогрес зберігається після кожного завдання.</p><button class="pill p-lime lg" type="button">Увійти</button></div></div>
     </div>`;
   $('.lock .lg', el).onclick = () => openLogin();
@@ -400,7 +411,7 @@ function buildTask(task) {
     clearTimeout(saveT); if (!uid || !token) return;
     const code = cm.getValue(), stats = { ...st };
     try { await rpc('student_task_save', { p_token: token, p_task: task.id, p_code: code, p_stats: stats }); if (cm.getValue() === code) task._dirty = false; task._status(task._dirty ? 'saving' : 'saved'); }
-    catch (e) { task._status('local'); if (e.hint === 'auth') { openLogin('Сесія завершилась — увійди ще раз. Твій код збережено на цьому пристрої.'); } else setTimeout(() => task._dirty && task._push(), 15000); }
+    catch (e) { task._status('local'); if (e.hint === 'closed') { task._dirty = false; checkOpen(); return; } if (e.hint === 'auth') { openLogin('Сесія завершилась — увійди ще раз. Твій код збережено на цьому пристрої.'); } else setTimeout(() => task._dirty && task._push(), 15000); }
   };
   function clearErr() { cm.eachLine(l => cm.removeLineClass(l, 'background', 'errline')); }
   $('.rs', el).onclick = () => { if (!me) return openLogin(); if (!cm.getValue() || confirm('Очистити код цього завдання?')) { task._load = true; cm.setValue(''); task._load = false; Object.assign(st, { typed: 0, pastes: 0, ms: 0 }); last = 0; save(); cm.focus(); } };
@@ -429,6 +440,7 @@ function buildTask(task) {
   });
 
   async function run() {
+    if (document.body.classList.contains('closed') || el.classList.contains('off')) return toast('Поки що закрито вчителем ⏸');
     if (!me) return openLogin();
     if (busy) return; busy = true;
     const btn = $('.run', el); btn.disabled = true; btn.textContent = '⏳ Виконую…';
@@ -464,7 +476,7 @@ function buildTask(task) {
           catch (e) {
             if (e.hint === 'net') { addPending(task.id, stats); doneSet.add(task.id); hud(); const b = document.createElement('span'); b.className = 'bad'; b.textContent = 'Немає інтернету — завдання виконано й запам’ятовано. Нагорода прийде, щойно з’явиться зв’язок.'; out.appendChild(b); setTimeout(claimPending, 15000); }
             else if (e.hint === 'auth') { addPending(task.id, stats); openLogin('Сесія завершилась — увійди ще раз, і нагорода за це завдання зарахується.'); }
-            else { const b = document.createElement('span'); b.className = 'bad'; b.textContent = e.message; out.appendChild(b); }
+            else { const b = document.createElement('span'); b.className = 'bad'; b.textContent = e.message; out.appendChild(b); if (e.hint === 'closed') loadMe(); }
           }
         }
       }
@@ -495,7 +507,7 @@ window.In4Tasks = {
     $('#win').addEventListener('click', e => { if (e.target.id === 'win') closeWin(false); });
     addEventListener('keydown', e => { if (e.key === 'Escape') { closeWin(false); $('#login').classList.remove('on'); } });
     // Ctrl+V поза редактором — не страшно, а копіювати зразок неможливо (це canvas)
-    loadMe();
+    checkOpen(); loadMe();
     window.in4test = { celebrate, L: () => L, me: () => me };
   }
 };

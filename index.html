@@ -82,6 +82,9 @@ a.les.intro-c{background:var(--pink);color:#fff;box-shadow:10px 10px 0 var(--ink
 a.les:hover{transform:translate(-4px,-6px) rotate(-1deg);box-shadow:16px 16px 0 var(--blue)}
 a.les.prac{background:var(--pink);box-shadow:10px 10px 0 var(--ink)}a.les.prac:hover{box-shadow:16px 16px 0 var(--ink)}
 .les.prac .num{background:var(--lime);color:var(--ink)}
+a.les.closed{background:#e9ecf7!important;box-shadow:10px 10px 0 #c9cfe6!important;color:#6b7280}
+a.les.closed h3{color:#9aa3c8}a.les.closed .go{display:none}
+a.les.closed::after{content:"⏸ Поки що закрито";position:absolute;left:clamp(20px,2.6vw,30px);bottom:clamp(20px,2.6vw,30px);background:var(--ink);color:#fff;font-weight:800;font-size:13px;border-radius:999px;padding:6px 12px}
 .les .num{font:700 14px var(--mono);background:var(--ink);color:#fff;border-radius:999px;padding:4px 12px;align-self:flex-start}
 .les h3{font-family:var(--disp);font-weight:900;text-transform:uppercase;font-size:clamp(24px,2.6vw,36px);line-height:1;letter-spacing:-.02em}
 .les p{font-weight:700;font-size:16px}
@@ -155,13 +158,13 @@ a.les.prac{background:var(--pink);box-shadow:10px 10px 0 var(--ink)}a.les.prac:h
     <h2>Обери урок</h2>
     <div class="kick"><span class="pill p-pink">Розділ 5</span><span class="pill p-lime">Графічне програмування</span></div>
     <div class="grid">
-      <a class="les rv" href="urok-01.html" style="--r:-1deg">
+      <a class="les rv" data-lesson="urok1" href="urok-01.html" style="--r:-1deg">
         <span class="num">Урок 1 · Тема 17</span>
         <h3>Привіт, Python!</h3>
         <p>Що таке програмування й алгоритм, мова Python, перша програма в Редакторі in4 і робот Байт.</p>
         <span class="pill p-ink go">Відкрити урок <svg><use href="#i-arrow"/></svg></span>
       </a>
-      <a class="les prac rv" href="praktychna-17.html" style="--r:1deg;--d:.04s">
+      <a class="les prac rv" data-lesson="pr17" href="praktychna-17.html" style="--r:1deg;--d:.04s">
         <span class="num">Практична №17 · + ДЗ</span>
         <h3>Перші програми</h3>
         <p>9 завдань з автоперевіркою: набирай код сам, запускай — і отримуй XP та Байтси за кожне.</p>
@@ -199,5 +202,6 @@ document.querySelectorAll('.rv').forEach(el=>io.observe(el));
 }
 </script>
 <script>{const n=document.querySelector('.nav'),b=document.getElementById('burg');b.onclick=e=>{e.stopPropagation();const o=n.classList.toggle('open');b.setAttribute('aria-expanded',o)};document.addEventListener('click',e=>{if(!n.contains(e.target)||e.target.closest('.navl a')){n.classList.remove('open');b.setAttribute('aria-expanded',false)}})}</script>
+<script src="practice/state.js"></script>
 </body>
 </html>

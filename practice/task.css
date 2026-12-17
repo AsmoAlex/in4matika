@@ -163,3 +163,15 @@ body:not(.locked) #introLogin{display:none}
 .exit:hover{background:#ffe3dc}
 .sv{font-size:12px;font-weight:800;color:#8a92b2;margin-left:6px}
 .sv.saved{color:var(--lime)}.sv.local{color:var(--gold)}
+
+/* закрито вчителем */
+.shut{position:absolute;inset:0;z-index:6;display:none;place-items:center;background:rgba(22,22,27,.86);text-align:center;padding:20px;color:#fff}
+.shut b{font-size:40px;display:block}.shut p{margin:8px auto 0;max-width:290px;font-weight:700;color:#d6dbf5}
+.shut .s2{display:none}
+body.closed .shut{display:grid}
+.task.off .shut{display:grid}.task.off .shut .s2{display:block}.task.off .shut .s1{display:none}
+body.closed .task.off .shut .s1{display:block}body.closed .task.off .shut .s2{display:none}
+body.closed .lock,.task.off .lock{display:none}
+.closedb{display:none;margin:18px auto 0;max-width:620px;background:var(--ink);color:#fff;border-radius:20px;padding:14px 18px;font-weight:800}
+body.closed .closedb{display:block}
+body.closed #introLogin{display:none}
