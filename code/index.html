@@ -80,17 +80,17 @@ select.pill{appearance:none;padding-right:30px;background:#fff url("data:image/s
 .inrow input{flex:1;background:#262633;border:2px solid var(--lime);border-radius:10px;color:#fff;font:400 var(--fs) var(--mono);padding:8px 10px;outline:none}
 .inrow button{height:38px;padding:0 14px;border-radius:10px;background:var(--lime);color:var(--ink);font-weight:800}
 /* панель символів над клавіатурою */
-.keys{position:fixed;left:0;right:0;bottom:var(--kb);z-index:40;display:none;gap:6px;padding:8px;background:#22232d;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.keys{display:none;flex:none;gap:6px;padding:7px 8px;background:#22232d;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 .keys::-webkit-scrollbar{display:none}
 .keys.on{display:flex}
-.keys button{flex:none;min-width:42px;height:42px;padding:0 10px;border-radius:10px;background:#3a3b4a;color:#fff;font:700 18px var(--mono)}
+.keys button{flex:none;min-width:42px;height:40px;padding:0 10px;border-radius:10px;background:#3a3b4a;color:#fff;font:700 18px var(--mono)}
 .keys button.w{background:var(--lime);color:var(--ink);font:800 14px "Manrope",sans-serif}
 .keys button:active{background:var(--blue)}
 /* toast */
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,120px);background:var(--ink);color:#fff;font-weight:800;padding:12px 18px;border-radius:999px;transition:transform .3s;z-index:60;max-width:90vw;text-align:center}
 .toast.on{transform:translate(-50%,0)}
 /* телефон і планшет у портреті */
-@media (max-width:860px){
+@media (max-width:860px) and (min-height:521px){
   .ttl{display:none}
   .top{padding:8px 10px;gap:6px}
   .hide-m{display:none!important}
@@ -100,11 +100,32 @@ select.pill{appearance:none;padding-right:30px;background:#fff url("data:image/s
   .panel{position:absolute;inset:0 10px 10px;display:none}
   .panel.on{display:flex}
   .CodeMirror{font-size:calc(var(--fs) + 1px)}
-  body.kbd .work{padding-bottom:calc(10px + 58px)}
   .top{flex-wrap:nowrap}
   #tpl{max-width:130px}
   body:not(.busy) #stop{display:none}
   body.busy #run{display:none}
+}
+/* телефон боком: код ліворуч, праворуч Малюнок/Консоль перемикачем */
+.rtabs{display:none}
+@media (max-height:520px){
+  body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+  .ttl,.hide-m{display:none!important}
+  .top{padding:6px 10px;gap:6px;flex-wrap:nowrap}
+  .pill{height:34px;font-size:13px;padding:0 12px}.ic{width:34px;padding:0}.logo{font-size:16px}
+  #tpl{max-width:130px}
+  body:not(.busy) #stop{display:none} body.busy #run{display:none}
+  .work{gap:8px;padding:0 10px 8px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+  .col{gap:0}
+  .panel{border-radius:16px}
+  .ph{padding:5px 10px}
+  .rtabs{display:flex;gap:4px;background:rgba(0,0,0,.2);border-radius:999px;padding:3px;margin-bottom:8px;flex:none}
+  .rtabs button{flex:1;height:30px;border-radius:999px;color:#fff;font-weight:800;font-size:13px;background:none;position:relative}
+  .rtabs button[aria-selected=true]{background:#fff;color:var(--ink)}
+  .rtabs .dot{position:absolute;top:5px;right:10px;width:7px;height:7px;border-radius:50%;background:var(--pink);display:none}
+  .rtabs .dot.on{display:block}
+  .col .panel{display:none;flex:1}
+  .col .panel.on2{display:flex}
+  .keys{padding:5px 6px}.keys button{height:34px;min-width:38px;font-size:16px}
 }
 @media (max-width:420px){.pill{padding:0 11px;font-size:13px}.run{padding:0 14px}}
 </style>
@@ -131,10 +152,12 @@ select.pill{appearance:none;padding-right:30px;background:#fff url("data:image/s
     <div class="ph"><b>main.py</b><span class="sp"></span>
       <button class="mini" id="dl" title="Завантажити файл .py">⬇ .py</button>
       <button class="mini" id="reset" title="Очистити редактор">✕ Очистити</button></div>
+    <div class="keys" id="keys" role="toolbar" aria-label="Символи Python"></div>
     <div class="edwrap" id="ed"></div>
   </section>
   <div class="col">
-    <section class="panel" id="drp" aria-label="Малюнок черепашки">
+    <nav class="rtabs" role="tablist" aria-label="Права панель"><button role="tab" data-r="drp" aria-selected="true">Малюнок<i class="dot" id="dotD2"></i></button><button role="tab" data-r="cop" aria-selected="false">Консоль<i class="dot" id="dotC2"></i></button></nav>
+    <section class="panel on2" id="drp" aria-label="Малюнок черепашки">
       <div class="ph"><b>Малюнок</b><span class="sp"></span><button class="mini" id="png" title="Зберегти малюнок PNG">⬇ PNG</button></div>
       <div class="canwrap" id="canwrap"><div id="turtle"></div>
         <div class="empty" id="emptyD"><div><b>Тут малює черепашка</b>Напиши <code>import turtle</code> і натисни «Запустити»</div></div></div>
@@ -145,7 +168,6 @@ select.pill{appearance:none;padding-right:30px;background:#fff url("data:image/s
     </section>
   </div>
 </main>
-<div class="keys" id="keys" role="toolbar" aria-label="Символи Python"></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="lib/codemirror.js"></script>
@@ -158,7 +180,8 @@ select.pill{appearance:none;padding-right:30px;background:#fff url("data:image/s
 <script>
 (() => {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const mobile = () => matchMedia('(max-width:860px)').matches;
+const mobile = () => matchMedia('(max-width:860px) and (min-height:521px)').matches;
+const land = () => matchMedia('(max-height:520px)').matches;
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 const toast = msg => { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2200); };
 
@@ -248,13 +271,13 @@ while True:
 for i in range(1, 11):
     print(n, "x", i, "=", n * i)`
 };
-if (mobile()) $('#tpl').options[0].textContent = '📄 Приклад';
+if (mobile() || land()) $('#tpl').options[0].textContent = '📄 Приклад';
 Object.keys(TPL).forEach(k => $('#tpl').insertAdjacentHTML('beforeend', `<option value="${k}">${k}</option>`));
 
 /* ---------- редактор ---------- */
 const cm = CodeMirror($('#ed'), {
   mode: { name: 'python', version: 3 }, lineNumbers: true, indentUnit: 4, tabSize: 4, indentWithTabs: false,
-  autoCloseBrackets: true, matchBrackets: true, lineWrapping: mobile(), inputStyle: 'contenteditable', spellcheck: false, autocorrect: false, autocapitalize: false,
+  autoCloseBrackets: true, matchBrackets: true, lineWrapping: mobile() || land(), inputStyle: 'contenteditable', spellcheck: false, autocorrect: false, autocapitalize: false,
   extraKeys: { Tab: c => c.somethingSelected() ? c.indentSelection('add') : c.replaceSelection('    '), 'Shift-Tab': c => c.indentSelection('subtract'),
     'Ctrl-Enter': () => run(), 'Cmd-Enter': () => run() }
 });
@@ -280,7 +303,14 @@ $('#share').onclick = async () => {
 };
 
 /* ---------- вкладки на телефоні ---------- */
+function showR(id) {
+  ['drp','cop'].forEach(p => $('#' + p).classList.toggle('on2', p === id));
+  $$('.rtabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.r === id));
+  $(id === 'drp' ? '#dotD2' : '#dotC2').classList.remove('on');
+}
+$$('.rtabs button').forEach(b => b.onclick = () => showR(b.dataset.r));
 function show(id) {
+  if (land() && id !== 'edp') showR(id);
   $$('.panel').forEach(p => p.classList.toggle('on', p.id === id));
   $$('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.p === id));
   if (id === 'drp') $('#dotD').classList.remove('on'); if (id === 'cop') $('#dotC').classList.remove('on');
@@ -300,15 +330,13 @@ $('#keys').addEventListener('click', e => {
   cm.focus();
 });
 const touch = matchMedia('(pointer:coarse)').matches;
-const vv = window.visualViewport;
-function placeKeys() {
-  if (!vv) return;
-  const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-  document.documentElement.style.setProperty('--kb', kb + 'px');
-}
-cm.on('focus', () => { if (touch) { $('#keys').classList.add('on'); document.body.classList.add('kbd'); placeKeys(); } });
-cm.on('blur', () => { $('#keys').classList.remove('on'); document.body.classList.remove('kbd'); });
-if (vv) { vv.addEventListener('resize', placeKeys); vv.addEventListener('scroll', placeKeys); }
+if (touch) { $('#keys').classList.add('on'); }
+// Safari не має пропонувати паролі в редакторі
+const fld = cm.getInputField();
+['autocomplete','autocorrect','autocapitalize'].forEach(a => fld.setAttribute(a, 'off'));
+fld.setAttribute('spellcheck', 'false'); fld.setAttribute('data-form-type', 'other'); fld.setAttribute('data-lpignore', 'true'); fld.setAttribute('aria-label', 'Код Python');
+// коли відкривається клавіатура — тримати курсор у полі зору
+if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (cm.hasFocus()) setTimeout(() => cm.scrollIntoView(null, 40), 60); });
 
 /* ---------- консоль ---------- */
 const out = $('#out');
@@ -326,7 +354,7 @@ function askInput(promptText) {
     row.querySelector('button').onclick = done;
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); done(); } });
     pendingInput = { reject, row };
-    if (mobile()) show('cop'); else $('#dotC').classList.add('on');
+    if (mobile()) show('cop'); else if (land()) showR('cop'); else $('#dotC').classList.add('on');
     setTimeout(() => inp.focus(), 30);
   });
 }
@@ -384,6 +412,7 @@ async function run() {
   const usesTurtle = /\bimport\s+turtle|\bfrom\s+turtle\b/.test(code);
   $('#turtle').innerHTML = ''; $('#emptyD').style.display = usesTurtle ? 'none' : '';
   if (mobile()) show(usesTurtle ? 'drp' : 'cop');
+  else if (land()) showR(usesTurtle ? 'drp' : 'cop');
   else if (usesTurtle) $('#dotD').classList.add('on');
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   const [W, Hh] = turtleSize();
@@ -411,6 +440,7 @@ async function run() {
       const sm = document.createElement('small'); sm.textContent = e.raw; box.appendChild(sm); out.appendChild(box);
       if (e.line) { const ln = e.line - 1; cm.addLineClass(ln, 'background', 'errline'); cm.scrollIntoView({ line: ln, ch: 0 }, 80); }
       if (mobile() && cur() !== 'cop') { $('#dotC').classList.add('on'); show('cop'); }
+      if (land()) showR('cop');
     }
   } finally {
     running = false; document.body.classList.remove('busy'); $('#run').disabled = false; $('#stop').disabled = true;

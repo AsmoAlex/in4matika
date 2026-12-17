@@ -45,7 +45,20 @@ a.pill:hover{transform:translateY(-3px) rotate(-2deg);box-shadow:0 6px 0 var(--i
 a.les{background:var(--lime);box-shadow:10px 10px 0 var(--blue)}
 a.les.intro-c{background:var(--pink);color:#fff;box-shadow:10px 10px 0 var(--ink)}a.les.intro-c:hover{box-shadow:16px 16px 0 var(--ink)}
 .grid.intro{grid-template-columns:minmax(0,1fr)!important;max-width:760px;margin-left:auto;margin-right:auto}
-@media(max-width:520px){.nav .pill{padding:.55em .8em;font-size:13px}}
+.navr{display:flex;gap:8px;align-items:center}.navl{display:flex;gap:8px}
+.burg{display:none;width:42px;height:39px;padding:0;flex-direction:column;justify-content:center;align-items:center;gap:4px;border:0;cursor:pointer}
+.burg i{display:block;width:18px;height:2.5px;border-radius:2px;background:var(--ink);transition:transform .25s,opacity .2s}
+@media(max-width:720px){
+ .burg{display:inline-flex}
+ .navl{position:absolute;left:12px;right:12px;top:calc(100% + 8px);z-index:50;flex-direction:column;gap:6px;background:#fff;border-radius:22px;padding:10px;box-shadow:0 14px 40px rgba(0,0,0,.25);opacity:0;visibility:hidden;transform:translateY(-8px);transition:.2s}
+ .navl .pill{justify-content:flex-start;font-size:17px;padding:.8em 1em;background:var(--soft,#eef1ff)}
+ .nav.open .navl{opacity:1;visibility:visible;transform:none}
+ .nav.open .burg i:nth-child(1){transform:translateY(6.5px) rotate(45deg)}
+ .nav.open .burg i:nth-child(2){opacity:0}
+ .nav.open .burg i:nth-child(3){transform:translateY(-6.5px) rotate(-45deg)}
+ .nav{position:relative}
+}
+
 a.les:hover{transform:translate(-4px,-6px) rotate(-1deg);box-shadow:16px 16px 0 var(--blue)}
 .les .num{font:700 14px var(--mono);background:var(--ink);color:#fff;border-radius:999px;padding:4px 12px;align-self:flex-start}
 .les h3{font-family:var(--disp);font-weight:900;text-transform:uppercase;font-size:clamp(24px,2.6vw,36px);line-height:1;letter-spacing:-.02em}
@@ -87,7 +100,7 @@ a.les:hover{transform:translate(-4px,-6px) rotate(-1deg);box-shadow:16px 16px 0 
 <header class="hero" id="top">
   <div class="wrap nav">
     <a class="logo" href="#top" aria-label="in4матика">in<b>4</b></a>
-    <div style="display:flex;gap:8px"><a class="pill" href="#intro">Ознайомлення</a><a class="pill" href="#lessons">Уроки</a><a class="pill" href="code/">🐍 Редактор</a><a class="pill p-lime" href="app/">Увійти</a></div>
+    <div class="navr"><nav class="navl" id="navl"><a class="pill" href="#intro">Ознайомлення</a><a class="pill" href="#lessons">Уроки</a><a class="pill" href="code/">🐍 Редактор</a></nav><a class="pill p-lime" href="app/">Увійти</a><button class="pill burg" id="burg" aria-label="Меню" aria-expanded="false" aria-controls="navl"><i></i><i></i><i></i></button></div>
   </div>
   <div class="center">
     <div>
@@ -157,5 +170,6 @@ const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){e.
 document.querySelectorAll('.rv').forEach(el=>io.observe(el));
 }
 </script>
+<script>{const n=document.querySelector('.nav'),b=document.getElementById('burg');b.onclick=e=>{e.stopPropagation();const o=n.classList.toggle('open');b.setAttribute('aria-expanded',o)};document.addEventListener('click',e=>{if(!n.contains(e.target)||e.target.closest('.navl a')){n.classList.remove('open');b.setAttribute('aria-expanded',false)}})}</script>
 </body>
 </html>
