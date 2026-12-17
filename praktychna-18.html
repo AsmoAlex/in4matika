@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Практична робота №18 · Команди і змінні — in4матика</title>
+<meta name="description" content="Практична робота №18: input(), арифметика, модулі math і random. Перевірка на прихованих тестах, нагороди за кожне завдання.">
+<link rel="canonical" href="https://in4matika.org.ua/praktychna-18.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="in4матика">
+<meta property="og:locale" content="uk_UA">
+<meta property="og:title" content="Практична робота №18 · Команди і змінні — in4матика">
+<meta property="og:description" content="Набирай код сам, запускай і отримуй XP та Байтси за кожне правильне завдання.">
+<meta property="og:url" content="https://in4matika.org.ua/praktychna-18.html">
+<meta property="og:image" content="https://in4matika.org.ua/og/pr18.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://in4matika.org.ua/og/pr18.jpg">
+<meta name="theme-color" content="#3a5ff0">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;900&family=Manrope:wght@600;700;800&family=JetBrains+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="code/lib/codemirror.css">
+<link rel="stylesheet" href="practice/task.css">
+</head>
+<body data-lesson="pr18" data-soft="1">
+<header class="hud">
+  <a class="logo" href="index.html" aria-label="in4матика — на головну">in<b>4</b></a>
+  <span class="ttl">Практична №18</span>
+  <nav class="dots" aria-label="Завдання"></nav>
+  <span class="sp"></span>
+  <span class="pill" style="height:34px;font-size:13px;padding:0 12px" title="Виконано завдань">✓ <b id="prog">0/9</b></span>
+  <button class="pill p-lime" id="meOut" type="button">Увійти</button>
+  <div class="me" id="meIn" hidden>
+    <span class="lv" id="meLv">Рівень 1</span>
+    <span class="xpb" aria-hidden="true"><i id="meXp"></i></span>
+    <span class="coins" id="meCoinsBox"><img src="app/assets/baitsy.svg" alt="Байтси"><span id="meCoins">0</span></span>
+    <button class="exit" id="meExit" type="button" title="Вийти (не твій кабінет?)" aria-label="Вийти">⎋</button>
+  </div>
+</header>
+
+<section class="intro">
+  <h1>Практична <b>№18</b></h1>
+  <p>Програма питає й рахує. Тепер перевірка хитріша: твій код запускається на <b>кількох прихованих наборах даних</b> — працювати має для будь-яких чисел, а не лише для прикладу.</p>
+  <div class="rules"><span>🔑 Спершу увійди своїм кодом</span><span>✍️ Код тільки набирати — вставка вимкнена</span><span>☁ Прогрес зберігається після кожного кроку</span><span>🎁 Нагорода — одразу за кожне завдання</span></div>
+  <div class="closedb">⏸ Практичну поки що закрито вчителем. Завдання можна переглядати, виконати — коли вчитель відкриє.</div>
+  <div class="login-cta" id="introLogin"><button class="pill p-lime" type="button" onclick="document.getElementById('meOut').click()" style="height:52px;padding:0 26px;font-size:17px">🔑 Увійти й почати</button></div>
+</section>
+
+<main class="tasks" id="tasks"></main>
+
+<p class="foot">Створено на основі підручника інформатики для 7 класу (І. Тріщук, О. Лазарець), тема 18, с. 169–171. · <a href="urok-04.html">← До уроку 4</a> · <a href="code/">🐍 Вільний редактор</a></p>
+
+<div class="win" id="win" role="dialog" aria-modal="true" aria-labelledby="wTitle">
+  <canvas class="cf" id="cf"></canvas>
+  <div class="wc">
+    <div class="burst"><svg viewBox="0 0 100 100"><path id="wb" fill="currentColor"/></svg><b>🎉</b></div>
+    <h3 id="wTitle">Завдання виконано!</h3>
+    <p class="sub" id="wSub"></p>
+    <div class="gain" id="wGain"><div class="gx"><span id="wX">+0</span><small>досвіду XP</small></div><div class="gc"><span><img src="app/assets/baitsy.svg" alt=""><span id="wC">+0</span></span><small>Байтсів</small></div></div>
+    <div class="wbar" id="wBarBox"><div class="lb"><span id="wLvL">Рівень 1</span><span id="wLvR">0 XP</span></div><div class="bb"><i id="wBar"></i></div></div>
+    <div class="lvup" id="wLv"></div>
+    <p class="wnote" id="wNote"></p>
+    <div class="wbtn"><button class="pill p-ink" id="wLogin" type="button" hidden>Увійти й забрати</button><button class="pill next" id="wNext" type="button">Далі →</button></div>
+  </div>
+</div>
+
+<div class="modal" id="login" role="dialog" aria-modal="true" aria-labelledby="lgT">
+  <div class="mc">
+    <h3 id="lgT">Вхід у in4</h3>
+    <p id="lgWhy"></p>
+    <input id="lgCode" placeholder="IN4-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Код учня">
+    <div class="err" id="lgErr"></div>
+    <div class="row"><button class="pill" id="lgNo" type="button">Пізніше</button><button class="pill p-lime" id="lgGo" type="button">Увійти</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="code/lib/codemirror.js"></script>
+<script src="code/lib/python.js"></script>
+<script src="code/lib/closebrackets.js"></script>
+<script src="code/lib/matchbrackets.js"></script>
+<script src="code/lib/skulpt.min.js"></script>
+<script src="code/lib/skulpt-stdlib.js"></script>
+<script src="practice/task.js"></script>
+<script>
+{let d='';for(let k=0;k<32;k++){const r=k%2?31:50,a=k/32*Math.PI*2;d+=(k?'L':'M')+(50+Math.cos(a)*r).toFixed(1)+' '+(50+Math.sin(a)*r).toFixed(1)}document.getElementById('wb').setAttribute('d',d+'Z')}
+
+const nums = s => (s.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+const near = (a, b, e = .005) => a != null && b != null && Math.abs(a - b) < e;
+const norm = s => s.replace(/\s+/g, ' ').replace(/\s+([.,!?;:])/g, '$1').trim();
+const KEYWORDS = ['print', 'input', 'int', 'float', 'str', 'sep', 'end', 'import', 'for', 'if', 'else', 'elif', 'while', 'def', 'True', 'False', 'None', 'and', 'or', 'not', 'in', 'range', 'len', 'return', 'turtle'];
+
+In4Tasks.init({
+  lesson: 'pr18',
+  tasks: [
+    { id: 'pr18-1', n: 1, title: 'Числові вирази', xp: 20, coins: 10,
+      text: '<p>Обчисли значення виразів і виведи їх, <b>округливши до десятих</b>:</p><p>а) 4,2 · (−7) − 9,3 : (5,8 − 8,9)<br>б) −55 + 12 · 3 + (−4) · 5 : 22</p><p class="tip">Ділення в Python — <code>/</code>, дріб — через крапку, округлення — <code>round(x, 1)</code>.</p>',
+      sampleLabel: 'Вираз а) — а б) напиши сам',
+      sample: `a = 4.2 * (-7) - 9.3 / (5.8 - 8.9)\nprint('Значення виразу а):', round(a, 1))`,
+      req: ['Вираз а) дорівнює <b>−26.4</b>', 'Вираз б) порахований правильно', 'Обидва результати округлені до десятих'],
+      check: c => { const ns = nums(c.out); return [ns.some(x => near(x, -26.4, .051)), ns.some(x => near(x, -19.9, .051)), !/\d\.\d{2,}/.test(c.out)]; } },
+
+    { id: 'pr18-2', n: 2, title: 'Вираз з x', xp: 25, coins: 10,
+      text: '<p>Програма отримує дійсне число <b>x</b> з клавіатури й обчислює значення виразу (x + 1)³ + (x − 7) / (5 − |x|), округлене до сотих.</p><p class="tip">Модуль числа — <code>abs(x)</code>, степінь — <code>**</code>. Для x = −1.5 відповідь −2.55.</p>',
+      sample: `x = float(input('x = '))\nresult = (x + 1)**3 + (x - 7)/(5 - abs(x))\nprint('Значення виразу:', round(result, 2))`,
+      tests: [{ inputs: ['-1.5'] }, { inputs: ['2'] }, { inputs: ['0'] }, { inputs: ['10'] }],
+      req: ['x вводиться з клавіатури як дійсне число', 'Для x = −1.5 виходить −2.55', 'Правильно на прихованих тестах (x = 2, 0, 10)'],
+      check: c => { const f = x => Math.round(((x + 1) ** 3 + (x - 7) / (5 - Math.abs(x))) * 100) / 100; const ok = r => nums(r.text).some(v => near(v, f(+r.inputs[0]), .006));
+        return [/float\s*\(\s*input/.test(c.code), ok(c.runs[0]), c.runs.length === 4 && c.runs.every(ok)]; } },
+
+    { id: 'pr18-3', n: 3, title: 'Сума цифр', xp: 25, coins: 15,
+      text: '<p>Знайди суму цифр <b>трицифрового</b> числа, введеного з клавіатури. Спершу виведи самі цифри через кому.</p><p class="tip">Сотні — <code>n // 100</code>, десятки — <code>n // 10 % 10</code>, одиниці — <code>n % 10</code>.</p>',
+      sample: `n = int(input('Введіть трицифрове число: '))\na = n // 100\nb = (n // 10) % 10\nc = n % 10\nprint(a, b, c, sep=',')\nsumma = a + b + c\nprint('Сума цифр:', summa)`,
+      tests: [{ inputs: ['123'] }, { inputs: ['905'] }, { inputs: ['777'] }, { inputs: ['100'] }],
+      req: ['Цифри виводяться через кому: <code>1,2,3</code>', 'Сума цифр правильна на 4 різних числах'],
+      check: c => { const d = r => String(r.inputs[0]).split('').map(Number); return [c.runs.every(r => r.text.includes(d(r).join(','))), c.runs.length === 4 && c.runs.every(r => nums(r.text).includes(d(r).reduce((s, x) => s + x, 0)))]; } },
+
+    { id: 'pr18-4', n: 4, title: 'Комп’ютерні мишки', xp: 25, coins: 15,
+      text: '<p>Школа має <b>p</b> грн. Скільки комп’ютерних мишок вартістю <b>n</b> грн можна купити? Виведи також залишок грошей. Кількість мишок — ціле число.</p><p class="tip">Спершу вводиться p, потім n. Згадай піцерію: <code>//</code> і <code>%</code>.</p>',
+      sampleLabel: 'Початок — допиши сам',
+      sample: `p = int(input('Скільки грошей має школа: '))\nn = int(input('Ціна однієї мишки: '))`,
+      tests: [{ inputs: ['1000', '300'] }, { inputs: ['500', '250'] }, { inputs: ['999', '1000'] }, { inputs: ['5000', '349'] }],
+      req: ['Виводиться кількість мишок', 'Виводиться залишок грошей', 'Правильно на 4 прихованих тестах'],
+      check: c => { const has = (r, v) => nums(r.text).includes(v);
+        return [has(c.runs[0], 3), has(c.runs[0], 100), c.runs.length === 4 && c.runs.every(r => { const [p, n] = r.inputs.map(Number); return has(r, Math.floor(p / n)) && has(r, p % n); })]; } },
+
+    { id: 'pr18-5', n: 5, title: 'Площа круга', xp: 20, coins: 10,
+      text: '<p>Напиши програму, яка знаходить площу круга радіусом <b>r</b> (вводиться з клавіатури). Формула: S = π · r².</p><p class="tip">Число π імпортуй з модуля <code>math</code>: <code>math.pi</code>.</p>',
+      sampleLabel: 'Початок — допиши сам',
+      sample: `import math\nr = float(input('Радіус: '))`,
+      tests: [{ inputs: ['1'] }, { inputs: ['2.5'] }, { inputs: ['10'] }],
+      req: ['Використано <code>math.pi</code>', 'Площа правильна для r = 1, 2.5 і 10'],
+      check: c => [/math\.pi|from\s+math\s+import/.test(c.code), c.runs.length === 3 && c.runs.every(r => nums(r.text).some(v => near(v, Math.PI * (+r.inputs[0]) ** 2, .011)))] },
+
+    { id: 'pr18-6', n: 6, title: 'Хлопці й дівчата', xp: 30, coins: 15,
+      text: '<p>У класі <b>m</b> хлопців і <b>n</b> дівчат — випадкові числа від 5 до 15. Знайди кількість учнів у класі та виведи, скільки відсотків становлять хлопці й дівчата.</p><p class="tip">Відсоток: a / b · 100. Змінні назви саме <code>m</code> і <code>n</code>.</p>',
+      sampleLabel: 'Початок — допиши сам',
+      sample: `import random\nm = random.randint(5, 15)\nn = random.randint(5, 15)`,
+      req: ['<code>m</code> і <code>n</code> — випадкові числа від 5 до 15 (<code>randint</code>)', 'Виводиться кількість учнів у класі', 'Виводяться відсотки хлопців і дівчат'],
+      check: c => { const m = c.num('m'), n = c.num('n'), ns = nums(c.out);
+        return [/randint\s*\(\s*5\s*,\s*15\s*\)/.test(c.code) && m >= 5 && m <= 15 && n >= 5 && n <= 15, ns.includes(m + n), ns.some(v => near(v, 100 * m / (m + n), .6)) && ns.some(v => near(v, 100 * n / (m + n), .6))]; } },
+
+    { id: 'pr18-7', n: 7, title: 'Модуль rectangle', xp: 30, coins: 15,
+      text: '<p>Довжина й ширина прямокутника лежать в окремому файлі-модулі <code>rectangle.py</code> (він уже створений над редактором — можна змінювати числа). Підключи модуль і знайди периметр і площу.</p><p class="tip">Перевірка підставить <b>інші</b> файли-модулі — числа в коді не пиши, бери <code>rectangle.a</code> і <code>rectangle.b</code>.</p>',
+      module: { name: 'rectangle', src: 'a = 5\nb = 8' },
+      sample: `import rectangle\nP = (rectangle.a + rectangle.b) * 2\nS = rectangle.a * rectangle.b\nprint('P =', P)\nprint('S =', S)`,
+      tests: [{ modules: { rectangle: 'a = 5\nb = 8' } }, { modules: { rectangle: 'a = 3\nb = 7' } }, { modules: { rectangle: 'a = 12\nb = 0.5' } }],
+      req: ['Модуль підключено: <code>import rectangle</code>', 'Для a = 5, b = 8: P = 26, S = 40', 'Правильно для інших модулів (числа не «зашиті» в код)'],
+      check: c => { const ab = [[5, 8], [3, 7], [12, .5]]; const ok = (r, k) => { const [a, b] = ab[k]; const ns = nums(r.text); return ns.some(v => near(v, (a + b) * 2, 1e-6)) && ns.some(v => near(v, a * b, 1e-6)); };
+        return [/import\s+rectangle|from\s+rectangle\s+import/.test(c.code), ok(c.runs[0], 0), c.runs.length === 3 && c.runs.every(ok)]; } },
+
+    { id: 'hw18-1', n: 1, hw: true, title: 'Сума покупки', xp: 25, coins: 15,
+      text: '<p>Знайди суму покупки комп’ютерної миші, клавіатури та монітора, ввівши їхню вартість з клавіатури (ціни можуть бути з копійками).</p>',
+      tests: [{ inputs: ['250', '800', '4500'] }, { inputs: ['199.5', '450.25', '3000'] }],
+      req: ['Три ціни вводяться з клавіатури як дійсні числа', 'Сума правильна на 2 прихованих тестах'],
+      check: c => [(c.code.match(/float\s*\(\s*input/g) || []).length >= 3, c.runs.length === 2 && c.runs.every(r => nums(r.text).some(v => near(v, r.inputs.reduce((s, x) => s + +x, 0), .011)))] },
+
+    { id: 'hw18-2', n: 2, hw: true, title: 'Подарунок братикові', xp: 30, coins: 15,
+      text: '<p>Даринка вирішила зібрати молодшому братикові подарунок: <b>машинку</b>, <b>фломастери</b> та <b>дві шоколадки</b>. Ціни лежать у модулі <code>podarunok.py</code>. Визнач вартість покупки.</p><p class="tip">Не забудь: шоколадок <b>дві</b>.</p>',
+      module: { name: 'podarunok', src: 'mashynka = 180\nflomastery = 95.5\nshokoladka = 42' },
+      tests: [{ modules: { podarunok: 'mashynka = 180\nflomastery = 95.5\nshokoladka = 42' } }, { modules: { podarunok: 'mashynka = 250\nflomastery = 60\nshokoladka = 35' } }],
+      req: ['Модуль підключено: <code>import podarunok</code>', 'Вартість правильна (2 шоколадки!) для різних цін'],
+      check: c => [/import\s+podarunok|from\s+podarunok\s+import/.test(c.code), c.runs.length === 2 && nums(c.runs[0].text).some(v => near(v, 359.5, .011)) && nums(c.runs[1].text).some(v => near(v, 380, .011))] }
+  ]
+});
+</script>
+<script src="practice/track.js" data-kind="practice" data-page="pr18"></script>
+</body>
+</html>

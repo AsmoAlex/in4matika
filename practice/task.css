@@ -175,3 +175,9 @@ body.closed .lock,.task.off .lock{display:none}
 .closedb{display:none;margin:18px auto 0;max-width:620px;background:var(--ink);color:#fff;border-radius:20px;padding:14px 18px;font-weight:800}
 body.closed .closedb{display:block}
 body.closed #introLogin{display:none}
+
+.out .th1{display:block;color:#8a92b2;font-family:"Manrope";font-weight:800;font-size:12px;margin:8px 0 2px;border-top:1px dashed #2f3140;padding-top:6px}
+.out .th1:first-child{border:0;margin-top:0;padding-top:0}
+.modf{margin:0 10px 8px;background:#26283a;border-radius:12px;padding:8px 10px}
+.modf span{display:block;font:800 12px "Manrope";color:#d3f75b;margin-bottom:4px}
+.modf textarea{width:100%;background:transparent;border:0;color:#fff;font:400 14px/1.6 var(--mono);resize:vertical;outline:none}

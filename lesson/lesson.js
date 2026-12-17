@@ -1,0 +1,258 @@
+/* in4 — рушій інтерактивних уроків: живий код, ігри з нагородою, квізи, вхід, святкування */
+(() => {
+const API = { url: 'https://fdsqpjgaeczjvuyhtczk.supabase.co', key: 'sb_publishable_eh4-relklduaxmz7EkGOSg_9MH_6-2p' };
+const TK = 'in4.student', ROOT = document.currentScript.src.replace(/lesson\/lesson\.js.*$/, '');
+const COIN = ROOT + 'app/assets/baitsy.svg';
+const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
+const levelOf = xp => Math.max(1, Math.floor((1 + Math.sqrt(1 + Math.max(xp, 0) / 12.5)) / 2));
+async function rpc(fn, args) {
+  let r;
+  try { r = await fetch(`${API.url}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: API.key, 'Content-Type': 'application/json' }, body: JSON.stringify(args) }); }
+  catch { throw Object.assign(new Error('Немає зв\'язку з сервером.'), { hint: 'net' }); }
+  const t = await r.text(); let d = null; try { d = t ? JSON.parse(t) : null; } catch { d = t; }
+  if (!r.ok) throw Object.assign(new Error((d && d.message) || 'Щось пішло не так.'), { hint: d && d.hint });
+  return d;
+}
+function toast(m, ms = 2600) { let t = $('#toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); } t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), ms); }
+
+/* ---------- звуки ---------- */
+let actx;
+function tone(freqs, type = 'triangle', step = .09, vol = .14) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    freqs.forEach((f, i) => { const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + i * step;
+      o.type = type; o.frequency.value = f; o.connect(g); g.connect(actx.destination);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + .3); o.start(t); o.stop(t + .32); });
+  } catch {}
+}
+const sfx = { ok: () => tone([660, 880], 'triangle', .07, .1), bad: () => tone([220, 160], 'square', .09, .05), win: () => tone([523, 659, 784, 1047, 1319]), coin: () => tone([1320, 1760], 'square', .05, .04), tick: () => tone([900], 'square', .02, .03) };
+
+/* ---------- Python (Skulpt) ---------- */
+function explain(err) {
+  const raw = err && err.toString ? err.toString() : String(err);
+  const type = (raw.match(/^(\w+)/) || [])[1] || '';
+  let line = null; try { if (err.traceback && err.traceback.length) line = err.traceback[0].lineno; } catch {}
+  const nm = (raw.match(/name '([^']+)' is not defined/) || [])[1];
+  let hint = 'Щось пішло не так. Перевір цей рядок.';
+  if (type === 'SyntaxError' && /EOF|parenthes|bracket|string/i.test(raw)) hint = 'Не закрита дужка або лапка.';
+  else if (type === 'SyntaxError') hint = 'Синтаксична помилка: зайва чи пропущена дужка, лапка, кома або двокрапка.';
+  else if (/indent/i.test(raw)) hint = 'Неправильний відступ на початку рядка.';
+  else if (type === 'NameError' && nm) hint = `Python не знає «${nm}». Перевір написання або лапки навколо тексту.`;
+  else if (type === 'TypeError' && /concaten|unsupported operand|can only/i.test(raw)) hint = 'Текст і число не можна просто додавати. Перетвори: int(...) або str(...).';
+  else if (type === 'ValueError' && /int\(\)|float/.test(raw)) hint = 'Це не схоже на число — int() і float() перетворюють лише цифри.';
+  else if (type === 'ZeroDivisionError') hint = 'Ділення на нуль — так не можна.';
+  else if (type === 'TypeError') hint = 'Неправильний тип даних.';
+  return { raw, line, hint };
+}
+const pyJs = v => { try {
+  if (v instanceof Sk.builtin.bool) return { t: 'bool', v: Sk.ffi.remapToJs(v) };
+  if (v instanceof Sk.builtin.int_ || v instanceof Sk.builtin.lng) return { t: 'int', v: Number(Sk.ffi.remapToJs(v)) };
+  if (v instanceof Sk.builtin.float_) return { t: 'float', v: Number(Sk.ffi.remapToJs(v)) };
+  if (v instanceof Sk.builtin.str) return { t: 'str', v: Sk.ffi.remapToJs(v) };
+} catch {} return null; };
+/* run(code, {print(s), input(prompt) -> Promise|string, modules:{name: src}, turtle: elId}) -> {ok, text, g, err} */
+async function runPy(code, o = {}) {
+  let text = '';
+  if (o.turtle) { (Sk.TurtleGraphics || (Sk.TurtleGraphics = {})).target = o.turtle; Sk.TurtleGraphics.width = o.tw || 400; Sk.TurtleGraphics.height = o.th || 400; }
+  Sk.configure({
+    output: s => { text += s; o.print && o.print(s); }, __future__: Sk.python3,
+    read: x => { const m = o.modules && Object.keys(o.modules).find(k => x === `./${k}.py` || x === `${k}.py` || x.endsWith(`/${k}.py`));
+      if (m) return o.modules[m];
+      if (!Sk.builtinFiles || !Sk.builtinFiles.files[x]) throw "Модуль не знайдено: '" + x + "'"; return Sk.builtinFiles.files[x]; },
+    inputfun: p => { const r = o.input ? o.input(p) : ''; if (p) text += p; return Promise.resolve(r).then(v => { text += v + '\n'; return v; }); },
+    inputfunTakesPrompt: true, execLimit: o.limit || 6000, yieldLimit: 100, killableWhile: true, killableFor: true
+  });
+  try {
+    const mod = await Sk.misceval.asyncToPromise(() => Sk.importMainWithBody('<stdin>', false, code, true));
+    const g = {}; for (const k in mod.$d) { if (k.startsWith('__')) continue; const v = pyJs(mod.$d[k]); if (v) g[k.replace(/_\$r[nw]\$$/, '')] = v; }
+    return { ok: true, text, g };
+  } catch (e) { return { ok: false, text, err: explain(e) }; }
+}
+
+/* ---------- живі приклади коду ---------- */
+function mountTry(el) {
+  const src = ($('textarea', el) || el).value || el.textContent;
+  const inputs = (el.dataset.input || '').split('|').filter(Boolean);
+  const modules = {}; Object.keys(el.dataset).filter(k => /^mod[A-Z]/.test(k)).forEach(k => modules[k[3].toLowerCase() + k.slice(4)] = el.dataset[k].replace(/\\n/g, '\n'));
+  el.innerHTML = `<div class="th"><i></i><i></i><i></i><span>&nbsp;${esc(el.dataset.title || 'спробуй сам — зміни код і запусти')}</span><span class="sp"></span></div>
+    ${Object.keys(modules).map(m => `<div class="modf"><span>📄 ${esc(m)}.py — сусідній файл-модуль</span><textarea data-m="${esc(m)}" spellcheck="false" rows="${modules[m].split('\n').length}">${esc(modules[m])}</textarea></div>`).join('')}
+    <div class="ed"></div><div class="act"><button class="pill run" type="button">▶ Запустити</button><button class="pill rs" type="button">↺ Як було</button></div>
+    <div class="out" aria-live="polite"><span class="sys">Тут буде результат</span></div>`;
+  const cm = CodeMirror($('.ed', el), { value: src.replace(/^\n+|\s+$/g, ''), mode: { name: 'python', version: 3 }, lineNumbers: true, indentUnit: 4, tabSize: 4,
+    viewportMargin: Infinity, lineWrapping: true, inputStyle: 'contenteditable', autoCloseBrackets: true, matchBrackets: true, extraKeys: { Tab: c => c.replaceSelection('    ') } });
+  cm.getInputField().setAttribute('autocomplete', 'off');
+  const out = $('.out', el);
+  $('.rs', el).onclick = () => cm.setValue(src.replace(/^\n+|\s+$/g, ''));
+  $('.run', el).onclick = async () => {
+    out.innerHTML = ''; let qi = 0;
+    const print = s => { const sp = document.createElement('span'); sp.textContent = s; out.appendChild(sp); out.scrollTop = out.scrollHeight; };
+    const input = p => {
+      if (p) print(p);
+      if (el.dataset.auto && qi < inputs.length) { const v = inputs[qi++]; print(v + '\n'); return v; }
+      return new Promise(res => {
+        const row = document.createElement('div'); row.className = 'inrow';
+        row.innerHTML = `<input type="text" autocomplete="off" aria-label="Введення" placeholder="${esc(inputs[qi++] || '')}"><button type="button">OK</button>`;
+        out.appendChild(row); const inp = $('input', row); setTimeout(() => inp.focus({ preventScroll: true }), 30);
+        const ok = () => { const v = inp.value; row.remove(); const s = document.createElement('span'); s.style.color = '#d3f75b'; s.textContent = v + '\n'; out.appendChild(s); res(v); };
+        $('button', row).onclick = ok; inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } };
+      });
+    };
+    $$('.modf textarea', el).forEach(t => modules[t.dataset.m] = t.value);
+    const r = await runPy(cm.getValue(), { modules, print: s => { if (!s.length) return; const sp = document.createElement('span'); sp.textContent = s; out.appendChild(sp); }, input });
+    if (!r.ok) { const b = document.createElement('div'); b.className = 'err'; b.textContent = (r.err.line ? `Рядок ${r.err.line}: ` : '') + r.err.hint; out.appendChild(b); }
+    else if (!r.text) out.innerHTML = '<span class="sys">Програма виконалась, але нічого не вивела</span>';
+  };
+}
+
+/* ---------- стан учня, HUD, вхід ---------- */
+let L = null, token = store.get(TK), me = null, results = {};
+function hud() {
+  if (me) { $('#meIn').hidden = false; $('#meOut').hidden = true; $('#meLv').textContent = (me.nickname ? me.nickname + ' · ' : '') + 'Рів. ' + levelOf(me.xp); $('#meCoins').textContent = me.coins; }
+  else { $('#meIn').hidden = true; $('#meOut').hidden = false; }
+  $$('.gstars a').forEach(a => { const r = results[a.dataset.g]; a.classList.toggle('ok', !!r); a.textContent = r ? '★'.repeat(r.stars) : '☆'; });
+  $$('.game').forEach(g => { const r = results[g.dataset.game]; const st = $('.gh .st', g); if (st) st.innerHTML = [1, 2, 3].map(i => `<span class="${r && r.stars >= i ? 'on' : ''}">★</span>`).join(''); });
+}
+async function loadMe() {
+  if (!token) return hud();
+  try {
+    const r = await rpc('student_games', { p_token: token, p_lesson: L.lesson });
+    me = r.me; results = {}; r.games.forEach(g => { if (g.stars) results[g.id] = { stars: g.stars, best: g.best }; });
+    L.open = r.lesson_open;
+  } catch (e) { if (e.hint === 'auth' || e.hint === 'blocked') { token = null; store.set(TK, null); me = null; } }
+  hud();
+}
+function openLogin(why) {
+  $('#lgWhy').textContent = why || 'Введи свій код з картки, щоб отримувати XP і Байтси за ігри уроку.';
+  $('#lgErr').textContent = ''; $('#login').classList.add('on'); setTimeout(() => $('#lgCode').focus(), 50);
+}
+async function doLogin() {
+  const code = $('#lgCode').value.trim(); if (!code) return;
+  $('#lgGo').disabled = true; $('#lgErr').textContent = '';
+  try { const r = await rpc('student_login', { p_code: code }); token = r.token; store.set(TK, token); $('#login').classList.remove('on'); $('#lgCode').value = ''; await loadMe(); toast('Ти увійшов! Тепер ігри приносять нагороди 🎉'); if (pending) { const p = pending; pending = null; finish(p.id, p.stars, p.score); } }
+  catch (e) { $('#lgErr').textContent = e.message; }
+  $('#lgGo').disabled = false;
+}
+
+/* ---------- нагорода й святкування ---------- */
+let pending = null;
+function confetti(cv) {
+  const g = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const C = ['#d3f75b', '#f2559b', '#b89cf7', '#ffc928', '#ffffff', '#3a5ff0'];
+  const P = Array.from({ length: 140 }, (_, i) => ({ x: innerWidth / 2, y: innerHeight * .42, vx: (Math.random() - .5) * 18, vy: -Math.random() * 16 - 4, r: Math.random() * 6 + 4, a: Math.random() * 6, va: (Math.random() - .5) * .4, c: C[i % 6] }));
+  let t0 = performance.now();
+  (function f(t) { const dt = Math.min(2, (t - t0) / 16.7); t0 = t; g.clearRect(0, 0, innerWidth, innerHeight); let n = 0;
+    for (const p of P) { p.vy += .45 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt; if (p.y > innerHeight + 20) continue; n++;
+      g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = p.c; g.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); g.restore(); }
+    if (n && $('#win').classList.contains('on')) requestAnimationFrame(f); else g.clearRect(0, 0, innerWidth, innerHeight); })(t0);
+}
+function countUp(el, to, ms) { const t0 = performance.now(); (function f(t) { const k = Math.min(1, (t - t0) / ms); el.textContent = '+' + Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); })(t0); }
+function flyCoins(from, n, onEach) {
+  const box = $('#meCoinsBox'); if (!box) return; const to = box.getBoundingClientRect(), tx = to.left + 12, ty = to.top + to.height / 2 - 14;
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('img'); c.src = COIN; c.className = 'fly'; c.alt = '';
+    const sx = from.left + from.width / 2 + (Math.random() - .5) * 60, sy = from.top + from.height / 2;
+    c.style.left = sx + 'px'; c.style.top = sy + 'px'; document.body.appendChild(c);
+    const mx = (sx + tx) / 2 + (Math.random() - .5) * 160, my = Math.min(sy, ty) - 60 - Math.random() * 60;
+    c.animate([{ transform: 'translate(0,0) scale(.3)', opacity: 0 }, { transform: `translate(${mx - sx}px,${my - sy}px) scale(1.15)`, opacity: 1, offset: .45 }, { transform: `translate(${tx - sx}px,${ty - sy}px) scale(.7)`, opacity: 1 }],
+      { duration: 800, delay: 450 + i * 80, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'both' }).onfinish = () => { c.remove(); onEach && onEach(i); };
+  }
+}
+function celebrate(title, stars, r, sub) {
+  const w = $('#win');
+  $('#wTitle').textContent = title;
+  $('#wStars').innerHTML = [1, 2, 3].map(i => `<span class="${i <= stars ? 'on' : ''}" style="animation-delay:${.25 + i * .18}s">★</span>`).join('');
+  $('#wSub').innerHTML = sub || '';
+  $('#wGain').hidden = !r || !(r.xp || r.coins);
+  $('#wLogin').hidden = !!token;
+  w.classList.add('on'); confetti($('#wcf')); sfx.win();
+  if (r && (r.xp || r.coins)) {
+    setTimeout(() => { countUp($('#wX'), r.xp, 800); countUp($('#wC'), r.coins, 800); }, 250);
+    const c0 = me.coins - r.coins, n = Math.max(3, Math.min(8, r.coins)); let shown = c0; $('#meCoins').textContent = c0;
+    flyCoins($('#wC').getBoundingClientRect(), n, i => { sfx.coin(); shown = i === n - 1 ? me.coins : Math.round(c0 + r.coins * (i + 1) / n); $('#meCoins').textContent = shown; const b = $('#meCoinsBox'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); });
+    if (r.level_after > r.level_before) setTimeout(() => toast(`🎉 Новий рівень ${r.level_after}!`, 3500), 1500);
+  }
+}
+async function finish(id, stars, score) {
+  const meta = L.games.find(g => g.id === id) || { title: 'Гра' };
+  const prev = results[id];
+  const msg = stars === 3 ? 'Ідеально!' : stars === 2 ? 'Чудово!' : 'Пройдено!';
+  if (!token) { pending = { id, stars, score }; celebrate(msg, stars, null, `«${esc(meta.title)}» пройдено. <b>Увійди своїм кодом</b>, щоб отримати +${meta.xp} XP і +${meta.coins} Байтсів.`); return; }
+  if (L.open === false) { celebrate(msg, stars, null, 'Урок поки закритий вчителем — нагороди нараховуються, коли він відкриє урок.'); return; }
+  try {
+    const r = await rpc('student_game', { p_token: token, p_game: id, p_stars: stars, p_score: Math.round(score || 0) });
+    me = r.me; results[id] = { stars: Math.max(stars, prev ? prev.stars : 0), best: Math.max(score || 0, prev ? prev.best : 0) }; hud();
+    const sub = r.xp || r.coins ? (prev ? 'Бонус за три зірки!' : `«${esc(meta.title)}» — перше проходження`) : (stars < 3 && (!prev || prev.stars < 3) ? `Збери 3 ★ — і отримаєш ще +${meta.bonus3 || 5} Б` : 'Нагороду за цю гру вже отримано — але рекорд є рекорд!');
+    celebrate(msg, stars, r, sub);
+  } catch (e) {
+    if (e.hint === 'auth') { token = null; store.set(TK, null); me = null; hud(); pending = { id, stars, score }; openLogin('Сесія завершилась — увійди ще раз, і нагорода зарахується.'); }
+    else if (e.hint === 'rate') setTimeout(() => finish(id, stars, score), 3500);
+    else celebrate(msg, stars, null, esc(e.message));
+  }
+}
+
+/* ---------- рамка гри ---------- */
+const games = {};
+function mountGame(el) {
+  const id = el.dataset.game, meta = L.games.find(g => g.id === id) || { title: id, xp: 10, coins: 5 };
+  el.id = el.id || id;
+  const body = document.createElement('div'); body.className = 'gb';
+  el.innerHTML = `<div class="gh"><b>🎮 ${esc(meta.title)}</b><span class="sp"></span><span class="rw">+${meta.xp} XP</span><span class="rw"><img src="${COIN}" alt="">+${meta.coins}</span><span class="st"></span></div>`;
+  el.appendChild(body);
+  const fn = games[id]; if (fn) fn(body, { finish: (stars, score) => finish(id, stars, score), sfx, toast, runPy, esc, $, $$ });
+}
+
+/* ---------- квіз ---------- */
+function quiz(body, api, qs) {
+  let i = 0, right = 0, firstTry = true;
+  const draw = () => {
+    if (i >= qs.length) { const st = right === qs.length ? 3 : right >= qs.length * .7 ? 2 : 1;
+      body.innerHTML = `<div class="qz"><p class="q">Результат: ${right} з ${qs.length} з першої спроби</p><button class="gbtn alt" type="button">↺ Ще раз</button></div>`;
+      $('button', body).onclick = () => { i = 0; right = 0; draw(); }; api.finish(st, right); return; }
+    const q = qs[i]; firstTry = true;
+    body.innerHTML = `<div class="qz"><div class="bar"><i style="width:${100 * i / qs.length}%"></i></div><p class="q">${i + 1}. ${q.q}</p><div class="opts">${q.o.map((o, k) => `<button type="button" data-k="${k}">${o}</button>`).join('')}</div><p class="ex" hidden></p></div>`;
+    $$('.opts button', body).forEach(b => b.onclick = () => {
+      const k = +b.dataset.k;
+      if (k === q.a) { b.classList.add('y'); sfx.ok(); if (firstTry) right++; $('.ex', body).hidden = false; $('.ex', body).innerHTML = '✓ ' + (q.e || 'Правильно!');
+        $$('.opts button', body).forEach(x => x.disabled = true); setTimeout(() => { i++; draw(); }, 1400); }
+      else { b.classList.add('n'); sfx.bad(); firstTry = false; b.disabled = true; }
+    });
+  };
+  draw();
+}
+
+/* ---------- reveal ---------- */
+function reveal() {
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .15 });
+  $$('.rv').forEach(el => io.observe(el));
+}
+
+window.In4Lesson = {
+  game(id, fn) { games[id] = fn; },
+  quiz, runPy, sfx, toast, esc,
+  init(cfg) {
+    L = cfg;
+    document.body.insertAdjacentHTML('beforeend', `
+      <div class="win" id="win" role="dialog" aria-modal="true" aria-labelledby="wTitle"><canvas id="wcf"></canvas><div class="wc"><div class="big">🎉</div><h3 id="wTitle"></h3><div class="stars" id="wStars"></div><p class="sub" id="wSub"></p>
+        <div class="gain" id="wGain"><div class="gx"><span id="wX">+0</span><small>XP</small></div><div class="gc"><span id="wC">+0</span><small>Байтсів</small></div></div>
+        <div class="wbtn"><button class="pill p-ink" id="wLogin" type="button">Увійти</button><button class="pill p-lime" id="wOk" type="button">Далі →</button></div></div></div>
+      <div class="modal" id="login" role="dialog" aria-modal="true" aria-labelledby="lgT"><div class="mc"><h3 id="lgT">Вхід у in4</h3><p id="lgWhy"></p>
+        <input id="lgCode" placeholder="IN4-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Код учня"><div class="err" id="lgErr"></div>
+        <div class="row"><button class="pill" id="lgNo" type="button">Пізніше</button><button class="pill p-lime" id="lgGo" type="button">Увійти</button></div></div></div>`);
+    $('#meOut').onclick = () => openLogin();
+    $('#lgGo').onclick = doLogin; $('#lgCode').onkeydown = e => { if (e.key === 'Enter') doLogin(); };
+    $('#lgNo').onclick = () => $('#login').classList.remove('on');
+    $('#wOk').onclick = () => $('#win').classList.remove('on');
+    $('#wLogin').onclick = () => { $('#win').classList.remove('on'); openLogin('Увійди — і нагорода за щойно пройдену гру зарахується.'); };
+    $('#win').addEventListener('click', e => { if (e.target.id === 'win') $('#win').classList.remove('on'); });
+    addEventListener('keydown', e => { if (e.key === 'Escape') { $('#win').classList.remove('on'); $('#login').classList.remove('on'); } });
+    $('.gstars').innerHTML = L.games.map((g, i) => `<a href="#${g.id}" data-g="${g.id}" title="${esc(g.title)}">☆</a>`).join('');
+    $$('.try').forEach(mountTry);
+    $$('.game[data-game]').forEach(mountGame);
+    reveal(); hud(); loadMe();
+    window.in4lesson = { finish, celebrate, me: () => me };
+  }
+};
+})();

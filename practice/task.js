@@ -112,12 +112,13 @@ function pyToJs(v) {
   } catch {}
   return null;
 }
-async function runPy(code, out, askInput) {
-  let text = '';
+async function runPy(code, out, askInput, modules) {
+  let text = '', outOnly = '';
   const print = (s, cls) => { const e = document.createElement('span'); if (cls) e.className = cls; e.textContent = s; out.appendChild(e); out.scrollTop = out.scrollHeight; };
   Sk.configure({
-    output: s => { text += s; print(s); }, __future__: Sk.python3,
-    read: x => { if (!Sk.builtinFiles || !Sk.builtinFiles.files[x]) throw "Модуль не знайдено: '" + x + "'"; return Sk.builtinFiles.files[x]; },
+    output: s => { text += s; outOnly += s; print(s); }, __future__: Sk.python3,
+    read: x => { const m = modules && Object.keys(modules).find(k => x === `./${k}.py` || x === `${k}.py` || x.endsWith(`/${k}.py`)); if (m) return modules[m];
+      if (!Sk.builtinFiles || !Sk.builtinFiles.files[x]) throw "Модуль не знайдено: '" + x + "'"; return Sk.builtinFiles.files[x]; },
     inputfun: p => askInput(p, s => { text += (p || '') + s + '\n'; }), inputfunTakesPrompt: true,
     execLimit: 8000, yieldLimit: 100, killableWhile: true, killableFor: true
   });
@@ -125,8 +126,8 @@ async function runPy(code, out, askInput) {
     const mod = await Sk.misceval.asyncToPromise(() => Sk.importMainWithBody('<stdin>', false, code, true));
     const g = {};
     for (const k in mod.$d) { if (k.startsWith('__')) continue; const v = pyToJs(mod.$d[k]); if (v) g[k.replace(/_\$r[nw]\$$/, '')] = v; }
-    return { ok: true, text, g };
-  } catch (e) { return { ok: false, text, err: explain(e) }; }
+    return { ok: true, text, outOnly, g };
+  } catch (e) { return { ok: false, text, outOnly, err: explain(e) }; }
 }
 
 /* ---------- стан ---------- */
@@ -174,7 +175,7 @@ async function loadMe() {
     const useLocal = lts > sts + 1000 && store.get(K.code(t.id)) != null;
     const code = useLocal ? store.get(K.code(t.id)) : (s.code || '');
     const st = useLocal ? jget(K.stats(t.id), {}) : (s.stats || {});
-    t._load = true; t._cm.setValue(code); t._load = false; t._cm.clearHistory();
+    t._load = true; t._cm.setValue(code); t._load = false; t._cm.clearHistory(); setTimeout(() => t._cm.refresh(), 0);
     Object.assign(t._st, { typed: 0, pastes: 0, tries: 0, ms: 0, runs: 0 }, st);
     t._cm.setOption('readOnly', false);
     if (useLocal) t._dirty = true, t._push(); else t._status(s.saved_at ? 'saved' : '');
@@ -358,6 +359,7 @@ function buildTask(task) {
     <div class="tr">
       <div class="eh"><b>main.py</b><span class="sv"></span><span class="sp"></span><button class="mini rs" type="button">✕ Очистити</button></div>
       <div class="keys" role="toolbar" aria-label="Символи"></div>
+      ${task.module ? `<div class="modf"><span>📄 ${esc(task.module.name)}.py — файл-модуль поруч (його можна змінювати)</span><textarea spellcheck="false" rows="${task.module.src.split('\n').length}" aria-label="Файл-модуль ${esc(task.module.name)}.py">${esc(task.module.src)}</textarea></div>` : ''}
       <div class="ed"><div class="ph">${esc(task.placeholder || '# Набери код тут')}</div></div>
       <div class="act"><button class="pill run" type="button">▶ Запустити й перевірити</button></div>
       <div class="out" aria-live="polite"><span class="sys">Тут з'явиться результат програми.</span></div>
@@ -446,7 +448,21 @@ function buildTask(task) {
     const btn = $('.run', el); btn.disabled = true; btn.textContent = '⏳ Виконую…';
     clearErr(); out.innerHTML = ''; st.runs++; save();
     const code = cm.getValue();
-    const res = await runPy(code, out, askInput);
+    const modTa = $('.modf textarea', el), userMods = task.module ? { [task.module.name]: modTa.value } : null;
+    let res, runs = null;
+    if (task.tests) {
+      // прихована перевірка на кількох наборах даних: input() отримує значення з тесту
+      runs = [];
+      for (const [ti, t] of task.tests.entries()) {
+        const q = (t.inputs || []).slice();
+        const head = document.createElement('div'); head.className = 'th1';
+        head.textContent = `Тест ${ti + 1}` + (t.inputs && t.inputs.length ? ` · ввід: ${t.inputs.join(', ')}` : '') + (t.modules ? ' · інший файл-модуль' : ''); out.appendChild(head);
+        const r = await runPy(code, out, (p, log) => { const v = q.length ? q.shift() : ''; const s = document.createElement('span'); if (p) { s.textContent = p; out.appendChild(s); } const e2 = document.createElement('span'); e2.style.color = '#d3f75b'; e2.textContent = v + '\n'; out.appendChild(e2); log(v); return Promise.resolve(v); }, t.modules || userMods);
+        runs.push({ ...r, text: r.outOnly || '', inputs: t.inputs || [], lines: (r.outOnly || '').split('\n').map(x => x.trim()).filter(Boolean), num: k => r.g && r.g[k] && (r.g[k].t === 'int' || r.g[k].t === 'float') ? r.g[k].v : null });
+        if (!r.ok) { res = r; break; }
+        res = r;
+      }
+    } else res = await runPy(code, out, askInput, userMods);
     const lis = $$('.req li', el);
     if (!res.ok) {
       const b = document.createElement('span'); b.className = 'hint';
@@ -455,7 +471,7 @@ function buildTask(task) {
       if (res.err.line) cm.addLineClass(res.err.line - 1, 'background', 'errline');
       lis.forEach(li => li.className = '');
     } else {
-      const ctx = { code, out: res.text, lines: res.text.split('\n').map(s => s.trim()).filter(Boolean), g: res.g, num: k => res.g[k] && (res.g[k].t === 'int' || res.g[k].t === 'float') ? res.g[k].v : null };
+      const ctx = { code, runs, out: res.text, lines: res.text.split('\n').map(s => s.trim()).filter(Boolean), g: res.g, num: k => res.g[k] && (res.g[k].t === 'int' || res.g[k].t === 'float') ? res.g[k].v : null };
       let marks = [];
       try { marks = task.check(ctx); } catch (e) { marks = task.req.map(() => false); }
       lis.forEach((li, i) => li.className = marks[i] ? 'y' : 'n');

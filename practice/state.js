@@ -14,7 +14,13 @@
   });
   // сторінка уроку
   const id = document.body.dataset.lesson;
-  if (id && closed.has(id) && !document.body.dataset.soft) {
+  let isAdmin = false; try { isAdmin = !!localStorage.getItem('in4.admin'); } catch {}
+  if (id && closed.has(id) && isAdmin) {
+    const b = document.createElement('div');
+    b.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9999;background:#16161b;color:#fff;font:800 13px Manrope,system-ui,sans-serif;padding:10px 14px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.3)';
+    b.textContent = '⏸ Урок закритий для учнів — ви бачите його як вчитель';
+    document.body.appendChild(b);
+  } else if (id && closed.has(id) && !document.body.dataset.soft) {
     const o = document.createElement('div');
     o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true');
     o.style.cssText = 'position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:20px;background:#3a5ff0;font-family:Manrope,system-ui,sans-serif';

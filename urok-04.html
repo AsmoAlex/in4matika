@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Урок 4 · Модулі math і random — in4матика</title>
+<meta name="description" content="Урок 4: модулі в Python, бібліотеки math і random — з іграми «Майстерня math», «Генератор планет» і «Чесний кубик».">
+<link rel="canonical" href="https://in4matika.org.ua/urok-04.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="in4матика">
+<meta property="og:locale" content="uk_UA">
+<meta property="og:title" content="Урок 4 · Модулі math і random — in4матика">
+<meta property="og:description" content="Модулі math і random: корінь, степінь, π і випадкові числа — з іграми.">
+<meta property="og:url" content="https://in4matika.org.ua/urok-04.html">
+<meta property="og:image" content="https://in4matika.org.ua/og/urok4.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://in4matika.org.ua/og/urok4.jpg">
+<meta name="theme-color" content="#3a5ff0">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;900&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="code/lib/codemirror.css">
+<link rel="stylesheet" href="lesson/lesson.css">
+<style>
+.ex{margin-top:12px;font-weight:700;color:#3d4466;background:var(--soft);border-radius:14px;padding:10px 14px}
+.row3{display:flex;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.opts3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+@media(max-width:600px){.opts3{grid-template-columns:1fr}}
+.opts3 button{border:2.5px solid var(--soft);border-radius:16px;padding:12px;font:700 16px var(--mono);background:#fff;transition:.15s}
+.opts3 button:hover:not(:disabled){border-color:var(--blue)}
+.opts3 button.y{background:var(--lime);border-color:var(--ink)}
+.goal{font:900 22px var(--disp);color:var(--pink)}
+.mw{display:flex;align-items:center;flex-wrap:wrap;gap:4px;background:var(--ink);border-radius:18px;padding:14px 16px;color:#fff}
+.mw .pre{margin:0;font:500 17px/1.6 var(--mono);white-space:pre}
+.mw .expr-in{flex:1;min-width:180px;background:#fff;border:3px solid var(--lime);border-radius:12px;font:700 18px var(--mono);padding:8px 12px;outline:none;color:var(--ink)}
+.pg{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;align-items:start}
+@media(max-width:860px){.pg{grid-template-columns:1fr}}
+.pg .try{margin-top:0}
+.pc{width:100%;height:auto;border-radius:18px;display:block;border:3px solid var(--ink)}
+.miss{margin:12px 0 0;padding-left:22px;display:grid;gap:6px;font-weight:700}
+.miss li{padding:6px 8px;border-radius:10px}.miss li.y{background:var(--lime);text-decoration:line-through;text-decoration-thickness:2px}
+.dice{display:flex;align-items:flex-end;gap:20px;margin-top:16px;flex-wrap:wrap;justify-content:center}
+.die{font-size:64px;transition:transform .07s}
+.hist{display:flex;gap:8px;align-items:flex-end;height:160px}
+.hc{width:42px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px}
+.hc i{width:100%;background:var(--blue);border-radius:8px 8px 3px 3px;transition:height .08s}
+.hc:last-child i{background:var(--pink)}
+.hc b{font:900 13px var(--disp)}.hc span{font-weight:800;color:#6b7395}
+.fn{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:22px}
+.fn div{background:#fff;border-radius:20px;padding:14px;box-shadow:0 6px 0 rgba(0,0,0,.12)}
+.fn b{display:block;font:700 17px var(--mono);color:var(--blue)}
+.fn small{display:block;font-weight:700;color:#5b6385;margin-top:4px}
+.fn code{background:none;padding:0}
+</style>
+</head>
+<body data-lesson="urok4">
+<header class="hud">
+  <a class="logo" href="index.html" aria-label="in4матика — на головну">in<b>4</b></a>
+  <span class="ttl">Урок 4 · Модулі math і random</span>
+  <nav class="gstars" aria-label="Ігри уроку"></nav>
+  <span class="sp"></span>
+  <button class="pill p-lime" id="meOut" type="button">Увійти</button>
+  <div class="me" id="meIn" hidden><span class="lv" id="meLv"></span><span class="coins" id="meCoinsBox"><img src="app/assets/baitsy.svg" alt="Байтси"><span id="meCoins">0</span></span></div>
+</header>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>Python <em>з</em><br>суперсилами</h1>
+    <p class="sub">Урок 4 · Тема 18 «Модулі в Python: math і random» · підручник, с. 166–168</p>
+    <nav class="plan" aria-label="План уроку"><a href="#mod">Що таке модуль</a><a href="#import">3 способи import</a><a href="#math">math</a><a href="#random">random</a><a href="#own">Свій модуль</a><a class="g" href="#quiz">Квіз</a></nav>
+    <div class="stage"></div>
+  </div>
+  <div class="sc-t" style="--c:#fff"></div>
+</header>
+
+<section class="grid" id="mod">
+  <div class="wrap">
+    <span class="kick">Крок 1 · Бібліотеки</span>
+    <h2 class="h rv">Що таке <em style="--c:var(--blue)">модуль</em></h2>
+    <p class="lead rv">Python уміє багато сам, але ще більше — у <b>модулях</b>. Модуль — це файл з готовим кодом (функціями, змінними), який хтось уже написав. Підключаєш — і користуєшся, як інструментом зі скриньки.</p>
+    <div class="cols">
+      <div class="card rv"><h3>Модулі 7 класу</h3>
+        <div class="note"><b class="i">🧮</b><span><code>import math</code> — математика: корінь, степінь, π</span></div>
+        <div class="note"><b class="i">🎲</b><span><code>import random</code> — випадкові числа для ігор і симуляцій</span></div>
+        <div class="note"><b class="i">🐢</b><span><code>import turtle</code> — малювання черепашкою (вже скоро!)</span></div>
+      </div>
+      <div class="card rv"><h3>Головне правило</h3><p>Модуль підключають командою <code>import</code> <b>на самому початку</b> програми. Після цього функцію викликають через крапку: <code>math.sqrt(16)</code> — «з модуля math візьми функцію sqrt».</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="s-lime" id="import">
+  <div class="wrap">
+    <span class="kick">Крок 2 · Як підключати</span>
+    <h2 class="h rv">Три способи <em style="--c:var(--pink)">import</em></h2>
+    <div class="cols">
+      <div class="card rv"><div class="tw"><table class="t"><tr><th>Запис</th><th>Як викликати</th></tr>
+        <tr><td>import math</td><td><code>math.pow(2, 3)</code> — увесь модуль, з іменем перед функцією</td></tr>
+        <tr><td>from math import pow</td><td><code>pow(2, 3)</code> — лише одна функція, без імені модуля</td></tr>
+        <tr><td>from math import *</td><td><code>pow(2, 3)</code> — усі функції, без імені модуля</td></tr></table></div>
+        <div class="note"><b class="i">💡</b><span>Перший спосіб — найзрозуміліший: одразу видно, звідки функція.</span></div></div>
+      <div class="rv"><div class="try"><textarea>import math
+x = math.pow(2, 3)
+print('import math:', x)
+
+from math import pow
+print('from math import pow:', pow(2, 3))</textarea></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="s-blue" id="math">
+  <div class="wrap">
+    <span class="kick">Крок 3 · Модуль math</span>
+    <h2 class="h rv">Скринька <em>math</em></h2>
+    <div class="fn rv">
+      <div><b>math.pi</b><small>число π = 3.14159…</small></div>
+      <div><b>math.pow(a, b)</b><small>a у степені b: <code>pow(2, 3)</code> → 8.0</small></div>
+      <div><b>math.sqrt(a)</b><small>корінь: <code>sqrt(16)</code> → 4.0</small></div>
+      <div><b>math.fabs(a)</b><small>модуль числа (так само <code>abs(a)</code> без import)</small></div>
+      <div><b>math.factorial(a)</b><small>1·2·…·a: <code>factorial(4)</code> → 24</small></div>
+      <div><b>math.ceil(a)</b><small>округлення вгору: <code>ceil(3.7)</code> → 4</small></div>
+      <div><b>round(a, k)</b><small>округлення до k знаків (без import)</small></div>
+    </div>
+    <div class="cols">
+      <div class="card rv"><h3>Корінь і факторіал</h3><p><b>Корінь з 16</b> — невід’ємне число, яке в квадраті дає 16: це 4.</p><p><b>Факторіал 4</b> — добуток усіх чисел від 1 до 4: 4! = 1·2·3·4 = 24. Детальніше — на математиці в старших класах.</p></div>
+      <div class="rv"><div class="try" data-input="5"><textarea>import math
+r = float(input('Радіус круга: '))
+S = math.pi * r ** 2
+print('Площа круга:', round(S, 2))
+print('Корінь з 16 =', math.sqrt(16))
+print('4! =', math.factorial(4))</textarea></div></div>
+    </div>
+    <div class="game rv" data-game="g4-math"></div>
+  </div>
+</section>
+
+<section class="grid" id="random">
+  <div class="wrap">
+    <span class="kick">Крок 4 · Модуль random</span>
+    <h2 class="h rv">Випадковість <em style="--c:var(--pink)">на замовлення</em></h2>
+    <p class="lead rv">Ігри, лотереї, генератори світів, симуляції — скрізь потрібні випадкові числа. Їх дає модуль <code>random</code>.</p>
+    <div class="cols">
+      <div class="card rv"><div class="tw"><table class="t"><tr><th>Функція</th><th>Що генерує</th></tr>
+        <tr><td>random()</td><td>дробове від 0 до 1</td></tr>
+        <tr><td>randint(a, b)</td><td>ціле від a до b <b>включно</b></td></tr>
+        <tr><td>randrange(a, b, k)</td><td>від a (включно) до b (<b>не</b> включно) з кроком k</td></tr></table></div></div>
+      <div class="rv"><div class="try"><textarea>import random
+a = random.random()
+print('Від 0 до 1:', a)
+b = random.randint(10, 99)
+print('Двоцифрове:', b)
+c = random.randrange(-50, -30, 5)
+print('З кроком 5:', c)</textarea></div></div>
+    </div>
+    <div class="game rv" data-game="g4-planet"></div>
+    <div class="game rv" data-game="g4-dice"></div>
+  </div>
+</section>
+
+<section class="s-vio" id="own">
+  <div class="wrap">
+    <span class="kick">Крок 5 · Свій модуль</span>
+    <h2 class="h rv">Модуль можна <em style="--c:#fff">написати самому</em></h2>
+    <p class="lead rv">Будь-який файл <code>.py</code> — уже модуль. Поклади у файл <code>rectangle.py</code> довжину й ширину прямокутника — і підключи його в іншій програмі. Спробуй змінити числа у файлі-модулі!</p>
+    <div class="try rv" data-mod-rectangle="a = 5
+b = 8"><textarea>import rectangle
+P = (rectangle.a + rectangle.b) * 2
+S = rectangle.a * rectangle.b
+print('P =', P)
+print('S =', S)</textarea></div>
+  </div>
+</section>
+
+<section class="s-ink" id="quiz">
+  <div class="wrap">
+    <span class="kick">Фінал</span>
+    <h2 class="h rv">Перевір <em>себе</em></h2>
+    <div class="game rv" data-game="g4-quiz"></div>
+  </div>
+</section>
+
+<section class="end">
+  <div class="wrap">
+    <h2 class="h2">Далі — <span style="color:var(--pink)">Практична №18</span>: усе разом</h2>
+    <div class="next"><a class="pill p-pink" href="praktychna-18.html">Практична №18 →</a><a class="pill" href="urok-03.html">← Урок 3</a><a class="pill p-ink" style="border:2px solid #fff" href="index.html">На головну</a></div>
+    <p class="foot">За підручником «Інформатика. 7 клас» (І. Тріщук, О. Лазарець), тема 18. · <a href="privacy.html">Політика конфіденційності</a> · © In4matika 2027</p>
+  </div>
+</section>
+
+<script src="code/lib/codemirror.js"></script>
+<script src="code/lib/python.js"></script>
+<script src="code/lib/closebrackets.js"></script>
+<script src="code/lib/matchbrackets.js"></script>
+<script src="code/lib/skulpt.min.js"></script>
+<script src="code/lib/skulpt-stdlib.js"></script>
+<script src="lesson/lesson.js"></script>
+<script src="lesson/urok-04.js"></script>
+<script>
+In4Lesson.init({ lesson: 'urok4', games: [
+  { id: 'g4-math', title: 'Майстерня math', xp: 10, coins: 5, bonus3: 5 },
+  { id: 'g4-planet', title: 'Генератор планет', xp: 15, coins: 5, bonus3: 5 },
+  { id: 'g4-dice', title: 'Чесний кубик', xp: 10, coins: 5, bonus3: 5 },
+  { id: 'g4-quiz', title: 'Підсумковий квіз', xp: 10, coins: 5, bonus3: 5 }
+]});
+</script>
+<script src="practice/state.js"></script>
+<script src="practice/track.js" data-kind="lesson" data-page="urok4"></script>
+</body>
+</html>
