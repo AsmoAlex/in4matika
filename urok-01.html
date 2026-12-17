@@ -200,7 +200,7 @@ section{position:relative}
     <div class="game rv" id="game">
       <div>
         <h3>Гра «Робот-бутерброд»</h3>
-        <p class="hint">Робот виконує <b>лише</b> те, що написано, і саме в такому порядку. Склади програму, щоб він зробив бутерброд із маслом і сиром.</p>
+        <p class="hint">Робот виконує <b>лише</b> те, що написано, і саме в такому порядку. Склади програму, щоб він зробив бутерброд із маслом і сиром. <b>З першої спроби — ★★★!</b></p>
         <div class="lbl">Команди (клацни, щоб додати)</div>
         <div class="pool" id="pool"></div>
         <div class="lbl">Твоя програма (клацни крок, щоб прибрати)</div>
@@ -625,7 +625,7 @@ x = x + 1
   <div class="wrap">
     <div class="kicker"><span class="pill p-lime">3D-демо</span><span class="pill p-pink">керуємо кодом</span></div>
     <h2 class="h"><span class="ln"><span>Керуй</span></span><span class="ln"><span style="--d:.1s;color:var(--lime)">роботом</span></span></h2>
-    <p class="lead" style="color:#fff;margin-top:16px">Знайомтесь: <u>Байт</u>. Він розуміє команди Python. Напиши програму, натисни «Запустити» — і доведи Байта до зірки</p>
+    <p class="lead" style="color:#fff;margin-top:16px">Знайомтесь: <u>Байт</u>. Він розуміє команди Python. Напиши програму, натисни «Запустити» — і доведи Байта до зірки. <b style="color:var(--lime)">Нагорода: 1 зірка — ★, 3 зірки — ★★, 5 зірок — ★★★, плюс XP і Байтси!</b></p>
     <div class="rg">
       <div class="scene" id="scene">
         <div class="hud"><span class="pill p-lime" id="score">Зірок: 0</span><span class="pill" id="posi">Клітинка (0, 3)</span></div>
@@ -772,11 +772,23 @@ html:not(.slides) .gdots button:hover span,html:not(.slides) .gdots button:focus
 @media(hover:none){.gdots span{display:none}}
 :root{--gold:#ffc928}
 </style>
-<nav class="gdots" id="gdots" aria-label="Практичні вправи уроку"><button type="button" data-t="game" aria-label="Вправа 1: Робот-бутерброд"><i></i><span>1. Робот-бутерброд</span></button><button type="button" data-t="robot" aria-label="Вправа 2: Керуй роботом Байтом"><i></i><span>2. Робот Байт</span></button></nav>
+<style>
+.dme{flex:none;display:flex;align-items:center;gap:6px;height:40px;border-radius:999px;padding:0 14px;background:var(--lime);color:var(--ink);font-weight:800;font-size:14px;min-height:40px;white-space:nowrap}
+.dme[hidden]{display:none!important}
+.dme.in{background:#2b2b35;color:#fff;padding:0 4px 0 12px}
+.dme .lv{font:900 11px var(--disp)}
+.dme .coins{display:flex;align-items:center;gap:4px;background:var(--ink);color:#ffc928;border-radius:999px;height:32px;padding:0 10px 0 4px;font:900 13px var(--disp)}
+.dme .coins img{width:22px;height:22px}
+.dme .coins.bump{animation:dbump .4s}@keyframes dbump{40%{transform:scale(1.25)}}
+@media(max-width:620px){.dme .lv{display:none}.dme.in{padding:0 4px}.slides .dhome{display:none}}
+</style>
+<nav class="gdots" id="gdots" aria-label="Практичні вправи уроку"><button type="button" data-t="game" data-g="g1-burger" aria-label="Вправа 1: Робот-бутерброд"><i></i><span>1. Робот-бутерброд</span></button><button type="button" data-t="robot" data-g="g1-robot" aria-label="Вправа 2: Керуй роботом Байтом"><i></i><span>2. Робот Байт</span></button></nav>
 <div class="dock" id="dock">
   <a class="dhome" href="index.html" title="Усі уроки" aria-label="На головну — усі уроки">in<b>4</b></a>
   <div class="seg" role="group" aria-label="Режим перегляду"><button id="mScroll" aria-pressed="true">Скрол</button><button id="mSlides" aria-pressed="false">Слайди</button></div>
   <div class="nv"><button id="prv" aria-label="Попередній слайд">‹<span class="tx"> Назад</span></button><span id="cnt2">1 / 1</span><button id="nxt" aria-label="Наступний слайд"><span class="tx">Далі </span>›</button><button id="fs" aria-label="На весь екран" title="На весь екран">⛶</button></div>
+  <button class="dme" id="meOut" type="button" title="Увійти, щоб отримувати XP і Байтси">Увійти</button>
+  <div class="dme in" id="meIn" hidden><span class="lv" id="meLv"></span><span class="coins" id="meCoinsBox"><img src="app/assets/baitsy.svg" alt="Байтси"><span id="meCoins">0</span></span></div>
 </div>
 
 <style>
@@ -805,7 +817,7 @@ html:not(.slides) .gdots button:hover span,html:not(.slides) .gdots button:focus
  .alt{flex-direction:column}
 }
 </style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="code/lib/three.min.js"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -877,7 +889,7 @@ const SW=[
  {id:'e',t:'Поклади зверху сир',need:['d'],fail:'Кладу сир просто на стіл. А де бутерброд?'},
  {id:'f',t:'Зʼїж бутерброд',need:['e'],fail:'Нема чого їсти — бутерброд не доробили!'}
 ];
-let prog=[],gRunning=false;
+let prog=[],gRunning=false,gTries=0;
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 let poolOrder=shuffle(SW.map(s=>s.id));
 const byId=id=>SW.find(s=>s.id===id);
@@ -893,7 +905,7 @@ $('#gRun').addEventListener('click',async()=>{
  if(gRunning)return;
  const log=$('#gLog');
  if(!prog.length){log.innerHTML='<span class="er">&gt;&gt;&gt; Програма порожня. Робот стоїть і нудьгує.</span>';return}
- gRunning=true;sand(0,0,0);log.innerHTML='<span style="opacity:.6">=== RESTART: бутерброд.py ===</span><br>';
+ gRunning=true;gTries++;sand(0,0,0);log.innerHTML='<span style="opacity:.6">=== RESTART: бутерброд.py ===</span><br>';
  const done=new Set();let ok=true;let lis=[...document.querySelectorAll('#prog li')];
  for(let i=0;i<prog.length;i++){
   const s=byId(prog[i]);lis.forEach(l=>l.classList.remove('run'));lis[i].classList.add('run');
@@ -910,7 +922,8 @@ $('#gRun').addEventListener('click',async()=>{
  }
  if(ok){
   if(done.size<SW.length)log.insertAdjacentHTML('beforeend','<span class="er">Програма скінчилась, а бутерброда немає. Бракує кроків!</span>');
-  else log.insertAdjacentHTML('beforeend','<br><span class="ok">Смачного! Це і є алгоритм: чіткі кроки в правильному порядку.</span>');
+  else{log.insertAdjacentHTML('beforeend','<br><span class="ok">Смачного! Це і є алгоритм: чіткі кроки в правильному порядку.</span>');
+   const st=gTries===1?3:gTries<=3?2:1;setTimeout(()=>window.in4lesson&&in4lesson.finish('g1-burger',st,gTries),900)}
  }
  log.scrollTop=1e6;lis.forEach(l=>l.classList.remove('run'));gRunning=false;
 });
@@ -1153,7 +1166,7 @@ else{
   await tween(430,t=>{const e=ease(t);R.position.x=x0+(ni-x0)*e;R.position.z=z0+(nj-z0)*e;wheels.forEach(w=>w.rotation.x=e*Math.PI*2*sign);rig.rotation.x=sign*Math.sin(t*Math.PI)*.08});
   st.i=ni;st.j=nj;hud();
   if(st.i===st.si&&st.j===st.sj&&star.visible){st.score++;hud();out(`<span class="ok">★ Зірку зібрано! Усього: ${st.score}</span><br>`);
-   say('Є зірка!',1100);await tween(380,t=>{star.scale.setScalar(1+t*.8);star.position.y=.65+t*1.2});star.visible=false;ring.visible=false;setTimeout(placeStar,900)}
+   say('Є зірка!',1100);{const sc=st.score,rs=sc>=5?3:sc>=3?2:sc>=1?1:0;if(rs&&rs>(window.__bestBot||0)){window.__bestBot=rs;setTimeout(()=>window.in4lesson&&in4lesson.finish('g1-robot',rs,sc),1400)}}await tween(380,t=>{star.scale.setScalar(1+t*.8);star.position.y=.65+t*1.2});star.visible=false;ring.visible=false;setTimeout(placeStar,900)}
  }
  async function turn(s){const a=st.ry;st.ry+=s*Math.PI/2;st.dir=(st.dir+(s>0?3:1))%4;await tween(360,t=>{R.rotation.y=a+(st.ry-a)*ease(t)})}
  async function jump(){await tween(560,t=>{rig.position.y=Math.sin(t*Math.PI)*.9;rig.scale.set(1,1+Math.sin(t*Math.PI*2)*.06,1);arms.forEach((a,k)=>a.rotation.z=(k?1:-1)*(.28+Math.sin(t*Math.PI)*1.6))});rig.position.y=0;rig.scale.set(1,1,1)}
@@ -1258,6 +1271,13 @@ else{
  requestAnimationFrame(loop);
 }
 }
+</script>
+<script src="lesson/lesson.js"></script>
+<script>
+In4Lesson.init({ lesson: 'urok1', deck: false, games: [
+  { id: 'g1-burger', title: 'Робот-бутерброд', xp: 10, coins: 5, bonus3: 5 },
+  { id: 'g1-robot', title: 'Робот Байт', xp: 15, coins: 5, bonus3: 5 }
+]});
 </script>
 <script src="practice/state.js"></script>
 <script src="practice/track.js" data-kind="lesson" data-page="urok1"></script>

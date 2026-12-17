@@ -1,0 +1,39 @@
+/* in4 — вікна нагороди, входу й тости (спільні для всіх уроків) */
+.lwin,.lmodal,#toast{--gold:#ffc928;--soft:#eef1ff;--ink:#16161b;--blue:#3a5ff0;--vio:#b89cf7;--red:#ff5b3a;--disp:"Unbounded","Arial Black",sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;font-family:"Manrope",system-ui,sans-serif}
+.lwin *,.lmodal *{box-sizing:border-box}
+.lwin h3,.lwin p,.lmodal h3,.lmodal p{margin:0}
+/* святкування */
+.lwin{position:fixed;inset:0;z-index:80;display:none;place-items:center;background:rgba(14,16,40,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:16px}
+.lwin.on{display:grid;animation:lfadeIn .25s}
+@keyframes lfadeIn{from{opacity:0}}
+.lwin canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.lwin .wc{position:relative;width:min(440px,100%);background:#fff;border-radius:34px;padding:30px 24px 22px;text-align:center;box-shadow:0 12px 0 var(--ink);animation:lpop .55s cubic-bezier(.2,1.6,.4,1)}
+@keyframes lpop{from{transform:scale(.4) rotate(-8deg);opacity:0}}
+.lwin .wc .big{font-size:56px;line-height:1;margin-top:-64px;filter:drop-shadow(0 6px 0 rgba(0,0,0,.2))}
+.lwin .wc h3{font:900 clamp(22px,5vw,30px)/1.05 var(--disp);text-transform:uppercase;margin-top:10px}
+.lwin .wc .stars{font-size:40px;letter-spacing:6px;margin:8px 0 0;color:#d9dcec}
+.lwin .wc .stars span{display:inline-block;transform:scale(0);animation:lspop .45s cubic-bezier(.2,1.6,.4,1) forwards}
+.lwin .wc .stars span.on{color:var(--gold)}
+@keyframes lspop{to{transform:scale(1)}}
+.lwin .wc .sub{margin-top:8px;color:#5b6385;font-weight:700}
+.lwin .gain{display:flex;gap:10px;justify-content:center;margin:18px 0 6px}
+.lwin .gain div{flex:1;max-width:160px;border-radius:20px;padding:12px 8px;font:900 28px/1 var(--disp)}
+.lwin .gain small{display:block;font:800 12px "Manrope";margin-top:6px;opacity:.75}
+.lwin .gx{background:linear-gradient(135deg,var(--blue),var(--vio));color:#fff}
+.lwin .gc{background:var(--ink);color:var(--gold)}
+.lwin .wc .wbtn{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.fly{position:fixed;z-index:95;width:28px;height:28px;pointer-events:none}
+
+/* вхід, тост */
+.lmodal{position:fixed;inset:0;z-index:85;display:none;place-items:center;background:rgba(14,16,40,.55);padding:16px}
+.lmodal.on{display:grid}
+.lmodal .mc{width:min(400px,100%);background:#fff;border-radius:28px;padding:26px;box-shadow:0 10px 0 var(--ink);text-align:center}
+.lmodal .mc h3{font:900 22px var(--disp);text-transform:uppercase;margin:0 0 6px}
+.lmodal .mc p{margin:0 0 14px;color:#5b6385;font-weight:700;font-size:14px}
+.lmodal .mc input{width:100%;height:52px;border-radius:16px;border:2.5px solid var(--ink);background:var(--soft);text-align:center;font:700 20px var(--mono);letter-spacing:.06em;text-transform:uppercase;outline:none}
+.lmodal .mc .row{display:flex;gap:8px;margin-top:12px}.lmodal .mc .row .pill{flex:1;height:48px}
+.lmodal .mc .err{color:var(--red);font-weight:800;font-size:14px;min-height:20px;margin-top:8px}
+#toast.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,140px);background:var(--ink);color:#fff;font-weight:800;padding:12px 20px;border-radius:999px;transition:transform .3s;z-index:90;max-width:92vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+#toast.toast.on{transform:translate(-50%,0)}
+
+.lwin [hidden],.lmodal [hidden]{display:none!important}

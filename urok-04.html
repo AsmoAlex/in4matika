@@ -42,6 +42,11 @@
 @media(max-width:860px){.pg{grid-template-columns:1fr}}
 .pg .try{margin-top:0}
 .pc{width:100%;height:auto;border-radius:18px;display:block;border:3px solid var(--ink)}
+.pcw{position:relative}
+.pc.gl{cursor:grab;touch-action:pan-y;aspect-ratio:4/3}.pc.gl:active{cursor:grabbing}
+.plab{position:absolute;left:12px;top:10px;font:800 13px "Manrope",sans-serif;color:var(--lime);pointer-events:none;text-shadow:0 1px 3px #000}
+.p3{position:absolute;right:10px;bottom:10px;font:800 11px "Manrope",sans-serif;color:#fff;background:rgba(255,255,255,.14);border-radius:999px;padding:4px 10px;pointer-events:none}
+.die3{width:200px;height:200px;display:block}
 .miss{margin:12px 0 0;padding-left:22px;display:grid;gap:6px;font-weight:700}
 .miss li{padding:6px 8px;border-radius:10px}.miss li.y{background:var(--lime);text-decoration:line-through;text-decoration-thickness:2px}
 .dice{display:flex;align-items:flex-end;gap:20px;margin-top:16px;flex-wrap:wrap;justify-content:center}
@@ -199,6 +204,7 @@ print('S =', S)</textarea></div>
 <script src="code/lib/matchbrackets.js"></script>
 <script src="code/lib/skulpt.min.js"></script>
 <script src="code/lib/skulpt-stdlib.js"></script>
+<script src="code/lib/three.min.js"></script>
 <script src="lesson/lesson.js"></script>
 <script src="lesson/urok-04.js"></script>
 <script>

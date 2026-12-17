@@ -109,6 +109,7 @@ function mountTry(el) {
 /* ---------- стан учня, HUD, вхід ---------- */
 let L = null, token = store.get(TK), me = null, results = {};
 function hud() {
+  if (!$('#meIn')) return;
   if (me) { $('#meIn').hidden = false; $('#meOut').hidden = true; $('#meLv').textContent = (me.nickname ? me.nickname + ' · ' : '') + 'Рів. ' + levelOf(me.xp); $('#meCoins').textContent = me.coins; }
   else { $('#meIn').hidden = true; $('#meOut').hidden = false; }
   $$('.gstars a').forEach(a => { const r = results[a.dataset.g]; a.classList.toggle('ok', !!r); a.textContent = r ? '★'.repeat(r.stars) : '☆'; });
@@ -333,11 +334,12 @@ window.In4Lesson = {
   quiz, runPy, sfx, toast, esc,
   init(cfg) {
     L = cfg;
+    if (!document.querySelector('link[data-in4r]')) document.head.insertAdjacentHTML('beforeend', `<link rel="stylesheet" data-in4r href="${ROOT}lesson/reward.css">`);
     document.body.insertAdjacentHTML('beforeend', `
-      <div class="win" id="win" role="dialog" aria-modal="true" aria-labelledby="wTitle"><canvas id="wcf"></canvas><div class="wc"><div class="big">🎉</div><h3 id="wTitle"></h3><div class="stars" id="wStars"></div><p class="sub" id="wSub"></p>
+      <div class="lwin" id="win" role="dialog" aria-modal="true" aria-labelledby="wTitle"><canvas id="wcf"></canvas><div class="wc"><div class="big">🎉</div><h3 id="wTitle"></h3><div class="stars" id="wStars"></div><p class="sub" id="wSub"></p>
         <div class="gain" id="wGain"><div class="gx"><span id="wX">+0</span><small>XP</small></div><div class="gc"><span id="wC">+0</span><small>Байтсів</small></div></div>
         <div class="wbtn"><button class="pill p-ink" id="wLogin" type="button">Увійти</button><button class="pill p-lime" id="wOk" type="button">Далі →</button></div></div></div>
-      <div class="modal" id="login" role="dialog" aria-modal="true" aria-labelledby="lgT"><div class="mc"><h3 id="lgT">Вхід у in4</h3><p id="lgWhy"></p>
+      <div class="lmodal" id="login" role="dialog" aria-modal="true" aria-labelledby="lgT"><div class="mc"><h3 id="lgT">Вхід у in4</h3><p id="lgWhy"></p>
         <input id="lgCode" placeholder="IN4-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Код учня"><div class="err" id="lgErr"></div>
         <div class="row"><button class="pill" id="lgNo" type="button">Пізніше</button><button class="pill p-lime" id="lgGo" type="button">Увійти</button></div></div></div>`);
     $('#meOut').onclick = () => openLogin();
@@ -347,10 +349,10 @@ window.In4Lesson = {
     $('#wLogin').onclick = () => { $('#win').classList.remove('on'); openLogin('Увійди — і нагорода за щойно пройдену гру зарахується.'); };
     $('#win').addEventListener('click', e => { if (e.target.id === 'win') $('#win').classList.remove('on'); });
     addEventListener('keydown', e => { if (e.key === 'Escape') { $('#win').classList.remove('on'); $('#login').classList.remove('on'); } });
-    $('.gstars').innerHTML = L.games.map((g, i) => `<a href="#${g.id}" data-g="${g.id}" title="${esc(g.title)}">☆</a>`).join('');
+    if ($('.gstars')) $('.gstars').innerHTML = L.games.map((g, i) => `<a href="#${g.id}" data-g="${g.id}" title="${esc(g.title)}">☆</a>`).join('');
     $$('.try').forEach(mountTry);
     $$('.game[data-game]').forEach(mountGame);
-    reveal(); deck(); hud(); loadMe();
+    reveal(); if (cfg.deck !== false) deck(); hud(); loadMe();
     window.in4lesson = { finish, celebrate, me: () => me };
   }
 };
