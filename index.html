@@ -108,6 +108,19 @@ a.les.closed::after{content:"⏸ Поки що закрито";position:absolute
 .lgl .yt small{display:block;font-size:11px;font-weight:700;opacity:.85;margin-top:3px}
 .lgl p{font-size:13px;font-weight:700;opacity:.8;margin:0;line-height:1.6}
 .lgl p a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.nwg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:clamp(14px,2vw,22px)}
+.nw{display:flex;flex-direction:column;background:#fff;border:3px solid var(--ink);border-radius:28px;overflow:hidden;text-decoration:none;color:var(--ink);box-shadow:8px 8px 0 var(--ink);transition:transform .25s,box-shadow .25s}
+.nw:hover{transform:translate(-3px,-3px) rotate(-.6deg);box-shadow:12px 12px 0 var(--ink)}
+.nw .hd{position:relative;aspect-ratio:16/8;display:grid;place-items:center;font-size:clamp(54px,7vw,78px);overflow:hidden;border-bottom:3px solid var(--ink)}
+.nw .hd::before{content:"";position:absolute;inset:-40%;background:repeating-conic-gradient(rgba(255,255,255,.16) 0 10deg,transparent 10deg 20deg)}
+.nw .hd img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.nw .hd span{position:relative}
+.nw .hd .kd{position:absolute;left:14px;top:14px;z-index:2;background:var(--ink);color:var(--lime);font:900 11px/1 var(--disp);text-transform:uppercase;padding:7px 11px;border-radius:99px}
+.nw .bd{padding:18px 20px 20px;display:flex;flex-direction:column;gap:8px;flex:1}
+.nw .dt{font-size:13px;font-weight:800;opacity:.55}
+.nw h3{font:900 clamp(18px,2vw,22px)/1.08 var(--disp);text-transform:uppercase;letter-spacing:-.02em}
+.nw p{font-size:15px;font-weight:600;opacity:.8}
+.nw .go{margin-top:auto;align-self:flex-start}
 </style>
 </head>
 <body>
@@ -142,6 +155,11 @@ a.les.closed::after{content:"⏸ Поки що закрито";position:absolute
 </header>
 
 <main class="lessons" id="lessons">
+  <div class="wrap" id="novyny" hidden style="margin-bottom:clamp(50px,7vw,90px);scroll-margin-top:28px">
+    <h2>Що нового</h2>
+    <div class="kick"><span class="pill p-pink">Дропи</span><span class="pill p-lime">Оновлення in4</span></div>
+    <div class="nwg" id="nwg"></div>
+  </div>
   <div class="wrap" id="intro">
     <h2>Ознайомлення</h2>
     <div class="kick"><span class="pill p-vio">Почни звідси</span><span class="pill p-lime">Платформа in4</span></div>
@@ -214,6 +232,22 @@ document.querySelectorAll('.rv').forEach(el=>io.observe(el));
 }
 </script>
 <script>{const n=document.querySelector('.nav'),b=document.getElementById('burg');b.onclick=e=>{e.stopPropagation();const o=n.classList.toggle('open');b.setAttribute('aria-expanded',o)};document.addEventListener('click',e=>{if(!n.contains(e.target)||e.target.closest('.navl a')){n.classList.remove('open');b.setAttribute('aria-expanded',false)}})}</script>
+<script>
+/* «Що нового»: опубліковані дропи й новини з адмінки */
+(async()=>{try{
+  const C={blue:'#3a5ff0',lime:'#d3f75b',pink:'#f2559b',vio:'#9b7bf0',red:'#ff5b3a',gold:'#f5c032',ink:'#16161b',mint:'#3fd8a6'},K={drop:'Новий дроп',update:'Оновлення',news:'Новина',event:'Подія'};
+  const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const r=await fetch('https://fdsqpjgaeczjvuyhtczk.supabase.co/rest/v1/rpc/news_public',{method:'POST',headers:{apikey:'sb_publishable_eh4-relklduaxmz7EkGOSg_9MH_6-2p','Content-Type':'application/json'},body:'{"p_limit":3}'});
+  const L=r.ok?await r.json():[];if(!Array.isArray(L)||!L.length)return;
+  const u=a=>a.link_url&&/^(https:\/\/|\/)/.test(a.link_url)?a.link_url:'novyny.html?id='+encodeURIComponent(a.id);
+  document.getElementById('nwg').innerHTML=L.map((a,i)=>`<a class="nw rv" href="${e(u(a))}" style="--r:${i%2?1:-1}deg;--d:${i*.06}s"><div class="hd" style="background:${C[a.color]||C.blue}"><span class="kd">${e(K[a.kind]||'Новина')}</span>${a.cover?`<img src="${e(a.cover)}" alt="">`:`<span>${e(a.emoji||'🚀')}</span>`}</div>
+    <div class="bd"><span class="dt">${new Date(a.published_at).toLocaleDateString('uk-UA',{day:'numeric',month:'long'})}</span><h3>${e(a.title)}</h3>${a.summary?`<p>${e(a.summary)}</p>`:''}<span class="pill p-ink go">${e(a.cta||'Детальніше')} <svg width="28" height="10"><use href="#i-arrow"/></svg></span></div></a>`).join('');
+  const box=document.getElementById('novyny');box.hidden=false;
+  const io=new IntersectionObserver(es=>{for(const x of es)if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}},{threshold:.15});
+  box.querySelectorAll('.rv').forEach(x=>io.observe(x));
+  document.getElementById('navl').insertAdjacentHTML('afterbegin','<a class="pill" href="#novyny">Новини</a>');
+}catch(x){}})();
+</script>
 <script src="practice/state.js"></script>
 <script src="practice/track.js" data-kind="home" data-page="home"></script>
 </body>
