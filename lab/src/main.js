@@ -1,14 +1,15 @@
 /* in4 Лабораторія — меню ігор, панелі поверх сцени, запуск. */
 import { Stage, sound, sfx, clamp, THREE } from './engine.js';
+import { pyReady, runPy } from './py.js';
 import { Santa } from './santa.js'; import { Claw } from './claw.js'; import { Space } from './space.js'; import { Bird } from './bird.js'; import { Catch } from './catch.js';
 const $ = (s, r = document) => r.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const touch = matchMedia('(pointer:coarse)').matches;
 export const GAMES = {
-  claw: { t: 'Лаб-клешня', cls: Claw, c: '#f2559b', xp: 110, b: 35, extra: 'і бейдж', how: ['Наведи лазер на середину кульки: змінюй x та y у коді, тягни джойстик або тисни стрілки.', 'Коли лазер стане салатовим, запускай клешню. Спроб 14, кульок 8, і вміст кожної видно.'] },
-  santa: { t: 'Санта, пуск!', cls: Santa, c: '#5a82ff', xp: 35, b: 10, how: ['Влуч Сантою в димохід. Кут і сила — це змінні kut та syla.', 'Слід минулого пострілу лишається: дивись, куди він пройшов, і поправ числа.'] },
+  claw: { t: 'Лаб-клешня', cls: Claw, c: '#f2559b', xp: 110, b: 35, extra: 'і бейдж', how: ['Клешнею керує твоя програма. Команди: move, down, grab, up, drop.', 'Числа на краях поля — це x та y кульки. Число на стінці показує, наскільки опуститись.', 'За одну програму можна забрати кілька кульок. Що менше запусків, то більше зірок.'] },
+  santa: { t: 'Санта, пуск!', cls: Santa, c: '#5a82ff', xp: 50, b: 15, how: ['Влуч Сантою в димохід. Гармату запускає твій код: змінні kut і syla та команда zapusk.', 'Слід минулого пострілу лишається: дивись, куди він пройшов, і поправ числа.', 'На кожному будинку нове завдання з кодом.'] },
   space: { t: 'Космоквіз', cls: Space, c: '#b13cff', xp: 35, b: 10, how: ['Угорі питання, на кораблях — відповіді. Збий правильну.', touch ? 'Веди пальцем, щоб летіти. Торкнись або тисни «Вогонь», щоб стріляти.' : 'Лети мишкою або стрілками, стріляй кліком чи пробілом.'] },
-  bird: { t: 'Код через дорогу', cls: Bird, c: '#6fc043', xp: 35, b: 10, how: ['Перейди дорогу, річку й колію. На кожному переході обери правильну частину коду.', touch ? 'Торкнись — стрибок уперед. Змахни вбік або назад, щоб повернути.' : 'Стрілки або WASD — стрибок.'] },
-  catch: { t: 'Лови тип!', cls: Catch, c: '#ff7a52', xp: 35, b: 10, how: ['Числа — у синій ящик, текст у лапках — у зелений, команди — у фіолетовий.', touch ? 'Тягни візок пальцем. Обережно: "7" у лапках — це вже текст!' : 'Рухай візок мишкою або стрілками. Обережно: "7" у лапках — це вже текст!'] } };
+  bird: { t: 'Код через дорогу', cls: Bird, c: '#6fc043', xp: 45, b: 12, how: ['Перейди дорогу, річку й колію. На кожному переході обери правильну частину коду.', touch ? 'Стрибай кнопками зі стрілками.' : 'Стрілки або WASD — стрибок.'] },
+  catch: { t: 'Лови тип!', cls: Catch, c: '#ff7a52', xp: 45, b: 13, how: ['Числа — у синій ящик, текст у лапках — у зелений, команди — у фіолетовий.', touch ? 'Тягни візок пальцем. Обережно: "7" у лапках — це вже текст!' : 'Рухай візок мишкою або стрілками. Обережно: "7" у лапках — це вже текст!'] } };
 const ICO = { l: 'M15 5l-7 7 7 7', r: 'M9 5l7 7-7 7', u: 'M5 15l7-7 7 7', d: 'M5 9l7 7 7-7', fire: 'M12 3v6M12 15v6M3 12h6M15 12h6' };
 const el = $('#lg'), cv = $('#lgCv'); let stage = null, game = null, id = null, flashT = 0, hintT = 0;
 const best = () => { try { return JSON.parse(localStorage.getItem('in4.lab') || '{}'); } catch { return {}; } };
@@ -35,6 +36,20 @@ const ui = {
     $('.run', c).onclick = () => !locked && !stage.paused && o.onRun();
     return { set(v) { Object.assign(val, v); o.vars.forEach((q, i) => { inp[i].value = val[q.n]; }); }, lock(b) { locked = b; c.classList.toggle('lock', b); $('.run', c).disabled = b; } };
   },
+  box: { l: 0, t: 0, b: 0 },
+  /* редактор коду: o = { cmds: { move: [['x','y'],'пояснення'] }, run, onRun(list, code), onChange(code) } */
+  editor(o) {
+    const c = $('#lgCode'); c.hidden = false; c.classList.add('ed'); const spec = Object.fromEntries(Object.entries(o.cmds).map(([k, v]) => [k, v[0]])); let locked = false, marks = [];
+    c.innerHTML = `<div class="tk"></div><div class="cm">${Object.entries(o.cmds).map(([k, v]) => `<span title="${esc(v[1])}"><b>${k}</b>(${v[0].join(', ')})<em>${esc(v[1])}</em></span>`).join('')}</div><div class="cmw"></div><div class="er" role="alert" hidden></div><div class="bt2">${touch ? ['(', ')', ',', '=', '"'].map(s => `<button type="button" class="sy" aria-label="Вставити ${esc(s)}">${esc(s)}</button>`).join('') : ''}<button type="button" class="run"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l13-7.500z"/></svg>${esc(o.run)}</button></div>`;
+    const er = $('.er', c), cm = window.CodeMirror($('.cmw', c), { mode: { name: 'python', version: 3 }, lineNumbers: true, indentUnit: 4, autoCloseBrackets: true, lineWrapping: true, inputStyle: 'contenteditable', spellcheck: false, autocorrect: false, autocapitalize: false, dragDrop: false, viewportMargin: Infinity, extraKeys: { 'Ctrl-Enter': () => go(), 'Cmd-Enter': () => go() } });
+    cm.getInputField().setAttribute('aria-label', 'Код програми'); cm.on('beforeChange', (_, ch) => { if (ch.origin === 'paste' || ch.origin === 'drop') { ch.cancel(); ui.flash('Набери код сам', 'bad'); } else if (ch.update && /[“”„«»‘’—]/.test(ch.text.join(''))) ch.update(ch.from, ch.to, ch.text.map(q => q.replace(/[“”„«»]/g, '"').replace(/[‘’]/g, "'").replace(/—/g, '--'))); });
+    const clear = () => { marks.forEach(([l, k]) => cm.removeLineClass(l, 'background', k)); marks = []; }, mark = (l, k) => { clear(); if (l && cm.getLineHandle(l - 1)) { marks.push([cm.addLineClass(l - 1, 'background', k), k]); cm.scrollIntoView({ line: l - 1, ch: 0 }, 20); } };
+    cm.on('change', () => { clear(); er.hidden = true; o.onChange && o.onChange(cm.getValue()); });
+    const api = { get: () => cm.getValue(), set(v) { cm.setValue(v); cm.setCursor(cm.lineCount(), 0); }, task(h) { $('.tk', c).innerHTML = h; measure(); }, line: n => mark(n, 'cl-run'), err(n, t) { mark(n, 'cl-err'); er.innerHTML = (n ? `<b>Рядок ${n}.</b> ` : '') + esc(t); er.hidden = false; sfx('bad'); }, lock(b) { locked = b; c.classList.toggle('lock', b); cm.setOption('readOnly', b ? 'nocursor' : false); $('.run', c).disabled = b; if (!b && er.hidden) clear(); } };
+    const go = async () => { if (locked || stage.paused) return; const g = game; if (touch) document.activeElement && document.activeElement.blur(); er.hidden = true; clear(); api.lock(true); const r = await runPy(cm.getValue(), spec); if (game !== g) return; if (r.err) { api.err(r.err.line, r.err.hint); return api.lock(false); } if (!r.list.some(q => q.name !== 'print')) { api.err(null, 'У програмі ще немає команд'); return api.lock(false); } o.onRun(r.list, cm.getValue()); };
+    api.go = go; $('.run', c).onclick = go; c.querySelectorAll('.sy').forEach(b => { b.onpointerdown = e => { e.preventDefault(); if (locked) return; const s = b.textContent, pair = { '(': '()', '"': '""' }[s]; if (!cm.hasFocus()) cm.focus(); cm.replaceSelection(pair || s, 'end', '+input'); if (pair) cm.execCommand('goCharLeft'); }; });
+    measure(); return api;
+  },
   end(st, score, text, lost) {
     if (!game) return; stage.paused = true; const G = GAMES[id], s = lost ? 0 : st, B = best(); if (s > (B[id] || 0)) { B[id] = s; try { localStorage.setItem('in4.lab', JSON.stringify(B)); } catch {} drawStars(); }
     if (!lost) sfx('win'); card(`<h2>${lost ? 'Майже вийшло!' : st === 3 ? 'Бездоганно!' : 'Пройдено!'}</h2><div class="st3">${[1, 2, 3].map(i => star(i <= s)).join('')}</div><p class="big">${esc(text)}</p>
@@ -44,13 +59,13 @@ const ui = {
 const star = on => `<svg viewBox="0 0 24 24" class="${on ? 'on' : ''}" aria-hidden="true"><path d="M12 2.500l2.900 6.200 6.800.8-5 4.700 1.300 6.700-6-3.300-6 3.300 1.300-6.700-5-4.700 6.800-.8z"/></svg>`;
 function card(h) { const c = $('#lgCard'); c.innerHTML = `<div class="in" role="dialog" aria-modal="true" style="--gc:${GAMES[id].c}">${h}</div>`; c.hidden = false; const g = $('.go', c); g && g.focus({ preventScroll: true }); c.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { sound.wake(); ({ play: resume, again: () => run(id, true), menu: close, resume })[b.dataset.a](); }); }
 function resume() { $('#lgCard').hidden = true; stage.paused = false; cv.focus({ preventScroll: true }); if (!hintT) hintT = setTimeout(() => { $('#lgHint').hidden = true; }, 6000); }
-function reset() { ['lgInfo', 'lgScore', 'lgLives', 'lgHint', 'lgQ', 'lgPad', 'lgStick', 'lgCode', 'lgCard'].forEach(i => { $('#' + i).hidden = true; }); $('#lgFlash').className = 'lg-flash'; el.classList.remove('crt'); $('#lgCode').className = 'lg-code'; el.dataset.g = id; }
+function reset() { ['lgInfo', 'lgScore', 'lgLives', 'lgHint', 'lgQ', 'lgPad', 'lgStick', 'lgCode', 'lgCard'].forEach(i => { $('#' + i).hidden = true; }); $('#lgFlash').className = 'lg-flash'; el.classList.remove('crt'); $('#lgCode').className = 'lg-code'; ui.box = { l: 0, t: 0, b: 0 }; el.style.removeProperty('--cx'); el.style.removeProperty('--cy'); el.dataset.g = id; }
 
 /* ---------- запуск ---------- */
 async function run(k, quick) {
   id = k; const G = GAMES[k]; reset(); $('#lgT').textContent = G.t; el.hidden = false; document.documentElement.style.overflow = 'hidden'; el.classList.add('ld');
   try {
-    await Promise.race([Promise.all(['900 40px Unbounded', '800 40px Manrope', '800 40px "JetBrains Mono"', '900 40px "JetBrains Mono"'].map(f => document.fonts.load(f, 'АБВ abc'))), new Promise(r => setTimeout(r, 2500))]);
+    if (k === 'claw' || k === 'santa') await pyReady(); await Promise.race([Promise.all(['900 40px Unbounded', '800 40px Manrope', '800 40px "JetBrains Mono"', '900 40px "JetBrains Mono"'].map(f => document.fonts.load(f, 'АБВ abc'))), new Promise(r => setTimeout(r, 2500))]);
     await new Promise(r => setTimeout(r, 30)); if (id !== k) return;
     stage = stage || new Stage(cv); stage.stop(); game = new G.cls(ui); stage.paused = false; stage.play(game); game.start(); for (let i = 0; i < 45; i++) stage.step(1 / 40); stage.paused = !quick; stage.onResize(); stage.draw();
   } catch (e) { console.error(e); el.classList.remove('ld'); id = k; return card('<h2>Гра не запустилась</h2><p class="big">Цей браузер не підтримує 3D. Спробуй інший пристрій або онови Chrome.</p><div class="bt"><button type="button" class="go" data-a="menu">До ігор</button></div>'); }
@@ -68,10 +83,14 @@ const snd = () => { $('#lgS').classList.toggle('off', !sound.on); $('#lgS').setA
 const P = e => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; return { x, y, nx: x / r.width * 2 - 1, ny: -(y / r.height * 2 - 1), touch: e.pointerType === 'touch' }; };
 [['pointerdown', 'down'], ['pointermove', 'move'], ['pointerup', 'up'], ['pointercancel', 'up']].forEach(([n, t]) => cv.addEventListener(n, e => { if (t === 'down') { try { cv.setPointerCapture(e.pointerId); } catch {} if (document.activeElement && document.activeElement !== cv) document.activeElement.blur(); } if (game && stage && !stage.paused) game.pointer(t, P(e)); }));
 const KEYS = { KeyA: 'ArrowLeft', KeyD: 'ArrowRight', KeyW: 'ArrowUp', KeyS: 'ArrowDown', Space: ' ' }, held = new Set();
-addEventListener('keydown', e => { if (el.hidden || !game) return; if (e.key === 'Escape') return $('#lgCard').hidden ? pause() : 0; if (stage.paused || e.target.tagName === 'INPUT') return; const k = KEYS[e.code] || e.key; if (/^Arrow| $/.test(k) || k === ' ') e.preventDefault(); if (e.target.tagName === 'BUTTON' && (k === ' ' || k === 'Enter')) e.target.blur(); if (e.repeat && !(id === 'santa' || id === 'claw')) return; held.add(k); game.key(k, true); });
+addEventListener('keydown', e => { if (el.hidden || !game) return; if (e.key === 'Escape') return $('#lgCard').hidden ? pause() : 0; if (stage.paused || e.target.tagName === 'INPUT' || (e.target.closest && e.target.closest('.lg-code'))) return; const k = KEYS[e.code] || e.key; if (/^Arrow| $/.test(k) || k === ' ') e.preventDefault(); if (e.target.tagName === 'BUTTON' && (k === ' ' || k === 'Enter')) e.target.blur(); if (e.repeat && !(id === 'santa' || id === 'claw')) return; held.add(k); game.key(k, true); });
 addEventListener('keyup', e => { const k = KEYS[e.code] || e.key; if (held.delete(k) && game) game.key(k, false); });
 addEventListener('blur', () => { held.forEach(k => game && game.key(k, false)); held.clear(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+/* скільки екрана закриває редактор; клавіатура телефона підіймає його над собою */
+function measure() { const c = $('#lgCode'); if (c.hidden || !c.classList.contains('ed') || c.classList.contains('kb')) return; const r = c.getBoundingClientRect(), port = innerWidth <= 760; ui.box = port ? { l: 0, t: 62, b: innerHeight - r.top + 4 } : { l: r.right, t: 64, b: 8 }; el.style.setProperty('--cx', (innerWidth + ui.box.l) / 2 + 'px'); el.style.setProperty('--cy', port ? r.top * .55 + 'px' : '45%'); }
+new ResizeObserver(measure).observe($('#lgCode')); addEventListener('resize', measure);
+if (window.visualViewport) { const f = () => { const c = $('#lgCode'), v = visualViewport, k = Math.max(0, innerHeight - v.height - v.offsetTop), on = k > 120 && v.scale < 1.05 && !el.hidden; if (on) { c.classList.add('kb'); c.style.bottom = k + 6 + 'px'; } else if (c.classList.contains('kb')) { c.classList.remove('kb'); c.style.bottom = ''; measure(); } }; visualViewport.addEventListener('resize', f); visualViewport.addEventListener('scroll', f); }
 function drawStars() { const B = best(); document.querySelectorAll('[data-stars]').forEach(e => { const n = B[e.dataset.stars] || 0; e.innerHTML = [1, 2, 3].map(i => star(i <= n)).join(''); e.setAttribute('aria-label', `Зірок: ${n} з 3`); }); }
 drawStars(); if (GAMES[location.hash.slice(1)]) fromHash();
 window.__lab = { get stage() { return stage; }, get game() { return game; }, run, resume, THREE, GAMES };

@@ -1,13 +1,13 @@
 /* Гра 1: Санта летить у димохід. Парабола, змінні kut і syla, вітер. */
-import { THREE, C, mat, neon, rbox, glow, robot, Parts, sun, sky, stars, fit, clamp, lerp, damp, rnd, pick, sfx, textSprite, ease } from './engine.js';
+import { THREE, C, mat, neon, rbox, glow, robot, Parts, sun, sky, stars, fit, clamp, lerp, damp, rnd, pick, sfx, textSprite, ease, room } from './engine.js';
 export const G = 9.8, K = .32, R = .62;
 /* x — центр будинку, w/h — розмір, cx — зсув димаря, cw — півширина отвору, wall:[x,h], wind — прискорення вітру */
 export const LEVELS = [
-  { x: 15, w: 6, h: 3.4, cx: 1.4, ch: 2, cw: 1.15, wind: 0, tip: 'Тягни від гармати або змінюй числа в коді' },
-  { x: 27, w: 7, h: 4.2, cx: -1.6, ch: 2.2, cw: 1.1, wind: 0, tip: 'Далі! Додай силу' },
-  { x: 24, w: 6, h: 3.2, cx: 1.2, ch: 1.8, cw: 1.1, wind: 0, wall: [13, 9.5], tip: 'Вежа заважає: спробуй більший кут' },
-  { x: 25, w: 7, h: 4, cx: 0, ch: 2.2, cw: 1.1, wind: -2.5, tip: 'Вітер дме назустріч і гальмує політ' },
-  { x: 29, w: 6, h: 5.2, cx: 1, ch: 2, cw: 1, wind: 2, wall: [15, 8], code: true, tip: 'Тепер тільки код: приціл вимкнено' }];
+  { x: 15, w: 6, h: 3.4, cx: 1.4, ch: 2, cw: 1.15, wind: 0, aim: 1, tip: 'Тягни від гармати або змінюй числа в коді', task: 'Зміни числа <b>kut</b> і <b>syla</b> так, щоб Санта влучив у димохід.', src: 'kut = 45\nsyla = 40\nzapusk(kut, syla)' },
+  { x: 27, w: 7, h: 4.2, cx: -1.6, ch: 2.2, cw: 1.1, wind: 0, aim: 1, tip: 'Цей будинок далі', task: 'Змінні є, а гармата мовчить. Допиши команду <b>zapusk</b>.', src: 'kut = 45\nsyla = 40\n' },
+  { x: 24, w: 6, h: 3.2, cx: 1.2, ch: 1.8, cw: 1.1, wind: 0, wall: [13, 9.5], tip: 'Вежа заважає: потрібен більший кут', task: 'У коді <b>дві помилки</b>. Знайди їх, а потім підбери числа.', src: 'kut = "60"\nSyla = 45\nzapusk(kut, syla)' },
+  { x: 25, w: 7, h: 4, cx: 0, ch: 2.2, cw: 1.1, wind: -2.5, tip: 'Вітер дме назустріч і гальмує політ', task: 'Напиши програму сам: створи <b>kut</b> і <b>syla</b>, потім запусти.', src: '', need: 'vars' },
+  { x: 29, w: 6, h: 5.2, cx: 1, ch: 2, cw: 1, wind: 2, wall: [15, 8], tip: 'Вітер дме в спину', task: 'Останній будинок! Спершу Санта вітається через <b>print</b>, потім летить.', src: '', need: 'print' }];
 const PX = 0, PY = 1.9;   // вісь гармати
 const muzzle = a => [PX + Math.cos(a) * 2.1, PY + Math.sin(a) * 2.1];
 /* крок фізики: повертає 'in' | 'stop' | null. Спільний для гри й перевірки рівнів */
@@ -54,8 +54,7 @@ export class Santa {
     this.cam = { x: 12, y: 8, z: 40, tx: 12, ty: 6 }; this.lv = 0; this.shots = 0; this.kut = 45; this.syla = 40; this.state = 'aim'; this.drag = false;
   }
   start() {
-    this.panel = this.ui.code({ vars: [{ n: 'kut', c: 'кут, градуси', min: 5, max: 85, step: 1, v: 45 }, { n: 'syla', c: 'сила', min: 20, max: 80, step: 1, v: 40 }], call: 'zapusk(kut, syla)', run: 'Запуск',
-      onChange: v => { this.kut = v.kut; this.syla = v.syla; }, onRun: () => this.shoot() });
+    this.panel = this.ui.editor({ cmds: { zapusk: [['kut', 'syla'], 'кут 5–85, сила 20–80'] }, run: 'Запуск', onChange: c => this.live(c), onRun: (l, c) => this.run(l, c) });
     this.level(0);
   }
   buildCannon() {
@@ -65,6 +64,18 @@ export class Santa {
     [-1.25, 1.25].forEach(z => { const w = new THREE.Mesh(new THREE.TorusGeometry(1.1, .2, 12, 30), ink); w.position.set(PX - .2, 1.25, z); w.castShadow = true; s.add(w); for (let i = 0; i < 4; i++) { const b = rbox(2.1, .14, .16, .04, gold, PX - .2, 1.25, z, s); b.rotation.z = i * Math.PI / 4; } const h = new THREE.Mesh(new THREE.SphereGeometry(.28, 14, 10), gold); h.position.set(PX - .2, 1.25, z * 1.08); s.add(h); });
     rbox(3, .5, 1.6, .12, ink, PX - 1, .9, 0, s);
   }
+  /* гармата й приціл одразу слухаються чисел у коді */
+  live(c) { const n = k => { const m = c.match(new RegExp('^\\s*' + k + '\\s*=\\s*(\\d+\\.?\\d*)\\s*(#.*)?$', 'mi')); return m ? +m[1] : null; }, z = c.match(/zapusk\(\s*(\d+\.?\d*)\s*,\s*(\d+\.?\d*)\s*\)/), a = z ? +z[1] : n('kut'), b = z ? +z[2] : n('syla'); if (a != null) this.kut = clamp(a, 5, 85); if (b != null) this.syla = clamp(b, 20, 80); }
+  run(list, code) {
+    const P = this.panel, z = list.filter(q => q.name === 'zapusk'), pr = list.find(q => q.name === 'print'), no = (l, t) => { P.err(l, t); P.lock(false); };
+    if (z.length > 1) return no(z[1].line, 'Санта в нас один: залиш один zapusk'); const [k, s] = z[0].args;
+    if (k < 5 || k > 85) return no(z[0].line, `kut зараз ${k}, а гармата повертається від 5 до 85`); if (s < 20 || s > 80) return no(z[0].line, `syla зараз ${s}, а має бути від 20 до 80`);
+    if (this.L.need && !(/^\s*kut\s*=/m.test(code) && /^\s*syla\s*=/m.test(code))) return no(null, 'Створи дві змінні: kut і syla');
+    if (this.L.need === 'print' && (!pr || list.indexOf(pr) > list.indexOf(z[0]) || !pr.text.trim())) return no(null, 'Спершу привітання: print("Хо-хо-хо!") має стояти перед zapusk');
+    P.line(z[0].line); this.kut = k; this.syla = s; if (!pr) return this.shoot(); this.say(pr.text); this.stage.after(1.5, () => this.shoot(true));
+    this.state = 'say';
+  }
+  say(t) { const b = textSprite(t.split('\n')[0].slice(0, 26), 1.5, { font: '800 64px "Manrope", sans-serif', bg: '#fff', color: '#16161b', pad: 30 }); b.position.set(PX + 2.6 + b.scale.x / 2 - 1.5, PY + 5, 1); b.material.depthTest = false; b.renderOrder = 9; this.scene.add(b); const w = b.scale.x, h = b.scale.y; this.stage.tween(.3, k => b.scale.set(w * k + .001, h * k + .001, 1), { ease: ease.back }); sfx('ok'); this.stage.after(1.6, () => this.scene.remove(b)); }
   level(i) {
     this.lv = i; const L = this.L = LEVELS[i], s = this.scene; if (this.house) { const o = this.house; this.scene.remove(o); }
     this.ghosts.forEach(g => s.remove(g)); this.ghosts = [];
@@ -87,11 +98,11 @@ export class Santa {
     // флюгер-прапор показує вітер
     this.flag = null; if (L.wind) { const p = new THREE.Group(); rbox(.14, 5, .14, 0, '#d8def5', 0, 2.5, 0, p); this.flag = new THREE.Group(); this.flag.position.y = 4.6; const q = Math.sign(L.wind); for (let k = 0; k < 5; k++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.42 - k * .06, .47 - k * .06, .55, 14), mat(k % 2 ? '#fff' : '#ff4632')); c.rotation.z = Math.PI / 2 * q; c.position.x = q * (.3 + k * .55); this.flag.add(c); } p.add(this.flag); p.position.set(6 - L.x, 0, -3.5); h.add(p); }
     h.position.x = L.x; s.add(h); h.scale.setScalar(.01); this.stage.tween(.7, k => h.scale.setScalar(Math.max(.01, k)), { ease: ease.back });
-    this.state = 'aim'; this.span = L.x + L.w / 2 + 3; this.ui.info(`Будинок ${i + 1} з ${LEVELS.length}`); this.ui.hint(L.tip + (L.wind ? ` · viter = ${L.wind > 0 ? '+' : ''}${L.wind}` : '')); this.reset();
+    this.state = 'aim'; this.span = L.x + L.w / 2 + 3; this.ui.info(`Будинок ${i + 1} з ${LEVELS.length}`); this.ui.hint(L.tip + (L.wind ? ` · viter = ${L.wind > 0 ? '+' : ''}${L.wind}` : '')); this.panel.task(L.task); this.panel.set(L.src); this.reset();
   }
   reset() { this.state = 'aim'; this.bot.root.visible = true; this.body.scale.setScalar(1); this.b = null; this.bot.o.emotion = 'happy'; this.bot.face(false); this.panel && this.panel.lock(false); }
-  shoot() {
-    if (this.state !== 'aim') return; this.shots++; this.state = 'fly'; this.b = fire(this.kut, this.syla); this.ft = 0; this.trail = []; this.panel.lock(true); this.ui.score(this.shots, 'Пострілів');
+  shoot(said) {
+    if (this.state !== 'aim' && !said) return; this.shots++; this.state = 'fly'; this.b = fire(this.kut, this.syla); this.ft = 0; this.trail = []; this.panel.lock(true); this.ui.score(this.shots, 'Пострілів');
     const [x, y] = muzzle(this.kut * Math.PI / 180); this.parts.burst(x, y, 0, 46, ['#fff', '#dfe6ff', '#ffc861'], { v: 9, s: .42, g: 1, l: 1, dr: 2 }); this.stage.shake(.35); this.rec = 1; sfx('cannon'); this.bot.o.emotion = 'wow'; this.bot.face(false);
   }
   /* слід минулого пострілу лишається на екрані */
@@ -101,32 +112,32 @@ export class Santa {
     this.stage.tween(.55, k => { this.body.position.set(lerp(sx, x, Math.min(1, k * 2)), lerp(sy, T - 2.4, k), 0); this.body.rotation.z = lerp(this.body.rotation.z, 0, .3); this.body.scale.setScalar(1 - k * .25); }, { ease: k => k * k, done: () => {
       this.bot.root.visible = false; this.win.color.set('#ffc861').multiplyScalar(2.1); this.beam.visible = false; this.stage.shake(.25); sfx('win'); this.parts.burst(x, T + .3, 0, 60, ['#8c8c96', '#5c5c66', '#ffc861'], { v: 6, up: 4, s: .4, g: 3, dr: 1 }); this.ui.flash('Влучно!', 'ok');
       for (let i = 0; i < 6; i++) this.stage.after(.25 + i * .28, () => { const fx = L.x + rnd(-7, 7), fy = rnd(13, 19), c = pick([[C.lime, '#fff'], [C.pink, '#ffc0dd'], [C.gold, '#fff'], ['#6ec6ff', '#fff']]); this.parts.burst(fx, fy, rnd(-6, 0), 44, c, { v: 9, s: .28, g: 4, k: 2, dr: 1.4, l: 1.4 }); sfx('boom'); });
-      this.stage.after(2.6, () => { if (this.lv + 1 < LEVELS.length) this.level(this.lv + 1); else { const n = this.shots; this.ui.end(n <= 9 ? 3 : n <= 16 ? 2 : 1, Math.max(0, 1000 - n * 40), `Усі подарунки на місці. Пострілів: ${n}`); } });
+      this.stage.after(2.6, () => { if (this.lv + 1 < LEVELS.length) this.level(this.lv + 1); else { const n = this.shots; this.ui.end(n <= 12 ? 3 : n <= 22 ? 2 : 1, Math.max(0, 1000 - n * 40), `Усі подарунки на місці. Пострілів: ${n}`); } });
     } });
   }
   pointer(type, p) {
-    if (this.state !== 'aim' || this.L.code) return; const v = new THREE.Vector3(p.nx, p.ny, .5).unproject(this.camera), o = this.camera.position, k = -o.z / (v.z - o.z), x = o.x + (v.x - o.x) * k, y = o.y + (v.y - o.y) * k;
+    if (this.state !== 'aim' || this.lv) return; const v = new THREE.Vector3(p.nx, p.ny, .5).unproject(this.camera), o = this.camera.position, k = -o.z / (v.z - o.z), x = o.x + (v.x - o.x) * k, y = o.y + (v.y - o.y) * k;
     if (type === 'down') this.drag = true; if (type === 'up') { this.drag = false; return; } if (!this.drag) return;
-    const dx = x - PX, dy = y - PY; if (Math.hypot(dx, dy) < 1.6) return; this.kut = Math.round(clamp(Math.atan2(dy, Math.max(.01, dx)) * 180 / Math.PI, 5, 85)); this.syla = Math.round(clamp(Math.hypot(dx, dy) * 80 / Math.max(14, this.span * .72), 20, 80)); this.panel.set({ kut: this.kut, syla: this.syla });
+    const dx = x - PX, dy = y - PY; if (Math.hypot(dx, dy) < 1.6) return; this.kut = Math.round(clamp(Math.atan2(dy, Math.max(.01, dx)) * 180 / Math.PI, 5, 85)); this.syla = Math.round(clamp(Math.hypot(dx, dy) * 80 / Math.max(14, this.span * .72), 20, 80)); const { kut, syla } = this; this.panel.set(this.panel.get().replace(/^(\s*kut\s*=).*$/m, `$1 ${kut}`).replace(/^(\s*syla\s*=).*$/m, `$1 ${syla}`)); this.kut = kut; this.syla = syla;
   }
-  key(k, down) { if (!down || this.state !== 'aim') return; const d = { ArrowUp: ['kut', 1], ArrowDown: ['kut', -1], ArrowRight: ['syla', 1], ArrowLeft: ['syla', -1] }[k]; if (d) { this[d[0]] = clamp(this[d[0]] + d[1], d[0] === 'kut' ? 5 : 20, d[0] === 'kut' ? 85 : 80); this.panel.set({ kut: this.kut, syla: this.syla }); } if (k === ' ' || k === 'Enter') this.shoot(); }
+  key() {}
   resize(w, h) { this.W = w; this.H = h; }
   update(dt, t) {
     const a = this.kut * Math.PI / 180; this.rec = damp(this.rec || 0, 0, 6, dt); this.can.rotation.z = damp(this.can.rotation.z, a, 16, dt); this.can.position.set(PX - Math.cos(a) * .6 * this.rec, PY - Math.sin(a) * .4 * this.rec, 0);
     const [mx, my] = muzzle(this.can.rotation.z); this.bot.pose(t, false);
-    if (this.state === 'aim') { this.body.position.set(mx - Math.cos(a) * .55, my - Math.sin(a) * .55, 0); this.body.rotation.z = this.can.rotation.z - Math.PI / 2; this.bot.root.rotation.y = .9; this.bot.arms[1].rotation.z = 2.2 + Math.sin(t * 9) * .3; }
-    const show = this.state === 'aim' && !this.L.code, f = fire(this.kut, this.syla); this.dots.forEach((d, i) => { d.visible = show; const q = (i + 1 + (t * 2 % 1)) * .055; d.position.set(f.x + f.vx * q, f.y + f.vy * q - G * q * q / 2, 0); });
+    if (this.state === 'aim' || this.state === 'say') { this.body.position.set(mx - Math.cos(a) * .55, my - Math.sin(a) * .55, 0); this.body.rotation.z = this.can.rotation.z - Math.PI / 2; this.bot.root.rotation.y = .9; this.bot.arms[1].rotation.z = 2.2 + Math.sin(t * 9) * .3; }
+    const show = this.state === 'aim' && !!this.L.aim, f = fire(this.kut, this.syla); this.dots.forEach((d, i) => { d.visible = show; const q = (i + 1 + (t * 2 % 1)) * .055; d.position.set(f.x + f.vx * q, f.y + f.vy * q - G * q * q / 2, 0); });
     if (this.state === 'fly') {
       const b = this.b; let r = null; for (let i = 0; i < 4 && !r; i++) { r = stepBody(b, this.L, dt / 4); if (b.ev) { this.parts.burst(b.x, b.y - .4, 0, 16, ['#fff', '#dfe6ff'], { v: 4, s: .28, g: 8 }); sfx('hop'); b.ev = null; this.bot.o.emotion = 'dizzy'; this.bot.face(false); } }
       this.ft += dt; this.body.position.set(b.x, b.y, 0); const v = Math.hypot(b.vx, b.vy); this.body.rotation.z = b.hit ? this.body.rotation.z - b.vx * dt * 1.2 : Math.atan2(b.vy, b.vx) - Math.PI / 2; this.bot.root.rotation.y = .9 + (b.hit ? 0 : this.ft * 5); this.bot.arms[0].rotation.z = -2.6; this.bot.arms[1].rotation.z = 2.6;
       if (!b.hit && (this.trail.length === 0 || Math.hypot(b.x - this.trail[this.trail.length - 1][0], b.y - this.trail[this.trail.length - 1][1]) > 1)) this.trail.push([b.x, b.y]);
       if (v > 3) for (let i = 0; i < 2; i++) this.parts.add(b.x + rnd(-.4, .4), b.y + rnd(-.4, .4), rnd(-.4, .4), { vx: rnd(-1, 1), vy: rnd(-1, 1), vz: rnd(-1, 1), l: rnd(.4, .9), s: .2, color: pick([C.gold, '#fff', C.pink]), k: 1.8, g: 1 });
-      if (r === 'in') this.success(); else if (r === 'stop' || this.ft > 9) { const dx = b.hit ? 0 : b.x - (this.L.x + this.L.cx); const pass = this.trail.find((q, i) => i && q[1] < this.chT && this.trail[i - 1][1] >= this.chT); const at = pass ? pass[0] - (this.L.x + this.L.cx) : null; this.ui.flash(at == null ? 'Занизько або перешкода' : at < 0 ? 'Недоліт' : 'Переліт', 'bad'); this.ghost(this.trail); this.state = 'wait'; this.stage.after(.5, () => this.reset()); }
+      if (r === 'in') this.success(); else if (r === 'stop' || this.ft > 9) { const dx = b.hit ? 0 : b.x - (this.L.x + this.L.cx); const pass = this.trail.find((q, i) => i && q[1] < this.chT && this.trail[i - 1][1] >= this.chT); const at = pass ? pass[0] - (this.L.x + this.L.cx) : null; this.ui.flash(at == null ? 'Занизько або перешкода' : at < 0 ? 'Недоліт' : 'Переліт', 'bad'); this.ghost(this.trail); this.state = 'wait';  this.stage.after(.5, () => this.reset()); }
     }
     // камера: широка в прицілюванні, ближче в польоті
-    const asp = this.W / this.H, c = this.cam; let hx, hy, need; const sp = this.span || 20;
-    if (this.state === 'fly' || this.state === 'in') { const b = this.body.position; hx = lerp(b.x, sp / 2, .35); hy = Math.max(5, b.y * .8 + 1); need = Math.max(13, sp * .62 / Math.max(1, asp * .9), b.y * .9 + 8); } else { hx = sp / 2 - 1.2; const nh = (sp + 5) / asp; need = Math.max(13, nh); hy = need * (asp < 1 ? .2 : .36); }
-    const dist = need / (2 * Math.tan(20 * Math.PI / 180)); c.x = damp(c.x, hx, 3, dt); c.y = damp(c.y, hy + 1.5, 3, dt); c.z = damp(c.z, dist, 2.6, dt); this.camera.fov = 40; this.camera.aspect = asp; this.camera.updateProjectionMatrix(); this.camera.position.set(c.x + Math.sin(t * .2) * .4, c.y + c.z * .07, c.z); this.camera.lookAt(c.x, c.y - .5, 0);
+    this.camera.fov = 40; const { asp, kh } = room(this.camera, this.W, this.H, this.ui.box), c = this.cam; let hx, hy, need; const sp = this.span || 20;
+    if (this.state === 'fly' || this.state === 'in') { const b = this.body.position; hx = lerp(b.x, sp / 2, .35); hy = Math.max(5, b.y * .8 + 1); need = Math.max(13, sp * .62 / Math.max(1, asp * .9), b.y * .9 + 8); } else { hx = sp / 2 - 1.2; const nh = (sp + 6) / asp; need = Math.max(13, nh); hy = need * .36; }
+    const dist = need * kh / (2 * Math.tan(20 * Math.PI / 180)); c.x = damp(c.x, hx, 3, dt); c.y = damp(c.y, hy + 1.5, 3, dt); c.z = damp(c.z, dist, 2.6, dt); this.camera.updateProjectionMatrix(); this.camera.position.set(c.x + Math.sin(t * .2) * .4, c.y + c.z * .07, c.z); this.camera.lookAt(c.x, c.y - .5, 0);
     const p = this.snow.geometry.attributes.position, wd = this.L ? this.L.wind * 1.6 : 0; for (let i = 0; i < p.count; i++) { let y = p.getY(i) - dt * (1.4 + (i % 5) * .3), x = p.getX(i) + dt * (wd + Math.sin(t + i) * .4); if (y < 0) y = 34; if (x > 60) x = -25; if (x < -25) x = 60; p.setY(i, y); p.setX(i, x); } p.needsUpdate = true;
     if (this.beam) this.beam.material.opacity = .1 + Math.sin(t * 3) * .05; if (this.flag) this.flag.rotation.z = Math.sin(t * 5) * .1; if (this.bulbs) this.bulbs.forEach((b, i) => b.scale.setScalar(1 + .45 * Math.max(0, Math.sin(t * 4 + i * 1.6)))); this.parts.update(dt);
   }

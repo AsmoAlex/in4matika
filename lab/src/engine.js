@@ -176,3 +176,6 @@ export function stars(scene, n, r, size = 1.6, top = true) {
   const p = new Float32Array(n * 3), v = new THREE.Vector3(); for (let i = 0; i < n; i++) { v.randomDirection(); if (top) v.y = Math.abs(v.y); v.multiplyScalar(r); p.set([v.x, v.y, v.z], i * 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const m = new THREE.Points(g, new THREE.PointsMaterial({ color: '#fff', size, sizeAttenuation: false, transparent: true, opacity: .85, fog: false, depthWrite: false })); scene.add(m); return m;
 }
+
+/* сцена стоїть посередині вільного місця: b = { l, t, b } — скільки пікселів закрито панелями зліва, згори, знизу */
+export function room(cam, W, H, b) { const w = Math.max(120, W - b.l), h = Math.max(120, H - b.t - b.b); cam.aspect = W / H; cam.setViewOffset(W, H, -b.l / 2, (b.b - b.t) / 2, W, H); return { asp: w / h, kh: H / h }; }

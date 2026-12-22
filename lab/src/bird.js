@@ -1,5 +1,5 @@
-/* Гра 4: пташка переходить дорогу й збирає рядок коду по частинах. Воксельна ізометрія. */
-import { THREE, C, mat, neon, rbox, Parts, sun, clamp, lerp, damp, rnd, pick, shuffle, sfx, textPlane } from './engine.js';
+/* Гра 4: робот учня переходить дорогу й збирає рядок коду по частинах. Воксельна ізометрія. */
+import { THREE, C, mat, neon, rbox, robot, myAvatar, Parts, sun, clamp, lerp, damp, rnd, pick, shuffle, sfx, textPlane } from './engine.js';
 /* [правильна частина, дві неправильні] — разом складаються в програму */
 export const CODE = [
   { goal: 'Виведи слово Привіт', t: [['print', 'Print', 'input'], ['(', '[', '{'], ['"Привіт"', 'Привіт', '"Привіт'], [')', ']', '"']] },
@@ -45,8 +45,7 @@ export class Bird {
     const w = big ? 1 : .6; [-w, w].forEach(x => [-.4, .4].forEach(z => { const t = rbox(.4, .4, .16, .1, k, x, .2, z, g); })); [-.28, .28].forEach(z => { rbox(.06, .14, .18, 0, neon('#fff3c0', 1.4), big ? 1.52 : .96, .48, z, g); rbox(.06, .12, .16, 0, neon('#ff3b30', 1.2), big ? -1.52 : -.96, .5, z, g); }); return g;
   }
   bird() {
-    const g = this.b = new THREE.Group(), s = this.bs = new THREE.Group(); g.add(s); const bl = this.m('#4f7dff'), be = this.m('#fff'), or = this.m('#ff9a1f'), dk = this.m('#16161b');
-    rbox(.72, .62, .72, .1, bl, 0, .5, 0, s); rbox(.56, .36, .08, .03, be, 0, .42, -.36, s); rbox(.6, .46, .56, .1, bl, 0, 1.0, -.08, s); rbox(.26, .14, .26, .03, or, 0, .96, -.44, s); [-1, 1].forEach(q => { rbox(.07, .15, .15, .02, be, q * .3, 1.08, -.16, s); rbox(.08, .09, .09, .01, dk, q * .31, 1.08, -.19, s); }); [0, 1, 2].forEach(i => rbox(.1, .2 + (i === 1 ? .1 : 0), .1, .02, this.m(C.lime), 0, 1.32, -.24 + i * .13, s)); this.wing = [-1, 1].map(q => { const w = new THREE.Group(); w.position.set(q * .37, .66, 0); rbox(.12, .36, .5, .05, this.m('#3558d6'), q * .05, -.12, 0, w); s.add(w); return w; }); rbox(.3, .12, .34, .04, this.m('#3558d6'), 0, .62, .46, s); rbox(.64, .13, .62, .05, this.m('#ff4f6d'), 0, .8, -.04, s); this.legs = [-1, 1].map(q => { const l = rbox(.1, .22, .1, 0, or, q * .18, .1, 0, s); rbox(.18, .05, .24, 0, or, 0, -.09, -.05, l); return l; }); this.scene.add(g);
+    const g = this.b = new THREE.Group(), s = this.bs = new THREE.Group(); g.add(s); this.bot = robot(myAvatar(), 1.65); this.bot.root.rotation.y = Math.PI; s.add(this.bot.root); this.scene.add(g);
   }
   at(z) { return this.lanes[z + 15]; }
   go(d) { if (!d || this.state !== 'play') return; if (this.hop < .55) { this.q = [d]; return; } this.jump(d); }
@@ -69,10 +68,10 @@ export class Bird {
   }
   die(msg, how) {
     if (this.state !== 'play') return; this.state = 'dead'; this.lives--; this.ui.lives(this.lives); this.ui.flash(msg, 'bad'); this.stage.shake(.25); sfx(how === 'w' ? 'splash' : 'boom'); const p = this.b.position; if (how === 'w') { this.parts.burst(p.x, 0, p.z, 50, ['#cdeeff', '#fff', '#3aa7ee'], { v: 5, up: 4, s: .22, g: 12 }); this.b.visible = false; } else { this.bs.scale.set(1.5, .12, 1.5); this.parts.burst(p.x, .4, p.z, 40, ['#4f7dff', '#fff', '#3558d6'], { v: 6, s: .2, g: 5, dr: 1.5 }); }
-    this.stage.after(1.1, () => { if (this.lives <= 0) return this.ui.end(1, this.pts, `Пташка дійшла до ${this.st + 1} рядка коду`, true); this.pz = this.check ?? 0; this.px = this.at(this.pz).type === 'gate' ? 0 : 0; this.fx = this.px; this.fz = -this.pz; this.b.position.set(this.px, 0, -this.pz); this.b.visible = true; this.bs.scale.set(1, 1, 1); this.hop = 1; this.q = []; this.log = null; this.state = 'play'; });
+    this.stage.after(1.1, () => { if (this.lives <= 0) return this.ui.end(1, this.pts, `Робот дійшов до ${this.st + 1} рядка коду`, true); this.pz = this.check ?? 0; this.px = this.at(this.pz).type === 'gate' ? 0 : 0; this.fx = this.px; this.fz = -this.pz; this.b.position.set(this.px, 0, -this.pz); this.b.visible = true; this.bs.scale.set(1, 1, 1); this.hop = 1; this.q = []; this.log = null; this.state = 'play'; });
   }
   win() { this.state = 'win'; sfx('win'); this.pts += this.lives * 100; for (let i = 0; i < 6; i++) this.stage.after(i * .22, () => this.parts.burst(rnd(-5, 5), rnd(3, 6), -this.goal + rnd(-2, 2), 40, [C.lime, C.pink, C.gold, '#fff', C.blue], { v: 6, s: .24, g: 6 })); this.stage.after(1.9, () => this.ui.end(this.miss === 0 && this.lives >= 2 ? 3 : this.miss <= 2 ? 2 : 1, this.pts, this.miss ? `Помилок у коді: ${this.miss}` : 'Код зібрано без жодної помилки!')); }
-  pointer(type, p) { if (type === 'down') this.dn = p; else if (type === 'up' && this.dn) { const dx = p.x - this.dn.x, dy = p.y - this.dn.y; this.dn = null; if (Math.hypot(dx, dy) < 24) return this.go([0, 1]); this.go(Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, dy < 0 ? 1 : -1]); } }
+  pointer() {}   // рух лише кнопками та клавішами: випадкові дотики не рахуються
   key(k, d) { if (d) this.go({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], ' ': [0, 1] }[k]); }
   resize(w, h) { const a = w / h, H = a < 1 ? 7.4 : 5.6, W = H * a, k = a < 1 ? Math.max(1, 5.2 / W) : 1; Object.assign(this.camera, { left: -W * k, right: W * k, top: H * k, bottom: -H * k }); this.camera.updateProjectionMatrix(); this.port = a < 1; }
   update(dt, t) {
@@ -81,8 +80,8 @@ export class Bird {
       for (const c of L.cars) { c.o.position.x += L.dir * L.sp * dt; if (c.o.position.x > 17.5) c.o.position.x -= 35; if (c.o.position.x < -17.5) c.o.position.x += 35; if (L.type === 'road' && this.state === 'play' && this.pz === L.z && this.hop > .4 && Math.abs(c.o.position.x - this.b.position.x) < c.w + .24) this.die('Бум! Дивись на дорогу'); }
       if (L.foam && near) L.foam.forEach(f => { f.position.x += L.dir * L.sp * .6 * dt; if (Math.abs(f.position.x) > 17) f.position.x *= -.98; }); if (L.tok && near && !L.done) L.tok.forEach((q, i) => { q.u.visible = L.z - this.pz < 8; q.u.position.y = 1.6 + Math.sin(t * 2.6 + i) * .08; q.bx.position.y = .25; });
     }
-    const p = this.b.position; if (this.state !== 'dead') {
-      if (this.hop < 1) { this.hop = Math.min(1, this.hop + dt / .17); const k = this.hop; p.set(lerp(this.fx, this.px, k), Math.sin(k * Math.PI) * .75, lerp(this.fz, -this.pz, k)); this.wing.forEach((w, i) => w.rotation.z = (i ? 1 : -1) * Math.sin(k * Math.PI) * 1.5); const q = 1 + Math.sin(k * Math.PI) * .18; this.bs.scale.set(2 - q, q, 2 - q); if (k >= 1) { this.bs.scale.set(1.2, .75, 1.2); this.land(); } }
+    const p = this.b.position; this.bot.tick(t); if (this.state !== 'dead') {
+      if (this.hop < 1) { this.hop = Math.min(1, this.hop + dt / .17); const k = this.hop; p.set(lerp(this.fx, this.px, k), Math.sin(k * Math.PI) * .75, lerp(this.fz, -this.pz, k)); this.bot.arms.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * Math.sin(k * Math.PI) * 1.9; }); const q = 1 + Math.sin(k * Math.PI) * .18; this.bs.scale.set(2 - q, q, 2 - q); if (k >= 1) { this.bs.scale.set(1.2, .75, 1.2); this.land(); } }
       else { this.bs.scale.lerp(new THREE.Vector3(1, 1 + Math.sin(t * 5) * .025, 1), 1 - Math.exp(-14 * dt)); p.y = 0; }
       if (this.log && this.hop >= 1) { p.x = this.log.c.o.position.x + this.log.off; p.y = .08; this.px = Math.round(p.x); if (Math.abs(p.x) > HW + 2.4) this.die('Занесло течією!', 'w'); } let d = this.dir - this.bs.rotation.y; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; this.bs.rotation.y += d * (1 - Math.exp(-18 * dt));
     }
