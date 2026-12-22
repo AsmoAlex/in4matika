@@ -54,7 +54,22 @@
   let me = json(ME); if (!get(TK)) me = null;
   const admin = () => !!get('in4.admin');
   const CH = '<svg class="ch" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const LINKS = [['home', 'Головна', ''], ['*', 'Уроки'], ['code', 'Редактор', 'code/'], ['lb', 'Рейтинг', 'app/#lb'], ['shop', 'Магазин', 'app/#shop'], ['news', 'Новини', 'novyny.html'], ['about', 'Про in4', 'oznaiomlennia.html']];
+  /* іконки: щоб пункти запам'ятовувались швидше; у кожного свій колір */
+  const IC = {
+    '*': '<path d="M12 6.5C10 4.8 7 4.2 3 4.5v14c4-.3 7 .3 9 2 2-1.700 5-2.300 9-2v-14c-4-.3-7 .3-9 2z"/><path d="M12 6.500v14"/>',
+    code: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.500 4.500l-3 15"/>',
+    lb: '<path d="M7 4h10v6a5 5 0 0 1-10 0z"/><path d="M7 5.500H3.500c0 3.500 1.300 5 3.700 5.300M17 5.500h3.500c0 3.500-1.300 5-3.700 5.300M12 15v4M8 20h8"/>',
+    shop: '<path d="M4.500 8.500h15l-1 11.500h-13z"/><path d="M8.500 11V7.500a3.500 3.500 0 0 1 7 0V11"/>',
+    news: '<path d="M4 10v4.500h3.500L16 19V5.500L7.500 10zM19.500 9.500c1.300 1.500 1.300 4 0 5.500M8 14.500l1.300 5h2.700"/>',
+    home: '<path d="M3.500 11.500L12 4l8.500 7.500M6 10v10h12V10M10 20v-5.500h4V20"/>',
+    about: '<path d="M12 3l2.500 6.500L21 12l-6.500 2.500L12 21l-2.500-6.500L3 12l6.500-2.500z"/>',
+    me: '<circle cx="12" cy="8" r="4.300"/><path d="M4 20.500c.8-4 3.800-6 8-6s7.200 2 8 6"/>',
+    bot: '<rect x="4" y="8" width="16" height="12" rx="3.500"/><path d="M12 8V4M9 13v2M15 13v2M1.800 13v3M22.200 13v3"/>',
+    ideas: '<path d="M9 17.500c0-2-3-3.300-3-7.500a6 6 0 0 1 12 0c0 4.200-3 5.500-3 7.500zM9.500 21h5"/>',
+    out: '<path d="M10 4H5v16h5M14.500 8l4 4-4 4M18 12H9.500"/>' };
+  const ic = k => `<svg class="sh-ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+  const TOP = [['*', 'Уроки', '', '#3a5ff0'], ['code', 'Редактор', 'code/', '#d92f7c'], ['lb', 'Рейтинг', 'app/#lb', '#b87900'], ['shop', 'Магазин', 'app/#shop', '#7a4fe0'], ['news', 'Новини', 'novyny.html', '#e0401f']];
+  const ALL = [['home', 'Головна', ''], ...TOP, ['about', 'Про in4', 'oznaiomlennia.html']];
   let page = PAGE;
   const cur = id => id === page ? ' aria-current="page"' : '';
   const isLesson = () => lessons.some(l => l.id === page);
@@ -82,22 +97,22 @@
   const bar = document.createElement('div'); bar.className = 'sh-bar'; bar.setAttribute('role', 'banner');
   function draw() {
     const opened = bar.classList.contains('open'), exp = [...bar.querySelectorAll('.sh-mob [aria-expanded=true]')].map(b => b.dataset.k);
-    const nav = LINKS.map(([id, t, u]) => id === '*'
-      ? `<div class="sh-it" data-h><button class="sh-l" type="button" aria-expanded="false" ${isLesson() ? 'aria-current="page"' : ''}>${t} ${CH}</button><div class="sh-drop sh-mega">${KIND.map(([k, n, c]) => `<div><div class="sh-gt"><i style="background:${c}"></i>${n}</div>${byKind(k).map(item).join('') || '<span class="sh-ls off"><small>Незабаром</small></span>'}</div>`).join('')}</div></div>`
-      : `<a class="sh-l" href="${ROOT + u}"${cur(id)}>${t}</a>`).join('');
-    const pl = [['👤', 'Профіль', 'app/#me'], ['🤖', 'Мій робот', 'app/#bot'], ['🛍️', 'Магазин', 'app/#shop'], ['🏆', 'Рейтинг', 'app/#lb'], ['💡', 'Запропонувати ідею', 'app/#ideas']];
+    const nav = TOP.map(([id, t, u, c]) => id === '*'
+      ? `<div class="sh-it" data-h><button class="sh-l" style="--ic:${c}" type="button" aria-expanded="false" ${isLesson() ? 'aria-current="page"' : ''}>${ic(id)}${t}</button><div class="sh-drop sh-mega">${KIND.map(([k, n, c]) => `<div><div class="sh-gt"><i style="background:${c}"></i>${n}</div>${byKind(k).map(item).join('') || '<span class="sh-ls off"><small>Незабаром</small></span>'}</div>`).join('')}</div></div>`
+      : `<a class="sh-l" style="--ic:${c}" href="${ROOT + u}"${cur(id)}>${ic(id)}${t}</a>`).join('');
+    const pl = [['me', 'Профіль', 'app/#me'], ['bot', 'Мій робот', 'app/#bot'], ['ideas', 'Запропонувати ідею', 'app/#ideas']];
     const right = me
       ? `<div class="sh-it"><button class="sh-me" type="button" aria-expanded="false" aria-label="Мій профіль"><span class="sh-av">${face()}</span><span class="sh-n"><b>${esc(me.nickname || 'Без нікнейму')}</b><small>${me.level} рівень</small></span><span class="sh-c" data-cb>${coin}<span data-cn>${fmt(me.coins)}</span></span></button>
-          <div class="sh-drop sh-pd">${xp()}${pl.map(([i, t, u]) => `<a class="sh-ls" href="${ROOT + u}"><span>${i}</span>${t}</a>`).join('')}<button class="sh-ls out" type="button" data-out><span>⎋</span>Вийти</button></div></div>
+          <div class="sh-drop sh-pd">${xp()}${pl.map(([i, t, u]) => `<a class="sh-ls" href="${ROOT + u}">${ic(i)}${t}</a>`).join('')}<button class="sh-ls out" type="button" data-out>${ic('out')}Вийти</button></div></div>
          <span class="sh-chip"><span class="sh-lv">Рів. ${me.level}</span><span class="sh-c" data-cb>${coin}<span data-cn>${fmt(me.coins)}</span></span></span>`
-      : `${admin() ? `<a class="sh-l" href="${ROOT}app/admin.html">Адмінка</a>` : ''}<a class="sh-login" href="${ROOT}app/?next=${encodeURIComponent(location.pathname + location.hash)}" data-login>Увійти</a>`;
+      : `${admin() ? `<a class="sh-login sh-adm" href="${ROOT}app/admin.html">Адмінка</a>` : ''}<a class="sh-login" href="${ROOT}app/?next=${encodeURIComponent(location.pathname + location.hash)}" data-login>${ic('me')}Увійти</a>`;
     const mob = `${me ? `<div class="sh-mcard"><div class="r"><span class="sh-av">${face()}</span><span class="sh-n"><b>${esc(me.nickname || 'Без нікнейму')}</b><small>${me.level} рівень</small></span><span class="sh-c">${coin}<span data-cn>${fmt(me.coins)}</span></span></div>${xp()}
-        <div class="g"><a href="${ROOT}app/#me">👤 Профіль</a><a href="${ROOT}app/#bot">🤖 Робот</a><a href="${ROOT}app/#ideas">💡 Ідея</a><button type="button" data-out>⎋ Вийти</button></div></div>` : ''}
-      ${LINKS.map(([id, t, u]) => id === '*'
-        ? `<button class="m" type="button" data-k="all" aria-expanded="${exp.includes('all') || (!opened && isLesson())}">${t} ${CH}</button><div class="sub">${KIND.map(([k, n]) => `<button class="m" type="button" data-k="${k}" aria-expanded="${exp.includes(k) || (!opened && (lessons.find(l => l.id === page) || {}).kind === k)}">${n} ${CH}</button><div class="sub">${byKind(k).map(item).join('') || '<span class="sh-ls off"><small>Незабаром</small></span>'}</div>`).join('')}</div>`
-        : `<a class="m" href="${ROOT + u}"${cur(id)}>${t}</a>`).join('')}`;
-    bar.innerHTML = `<div class="sh-in"><a class="sh-logo" href="${ROOT}" aria-label="in4матика — на головну">in<b>4</b></a><nav class="sh-nav" aria-label="Головне меню">${nav}</nav><span class="sh-sp"></span>${right}
-      <button class="sh-bg" type="button" aria-label="Меню" aria-expanded="${opened}"><i></i><i></i><i></i></button></div><nav class="sh-mob" aria-label="Меню">${mob}</nav>`;
+        <div class="g"><a href="${ROOT}app/#me">${ic('me')}&nbsp;Профіль</a><a href="${ROOT}app/#bot">${ic('bot')}&nbsp;Робот</a><a href="${ROOT}app/#ideas">${ic('ideas')}&nbsp;Ідея</a><button type="button" data-out>${ic('out')}&nbsp;Вийти</button></div></div>` : ''}
+      ${ALL.map(([id, t, u]) => id === '*'
+        ? `<button class="m" type="button" data-k="all" aria-expanded="${exp.includes('all') || (!opened && isLesson())}"><span class="t">${ic(id)}${t}</span> ${CH}</button><div class="sub">${KIND.map(([k, n]) => `<button class="m" type="button" data-k="${k}" aria-expanded="${exp.includes(k) || (!opened && (lessons.find(l => l.id === page) || {}).kind === k)}">${n} ${CH}</button><div class="sub">${byKind(k).map(item).join('') || '<span class="sh-ls off"><small>Незабаром</small></span>'}</div>`).join('')}</div>`
+        : `<a class="m" href="${ROOT + u}"${cur(id)}><span class="t">${ic(id)}${t}</span></a>`).join('')}`;
+    bar.innerHTML = `<div class="sh-in"><a class="sh-logo" href="${ROOT}" aria-label="in4матика — на головну">in<b>4</b></a><nav class="sh-nav" aria-label="Головне меню">${nav}</nav><div class="sh-r">${right}
+      <button class="sh-bg" type="button" aria-label="Меню" aria-expanded="${opened}"><i></i><i></i><i></i></button></div></div><nav class="sh-mob" aria-label="Меню">${mob}</nav>`;
   }
   const closeDrops = x => bar.querySelectorAll('.sh-it.on').forEach(i => { if (i !== x) { i.classList.remove('on'); i.querySelector('button').setAttribute('aria-expanded', 'false'); } });
   const drop = (i, on) => { closeDrops(i); i.classList.toggle('on', on); i.querySelector('button').setAttribute('aria-expanded', on); };
@@ -133,6 +148,7 @@
   function note(t) { const n = document.createElement('div'); n.className = 'sh-note'; n.setAttribute('role', 'status'); n.textContent = t; document.body.append(n); setTimeout(() => n.remove(), 7000); }
 
   document.documentElement.classList.add('has-sh');
+  if (/^(home|about|urok|lab)/.test(PAGE)) document.documentElement.classList.add('sh-over');
   draw(); el.after(bar); drawFoot();
   const ready = () => {
     document.body.append(foot);

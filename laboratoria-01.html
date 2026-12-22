@@ -26,9 +26,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;900&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="code/lib/codemirror.css">
 <link rel="stylesheet" href="lesson/lesson.css?v=18">
-<link rel="stylesheet" href="site/shell.css?v=18">
+<link rel="stylesheet" href="site/shell.css?v=20">
 <style>
-.labh{background:var(--vio);color:var(--ink);min-height:calc(100svh - var(--shh));display:grid;align-items:center;padding:clamp(30px,5vw,70px) 0}
+.labh{background:var(--vio);color:var(--ink);min-height:100svh;display:grid;align-items:center;padding:clamp(30px,5vw,70px) 0}
 .labh .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:center;width:100%}
 .labh h1{font:900 clamp(34px,6vw,84px)/.96 var(--disp);text-transform:uppercase;letter-spacing:-.035em}
 .labh p{font-weight:700;font-size:clamp(17px,1.8vw,21px);max-width:30em;margin-top:20px}
@@ -39,7 +39,7 @@
 <!-- Тип уроку «Лабораторія» (lessons.kind = 'lab'). Завдання додаються як ігри уроку: <div class="game" data-game="lab1-…">
      + рядок у таблиці games (lesson = 'lab1') + In4Lesson.game('lab1-…', …). Нагорода, зірки й аналітика працюють самі. -->
 <body data-lesson="lab1">
-<script src="site/shell.js?v=19" data-page="lab1"></script>
+<script src="site/shell.js?v=20" data-page="lab1"></script>
 <button id="meOut" type="button" hidden>Увійти</button>
 <section class="labh"><div class="wrap">
   <div><h1>Лабора&shy;торія №1</h1><p>Тут не переписують код, а думають: збери програму — і подивися, як персонаж виконує її у 3D.</p></div>
@@ -52,7 +52,7 @@
 In4Lesson.init({ lesson: 'lab1', deck: false, games: [] });
 try { const m = JSON.parse(localStorage.getItem('in4.me') || 'null'); In4Robot.mount(document.getElementById('bot'), (m && m.avatar) || { hoodie: 'lime', accent: 'pink', shoes: 'white', emotion: 'wow' }, { show: ['wave', 'jump', 'spin', 'combo'], zoom: 1.15 }); } catch (e) {}
 </script>
-<script src="practice/state.js?v=18"></script>
+<script src="practice/state.js?v=20"></script>
 <script src="practice/track.js" data-kind="practice" data-page="lab1"></script>
 </body>
 </html>
