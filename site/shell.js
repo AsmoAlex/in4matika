@@ -7,7 +7,8 @@
   const el = document.currentScript, PAGE = el.dataset.page || '', ROOT = el.src.replace(/site\/shell\.js.*$/, '');
   const API = 'https://fdsqpjgaeczjvuyhtczk.supabase.co/rest/v1/rpc/', KEY = 'sb_publishable_eh4-relklduaxmz7EkGOSg_9MH_6-2p';
   const TK = 'in4.student', ACT = 'in4.act', ME = 'in4.me', LS = 'in4.lessons';
-  const IDLE = 60 * 60 * 1000;                       // автоматичний вихід після години без дій
+  const IDLE = 60 * 60 * 1000;                       // автоматичний вихід після години без дій (спільні шкільні ПК)
+  const PHONE = /iPhone|iPod|Android.*Mobile/.test(navigator.userAgent);   // телефон особистий — з нього не виходимо
   const get = k => { try { return localStorage.getItem(k); } catch { return null; } };
   const put = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
   const json = k => { try { return JSON.parse(get(k)); } catch { return null; } };
@@ -23,7 +24,7 @@
   /* ---------- вихід після години бездіяльності ---------- */
   let bye = false;
   const forget = () => { const t = get(TK); put(TK, null); put(ME, null); put(ACT, null); if (t) rpc('student_logout', { p_token: t }, true).catch(() => {}); };
-  const stale = () => { const a = +get(ACT); return !!get(TK) && a > 0 && Date.now() - a > IDLE; };
+  const stale = () => { const a = +get(ACT); return !PHONE && !!get(TK) && a > 0 && Date.now() - a > IDLE; };
   if (stale()) { forget(); bye = true; }             // до того, як сторінка прочитає токен
   else if (get(TK) && !get(ACT)) put(ACT, Date.now());
   let last = 0;
