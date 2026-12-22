@@ -64,7 +64,7 @@ async function drawSample(cv, code) {
   const lines = code.split('\n'), fs = touch && innerWidth < 500 ? 13 : 15, lh = Math.round(fs * 1.65), font = `${fs}px "JetBrains Mono", Menlo, monospace`;
   const g = cv.getContext('2d'); g.font = font;
   const cw = g.measureText('M').width, gut = cw * 3.2, box = cv.parentElement.clientWidth - 28;
-  const max = Math.max(16, Math.floor(((box > 100 ? box : 420) - gut - 6) / cw));
+  const max = Math.max(16, Math.floor(((box > 100 ? box : 420) - gut - 12) / cw));
   // символи з кольором → довгі рядки переносимо, щоб зразок не треба було гортати
   const rows = []; let inStr = false;
   lines.forEach((l, i) => {
