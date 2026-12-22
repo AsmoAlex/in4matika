@@ -128,7 +128,7 @@ export class Stage {
     this.stop(); this.game = game; this.tws = []; this.shakeT = 0; game.stage = this;
     this.composer = new EffectComposer(this.r); this.composer.addPass(new RenderPass(game.scene, game.camera));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), game.bloom?.[0] ?? .55, game.bloom?.[1] ?? .5, game.bloom?.[2] ?? .85); this.composer.addPass(this.bloom); this.composer.addPass(new OutputPass());
-    this.applyTier(); this.running = true; this.last = 0; this.t = 0; this.ft = []; if (!window.__labManual) requestAnimationFrame(this.loop);
+    this.applyTier(); this.running = true; this.last = 0; this.t = 0; this.ft = []; if (!window.__labManual) { cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(this.loop); }
   }
   applyTier() {
     const pr = Math.min(devicePixelRatio || 1, [.8, 1.25, 1.6][this.tier]); this.r.setPixelRatio(pr); this.composer && this.composer.setPixelRatio(pr);
@@ -140,13 +140,13 @@ export class Stage {
     this.w = w; this.h = h; this.r.setSize(w, h, false); this.composer.setSize(w, h); this.game.resize(w, h);
   }
   loop(n) {
-    if (!this.running) return; requestAnimationFrame(this.loop); if (document.hidden) return;
-    const raw = this.last ? (n - this.last) / 1000 : 1 / 60; this.last = n; this.step(Math.min(.05, raw)); this.draw();
+    if (!this.running) return; cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(this.loop); if (document.hidden) return;
+    const raw = this.last ? (n - this.last) / 1000 : 1 / 60; this.last = n; if (raw > 0) this.step(Math.min(.05, raw)); this.draw();
     // повільний пристрій: знижуємо якість, щоб гра лишалася плавною
     if (!this.fixedTier && this.t > 1 && raw < .5) { this.ft.push(raw); if (this.ft.length >= 50) { const a = this.ft.sort((x, y) => x - y)[25]; this.ft = []; if (a > .027 && this.tier > 0) { this.tier--; try { localStorage.setItem('in4.labq', this.tier); } catch {} this.applyTier(); } } }
   }
   step(dt) {
-    this.t += dt; if (this.paused) return;
+    if (!(dt > 0)) return; this.t += dt; if (this.paused) return;
     for (let i = this.tws.length - 1; i >= 0; i--) { const w = this.tws[i]; w.t += dt; if (w.t < 0) continue; const k = Math.min(1, w.t / w.d); w.f(w.e(k), k); if (k >= 1) { this.tws.splice(this.tws.indexOf(w), 1); w.done && w.done(); } }
     this.game && this.game.update(dt, this.t);
   }
@@ -160,7 +160,7 @@ export class Stage {
   after(d, fn) { return this.tween(.001, () => {}, { delay: d, done: fn }); }
   shake(k) { this.shakeT = Math.max(this.shakeT || 0, k); }
   stop() {
-    this.running = false; const g = this.game; if (!g) return; this.game = null; g.dispose && g.dispose();
+    this.running = false; cancelAnimationFrame(this.raf); const g = this.game; if (!g) return; this.game = null; g.dispose && g.dispose();
     g.scene.traverse(o => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach(x => { if (x.map && !(x.map.userData && x.map.userData.keep)) x.map.dispose(); x.dispose(); }); });
     this.composer.dispose(); this.bloom.dispose();
   }

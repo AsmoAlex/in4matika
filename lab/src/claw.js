@@ -1,22 +1,22 @@
 /* Гра: автомат з клешнею, якою керує програма учня.
    Команди: move(x, y), down(h), grab(), up(), drop(). Без випадковості: вирішує тільки код.
    Рівень 1 — координати, рівень 2 — кубики під кульками (порахувати глибину), рівень 3 — координати заховані у змінних. */
-import { THREE, C, mat, neon, rbox, glow, Parts, fit, clamp, lerp, damp, rnd, pick, shuffle, sfx, textPlane, ease, room } from './engine.js';
+import { THREE, C, mat, neon, rbox, glow, Parts, fit, clamp, lerp, damp, rnd, pick, shuffle, sfx, textPlane, textSprite, ease, room } from './engine.js';
 const W = 9, D = 6, RB = .66, TOL = .3, TOP = 7.4, REST = 6.1, U = .725;   // поле x: 0…9, y (глибина): 0…6
 const hOf = d => REST - U * d, a0 = pick([2, 3]), mx = pick([0, 1]), X = x => mx ? W - x : x;
 /* [вид, скільки, x, y, кубиків знизу]; разом 110 XP, 35 Байтсів, 1 бейдж */
 export const WAVES = [
   { task: 'Напиши програму: <b>доїдь</b> до кульки, <b>опустись</b>, <b>схопи</b>, <b>підніми</b> і <b>привези</b>.', balls: [['xp', 20, X(2), 1, 0], ['b', 10, X(7), 2, 0], ['xp', 20, X(4), 4, 0]] },
-  { task: 'До підлоги <b>6</b>, а кожен кубик під кулькою забирає <b>1</b>. Порахуй число для down.', balls: [['xp', 30, X(2), 1.5, 1], ['b', 10, X(6.5), 2.5, 2], ['b', 15, X(4), 5, 3]] },
+  { task: 'До підлоги <b>6</b>, а кожен кубик під кулькою забирає <b>1</b>. Порахуй число для down.', balls: mx ? [['xp', 30, 7.5, 2, 1], ['b', 10, 3, 1.5, 2], ['b', 15, 2, 5, 3]] : [['xp', 30, 4, 3.5, 1], ['b', 10, 1.5, 5, 2], ['b', 15, 8, 4, 3]] },
   { quiz: [[`a = ${a0}\nb = a + 5`, 'x — це b,  y — це a'], ['x = 3\nx = x + 2\ny = x - 1', 'move(x, y)']], balls: [['xp', 40, a0 + 5, a0, 0], ['badge', 1, 5, 4, 0], ['no', 0, 3, 2, 0], ['no', 0, 2, 5, 0], ['no', 0, 5, 1, 0], ['no', 0, 8, 5, 0]] }];
 const TOTAL = 8;
 const KIND = { xp: { c: '#3a5ff0', g: '#7fa0ff', t: v => `+${v} XP` }, b: { c: '#ffb800', g: '#ffd95e', t: v => `+${v} Байтсів` }, badge: { c: '#f2559b', g: '#ff9ccb', t: () => 'Бейдж!' }, no: { c: '#4b4d66', g: '#8a8ca8' } };
 const wx = x => x - W / 2, wz = y => D / 2 - y;                    // y росте вглиб автомата
 export class Claw {
   constructor(ui) {
-    this.ui = ui; const s = this.scene = new THREE.Scene(); s.background = new THREE.Color('#000'); this.camera = new THREE.PerspectiveCamera(36, 1, .1, 120); this.bloom = [.2, .45, .95];
+    this.ui = ui; const s = this.scene = new THREE.Scene(); s.background = new THREE.Color('#000'); this.camera = new THREE.OrthographicCamera(-8, 8, 8, -8, .1, 120); this.bloom = [.2, .45, .95];
     s.add(new THREE.HemisphereLight('#cdd6ff', '#2a1a40', .9));
-    const sp = new THREE.SpotLight('#fff', 95, 26, .75, .6, 1.6); sp.position.set(0, 9.2, 1); sp.target.position.set(0, 0, 0); sp.userData.sh = true; sp.shadow.mapSize.set(1024, 1024); sp.shadow.bias = -.002; s.add(sp, sp.target);
+    const sp = new THREE.SpotLight('#fff', 330, 40, .75, .6, 1.6); sp.position.set(-2, 15, 4); sp.target.position.set(0, 0, 0); sp.userData.sh = true; sp.shadow.mapSize.set(1024, 1024); sp.shadow.bias = -.002; s.add(sp, sp.target);
     [['#f2559b', -6, 4, 6], ['#3a5ff0', 6, 4, 6]].forEach(([c, x, y, z]) => { const l = new THREE.PointLight(c, 26, 22, 1.8); l.position.set(x, y, z); s.add(l); });
     this.parts = new Parts(s, 420); this.build(); this.runs = 0; this.x = 4.5; this.y = 3; this.gx = 4.5; this.gy = 3; this.h = REST; this.open = 1; this.state = 'aim'; this.won = []; this.push = 0;
   }
@@ -36,35 +36,30 @@ export class Claw {
     const s = this.scene, ink = mat('#15151c', { roughness: .22, metalness: .75 }), vio = mat('#3b2a8c', { roughness: .35, metalness: .3 }), chrome = mat('#dfe5f2', { roughness: .16, metalness: 1 }); this.chrome = chrome;
     // підлога-дзеркало під автоматом
     const fl = new THREE.Mesh(new THREE.CircleGeometry(60, 48), new THREE.MeshBasicMaterial({ color: '#000' })); fl.rotation.x = -Math.PI / 2; fl.position.y = -4.9; s.add(fl);
-    // корпус
-    rbox(W + 2.2, 4.3, D + 2.2, .3, vio, 0, -2.7, 0, s); rbox(W + 2.5, .4, D + 2.5, .15, ink, 0, -.42, 0, s); rbox(W + 2.5, .5, D + 2.5, .18, ink, 0, TOP + .9, 0, s); rbox(W + 2.6, 2.1, D + 1.4, .35, vio, 0, TOP + 2.2, -.3, s);
-    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([a, b]) => { rbox(.42, TOP + 1.1, .42, .12, ink, a * (W / 2 + 1), TOP / 2 + .2, b * (D / 2 + 1), s); const n = rbox(.1, TOP + .5, .1, 0, neon(a > 0 ? '#4066ff' : C.pink, 1.6), a * (W / 2 + 1.24), TOP / 2 + .2, b * (D / 2 + 1.05) + .2 * b, s); n.castShadow = false; });
-    // неонові контури
-    const line = (w, h, d, x, y, z, c) => { const m = rbox(w, h, d, 0, neon(c, 1.35), x, y, z, s); m.castShadow = false; return m; };
-    line(W + 2.3, .1, .1, 0, -.18, D / 2 + 1.28, C.lime); line(W + 2.3, .1, .1, 0, TOP + .62, D / 2 + 1.28, C.lime);
-    // вивіска
-    const sign = textPlane('ЛАБ-КЛЕШНЯ', 1.25, { font: '900 110px "Unbounded", sans-serif', color: '#fff', pad: 30 }); sign.material.color.setScalar(1.15); sign.position.set(0, TOP + 2.22, D / 2 + .44); s.add(sign);
-    this.lamps = []; const LN = 46; for (let i = 0; i < LN; i++) { const p = i / LN * 2 * (W + 2.2 + 1.7), w = W + 2.2, h = 1.7; let x, y; if (p < w) { x = -w / 2 + p; y = h / 2; } else if (p < w + h) { x = w / 2; y = h / 2 - (p - w); } else if (p < 2 * w + h) { x = w / 2 - (p - w - h); y = -h / 2; } else { x = -w / 2; y = -h / 2 + (p - 2 * w - h); } const m = new THREE.Mesh(new THREE.SphereGeometry(.12, 10, 8), new THREE.MeshBasicMaterial({ color: '#fff' })); m.position.set(x, TOP + 2.2 + y, D / 2 + .5); s.add(m); this.lamps.push(m); }
+    // ізометричний макет у розрізі: дві задні стінки, спереду відкрито. Ближній кут — це x = 0, y = 0
+    rbox(W + 2.4, 1.1, D + 2.4, .22, vio, 0, -.66, 0, s); rbox(.34, TOP + 1.2, D + 2.4, .1, ink, W / 2 + 1.18, TOP / 2 + .3, 0, s); rbox(W + 2.4, TOP + 1.2, .34, .1, ink, 0, TOP / 2 + .3, -D / 2 - 1.18, s);
+    const line = (w, h, d, x, y, z, c) => { const m = rbox(w, h, d, 0, neon(c, 1.35), x, y, z, s); m.castShadow = false; return m; }, ty = TOP + .95;
+    line(W + 2.5, .1, .1, 0, -.12, D / 2 + 1.22, C.lime); line(.1, .1, D + 2.5, -W / 2 - 1.22, -.12, 0, C.lime);
+    line(W + 2.3, .12, .12, 0, ty, -D / 2 - 1.1, C.pink); line(.12, .12, D + 2.3, W / 2 + 1.1, ty, 0, '#4066ff'); line(.12, TOP + 1, .12, -W / 2 - 1.15, TOP / 2 + .4, -D / 2 - 1.1, C.pink); line(.12, TOP + 1, .12, W / 2 + 1.1, TOP / 2 + .4, D / 2 + 1.15, '#4066ff');
+    // вивіска вгорі задньої стінки, лампочки по краю обох стінок
+    const sign = textPlane('ЛАБ-КЛЕШНЯ', 1.05, { font: '900 110px "Unbounded", sans-serif', color: '#fff', pad: 30 }); sign.material.color.setScalar(1.15); sign.position.set(-.3, TOP - 1.75, -D / 2 - .93); s.add(sign);
+    this.lamps = []; const lamp = (x, y, z) => { const m = new THREE.Mesh(new THREE.SphereGeometry(.13, 10, 8), new THREE.MeshBasicMaterial({ color: '#fff' })); m.position.set(x, y, z); s.add(m); this.lamps.push(m); }; for (let i = 0; i <= 16; i++) lamp(-W / 2 - .9 + i * (W + 1.6) / 16, TOP + .5, -D / 2 - .92); for (let i = 1; i <= 12; i++) lamp(W / 2 + .92, TOP + .5, -D / 2 - .9 + i * (D + 1.7) / 12);
     // задня стінка: градієнт і зірки
     const c = document.createElement('canvas'); c.width = 512; c.height = 400; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 400); gr.addColorStop(0, '#2a1370'); gr.addColorStop(.6, '#7a2f9e'); gr.addColorStop(1, '#f2559b'); g.fillStyle = gr; g.fillRect(0, 0, 512, 400); g.strokeStyle = 'rgba(255,255,255,.13)'; for (let i = 0; i < 16; i++) { g.beginPath(); g.moveTo(256, 400); g.lineTo(-300 + i * 75, 0); g.stroke(); } g.fillStyle = '#fff'; for (let i = 0; i < 70; i++) { g.globalAlpha = rnd(.2, .9); g.fillRect(rnd(512), rnd(260), 3, 3); }
-    const bt = new THREE.CanvasTexture(c); bt.colorSpace = THREE.SRGBColorSpace; const back = new THREE.Mesh(new THREE.PlaneGeometry(W + 1.8, TOP + .7), new THREE.MeshBasicMaterial({ map: bt, color: '#8a8a9a' })); back.position.set(0, TOP / 2 + .1, -D / 2 - .98); s.add(back);
-    // скло з відблисками
-    const gc = document.createElement('canvas'); gc.width = 256; gc.height = 256; const q = gc.getContext('2d'); q.fillStyle = 'rgba(255,255,255,.05)'; q.fillRect(0, 0, 256, 256); q.fillStyle = 'rgba(255,255,255,.16)'; q.beginPath(); q.moveTo(20, 0); q.lineTo(74, 0); q.lineTo(0, 150); q.lineTo(0, 44); q.fill(); q.fillStyle = 'rgba(255,255,255,.08)'; q.beginPath(); q.moveTo(92, 0); q.lineTo(108, 0); q.lineTo(0, 224); q.lineTo(0, 188); q.fill();
-    const gt = new THREE.CanvasTexture(gc), gm = new THREE.MeshBasicMaterial({ map: gt, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }); const gf = new THREE.Mesh(new THREE.PlaneGeometry(W + 2, TOP + .7), gm); gf.position.set(0, TOP / 2 + .1, D / 2 + 1.05); gf.renderOrder = 9; s.add(gf); [-1, 1].forEach(a => { const m = new THREE.Mesh(new THREE.PlaneGeometry(D + 2, TOP + .7), gm); m.rotation.y = a * Math.PI / 2; m.position.set(a * (W / 2 + 1.05), TOP / 2 + .1, 0); m.renderOrder = 9; s.add(m); });
-    // лінійка глибини на задній стінці: число стоїть навпроти поверхні, до якої опускається клешня
-    for (let d = 0; d <= 6; d++) { const y = (6 - d) * U + .06; const l = new THREE.Mesh(new THREE.PlaneGeometry(W + 1.7, .035), new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .28 })); l.position.set(0, y, -D / 2 - .95); s.add(l); [-1, 1].forEach(q => { const n = textPlane(String(d), .62, { font: '900 90px "Manrope", sans-serif', color: '#ff9ccb', pad: 8 }); n.position.set(q * (W / 2 + .42), y + .26, -D / 2 - .9); s.add(n); }); }
+    const bt = new THREE.CanvasTexture(c); bt.colorSpace = THREE.SRGBColorSpace; const back = new THREE.Mesh(new THREE.PlaneGeometry(W + 2.1, TOP + .8), new THREE.MeshBasicMaterial({ map: bt, color: '#8a8a9a' })); back.position.set(0, TOP / 2 + .35, -D / 2 - .98); s.add(back); const side = new THREE.Mesh(new THREE.PlaneGeometry(D + 2.1, TOP + .8), new THREE.MeshBasicMaterial({ map: bt, color: '#6c6c80' })); side.rotation.y = -Math.PI / 2; side.position.set(W / 2 + .98, TOP / 2 + .35, 0); s.add(side);
+    // лінійка глибини на обох стінках: число стоїть навпроти поверхні, до якої опускається клешня
+    const tag = (t, h, c, x, y, z) => { const p = textSprite(t, h, { font: '900 90px "Manrope", sans-serif', color: c, pad: 8 }); p.position.set(x, y, z); s.add(p); return p; };
+    for (let d = 0; d <= 6; d++) { const y = (6 - d) * U + .06, lm = new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .3 }); const l = new THREE.Mesh(new THREE.PlaneGeometry(W + 1.9, .05), lm); l.position.set(0, y, -D / 2 - .95); const l2 = new THREE.Mesh(new THREE.PlaneGeometry(D + 1.9, .05), lm); l2.rotation.y = -Math.PI / 2; l2.position.set(W / 2 + .95, y, 0); s.add(l, l2); tag(String(d), .82, '#ff9ccb', -W / 2 - .62, y + .34, -D / 2 - .7); tag(String(d), .82, '#ff9ccb', W / 2 + .7, y + .34, D / 2 + .62); }
     // поле: сітка координат
     const bc = document.createElement('canvas'); bc.width = 900; bc.height = 600; const b = bc.getContext('2d'); b.fillStyle = '#1b1440'; b.fillRect(0, 0, 900, 600); for (let i = 0; i <= 9; i++) { b.fillStyle = 'rgba(155,123,240,.75)'; b.fillRect(i * 100 - 2, 0, 4, 600); } for (let i = 0; i <= 6; i++) b.fillRect(0, i * 100 - 2, 900, 4); b.fillStyle = 'rgba(155,123,240,.28)'; for (let i = 0; i < 9; i++) b.fillRect(i * 100 + 49, 0, 2, 600); for (let i = 0; i < 6; i++) b.fillRect(0, i * 100 + 49, 900, 2);
     const ft = new THREE.CanvasTexture(bc); ft.colorSpace = THREE.SRGBColorSpace; ft.anisotropy = 8; const bed = new THREE.Mesh(new THREE.PlaneGeometry(W, D), mat('#fff', { map: ft, roughness: .5 })); bed.rotation.x = -Math.PI / 2; bed.position.y = .02; bed.receiveShadow = true; s.add(bed); rbox(W + 2, .1, D + 2, 0, mat('#120d2c'), 0, -.05, 0, s);
-    const num = (t, x, z, c) => { const p = textPlane(t, .74, { font: '900 90px "Manrope", sans-serif', color: c, pad: 10 }); p.rotation.x = -Math.PI / 2 + .35; p.position.set(x, .2, z); s.add(p); };
-    for (let i = 0; i <= 9; i++) num(String(i), wx(i), D / 2 + .55, C.lime); for (let i = 0; i <= 6; i++) { num(String(i), -W / 2 - .52, wz(i) , '#ffc928'); }
-    num('x', W / 2 + .62, D / 2 + .55, C.lime); num('y', -W / 2 - .52, -D / 2 - .62, '#ffc928');
-    // лоток видачі та пульт
-    rbox(3, 1.7, .3, .14, ink, -2.9, -2.9, D / 2 + 1.12, s); rbox(2.6, 1.3, .3, .1, mat('#050508'), -2.9, -2.9, D / 2 + 1.2, s); const pz = textPlane('ПРИЗ', .42, { font: '900 60px "Unbounded", sans-serif', color: C.lime }); pz.position.set(-2.9, -1.72, D / 2 + 1.14); s.add(pz);
-    const desk = rbox(4.6, .35, 1.7, .14, ink, 2.6, -1.5, D / 2 + 1.7, s); desk.rotation.x = .25; this.stickM = new THREE.Group(); const st = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, 1, 12), chrome); st.position.y = .5; const kb = new THREE.Mesh(new THREE.SphereGeometry(.3, 20, 14), mat('#ff3b30', { roughness: .2 })); kb.position.y = 1.1; this.stickM.add(st, kb); this.stickM.position.set(1.5, -1.35, D / 2 + 1.7); s.add(this.stickM);
-    this.btn = new THREE.Mesh(new THREE.CylinderGeometry(.42, .46, .25, 28), neon(C.lime, 1)); this.btn.position.set(3.6, -1.25, D / 2 + 1.7); this.btn.rotation.x = .25; s.add(this.btn);
+    for (let i = 0; i <= 9; i++) tag(String(i), .92, C.lime, wx(i), .3, D / 2 + .72); for (let i = 0; i <= 6; i++) tag(String(i), .92, '#ffc928', -W / 2 - .72, .3, wz(i)); tag('x', 1.35, C.lime, .1, -.2, D / 2 + 2.1); tag('y', 1.35, '#ffc928', -W / 2 - 2.1, -.2, 0);
+    // лоток видачі та пульт стоять перед полем
+    rbox(2.3, .7, 2, .14, ink, wx(1.7), -.86, D / 2 + 2.2, s); rbox(1.9, .1, 1.6, .05, mat('#050508'), wx(1.7), -.5, D / 2 + 2.2, s); [[-1.05, 0, .1, 1.9], [1.05, 0, .1, 1.9], [0, .92, 2.2, .1], [0, -.92, 2.2, .1]].forEach(([x, z, w, d]) => line(w, .1, d, wx(1.7) + x, -.48, D / 2 + 2.2 + z, C.lime));
+    rbox(3.4, .7, 1.7, .14, ink, 2.4, -.86, D / 2 + 2.1, s); this.stickM = new THREE.Group(); const st = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .9, 12), chrome); st.position.y = .45; const kb = new THREE.Mesh(new THREE.SphereGeometry(.3, 20, 14), mat('#ff3b30', { roughness: .2 })); kb.position.y = 1; this.stickM.add(st, kb); this.stickM.position.set(1.6, -.5, D / 2 + 2.1); s.add(this.stickM);
+    this.btn = new THREE.Mesh(new THREE.CylinderGeometry(.42, .46, .25, 28), neon(C.lime, 1)); this.btn.position.set(3.1, -.42, D / 2 + 2.1); s.add(this.btn);
     // рейки, каретка, клешня
-    [-1, 1].forEach(a => rbox(W + 1.6, .18, .18, .05, chrome, 0, TOP + .3, a * (D / 2 + .5), s)); this.beam = rbox(.34, .26, D + 1.4, .08, mat('#ffc928', { metalness: .4, roughness: .35 }), 0, TOP + .22, 0, s); this.cart = rbox(1.1, .5, 1.1, .14, ink, 0, TOP, 0, s); const cl = rbox(.8, .06, .8, 0, neon(C.pink, 2), 0, -.27, 0, this.cart); cl.castShadow = false;
+    rbox(W + 1.8, .26, .3, .06, chrome, 0, TOP + .2, -D / 2 - .75, s); this.beam = rbox(.34, .28, D + 1.5, .08, mat('#ffc928', { metalness: .4, roughness: .35 }), 0, TOP + .22, -.1, s); this.cart = rbox(1.1, .5, 1.1, .14, ink, 0, TOP, 0, s); const cl = rbox(.8, .06, .8, 0, neon(C.pink, 2), 0, -.27, 0, this.cart); cl.castShadow = false;
     this.cable = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 1, 10), chrome); s.add(this.cable); const k = this.claw = new THREE.Group(); s.add(k);
     const hub = new THREE.Mesh(new THREE.CylinderGeometry(.34, .5, .62, 24), chrome); hub.position.y = .32; hub.castShadow = true; const band = new THREE.Mesh(new THREE.TorusGeometry(.47, .06, 10, 30), neon(C.lime, 1.3)); band.rotation.x = Math.PI / 2; band.position.y = .12; k.add(hub, band); this.fing = [];
     for (let i = 0; i < 3; i++) { const a = new THREE.Group(), p = new THREE.Group(); a.rotation.y = i * Math.PI * 2 / 3 + Math.PI / 6; p.position.set(.36, .05, 0); rbox(.15, .92, .24, .06, chrome, 0, -.44, 0, p); const q = new THREE.Group(); q.position.y = -.88; rbox(.14, .72, .22, .06, chrome, 0, -.32, 0, q); const tip = new THREE.Mesh(new THREE.ConeGeometry(.12, .26, 12), mat('#ff3b7f', { roughness: .3 })); tip.rotation.x = Math.PI; tip.position.y = -.76; q.add(tip); p.add(q); a.add(p); k.add(a); this.fing.push([p, q]); }
@@ -129,18 +124,18 @@ export class Claw {
   }
   async deliver(b) {
     this.balls.splice(this.balls.indexOf(b), 1); sfx('whoosh'); const p = b.o.position.clone(), st = b.st; this.tw(.4, k => st.scale.setScalar(Math.max(.01, 1 - k))).then(() => this.scene.remove(st));
-    await this.tw(.55, k => { b.o.position.set(lerp(p.x, wx(1.6), k), lerp(p.y, -.9, k * k), lerp(p.z, D / 2 + .2, k)); }, { ease: k => k }); b.o.position.set(-2.9, -2.9, D / 2 + 1);
+    await this.tw(.55, k => { b.o.position.set(lerp(p.x, wx(1.7), k), lerp(p.y, .2, k) + Math.sin(k * Math.PI) * 1.2 - k * k * .0, lerp(p.z, D / 2 + 2.2, k)); }, { ease: k => k }); sfx('hop'); await this.tw(.16, () => {});
     if (b.kind === 'no') { this.scene.remove(b.o); this.ui.flash('Порожня! Порахуй ще раз', 'bad'); sfx('bad'); return this.tw(1.2, () => {}); }
     if (b.o.userData.q) { b.o.remove(b.o.userData.q); b.ic.visible = b.gl.visible = true; } await new Promise(r => { this.shown = r; this.show(b); }); this.state = 'go';
   }
   show(b) {
     const S = this.stage, p0 = b.o.position.clone(), cam = this.camera, dir = new THREE.Vector3(); this.state = 'show'; const K = KIND[b.kind];
-    const target = () => { cam.getWorldDirection(dir); return cam.position.clone().addScaledVector(dir, this.W < this.H ? 15 : 10).add(new THREE.Vector3(0, .1, 0)); }; b.top.traverse(o => { o.renderOrder = 20; });
+    const target = () => { cam.getWorldDirection(dir); return cam.position.clone().addScaledVector(dir, 14); }; b.top.traverse(o => { o.renderOrder = 20; });
     const rays = this.rays = new THREE.Group(); for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.34, 5), new THREE.MeshBasicMaterial({ color: K.g, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); const g = new THREE.Group(); g.rotation.z = i * Math.PI / 6; m.position.y = 2.7; g.add(m); rays.add(g); } this.scene.add(rays); sfx('ok');
-    S.tween(.9, k => { const t = target(); b.o.position.lerpVectors(p0, t, k); b.o.scale.setScalar(1 + k * .75); b.o.rotation.set(0, k * 9, 0); }, { ease: ease.back, done: () => {
-      sfx('win'); const t = target(); rays.position.copy(t).addScaledVector(dir, 1.5); rays.quaternion.copy(cam.quaternion); this.parts.burst(t.x, t.y, t.z, 70, [K.c, K.g, '#fff', C.lime], { v: 5, s: .15, g: 3, k: 2, dr: 1 }); b.gl.material.opacity = .4; b.gl.scale.setScalar(2.4);
+    S.tween(.9, k => { const t = target(); b.o.position.lerpVectors(p0, t, k); b.o.scale.setScalar(1 + k * 1.9); b.o.rotation.set(0, k * 9, 0); }, { ease: ease.back, done: () => {
+      sfx('win'); const t = target(); rays.position.copy(t).addScaledVector(dir, 1.5); rays.quaternion.copy(cam.quaternion); rays.scale.setScalar(2); this.parts.burst(t.x, t.y, t.z, 70, [K.c, K.g, '#fff', C.lime], { v: 9, s: .28, g: 4, k: 2, dr: 1 }); b.gl.material.opacity = .4; b.gl.scale.setScalar(2.4);
       S.tween(.6, k => { b.top.position.y = k * .95; b.top.rotation.z = -k * .8; b.top.position.x = k * .5; b.bot.position.y = -k * .55; b.ic.scale.setScalar(1 + k * 1.05); b.ic.position.y = .16 + k * .12; rays.children.forEach(r => { r.children[0].material.opacity = .2 * k; }); }); this.ui.prize(K.t(b.v), b.kind); this.won.push(b); this.stat();
-      const until = S.t + 2.1; this.spin = b; S.after(2.1, () => { this.spin = null; S.tween(.45, k => { b.o.scale.setScalar(1.75 * (1 - k) + .001); rays.scale.setScalar(1 - k * .98); }, { done: () => { this.scene.remove(b.o, rays); this.rays = null; this.shown(); } }); });
+      const until = S.t + 2.1; this.spin = b; S.after(2.1, () => { this.spin = null; S.tween(.45, k => { b.o.scale.setScalar(2.9 * (1 - k) + .001); rays.scale.setScalar(2 * (1 - k * .98)); }, { done: () => { this.scene.remove(b.o, rays); this.rays = null; this.shown(); } }); });
     } });
   }
   pointer() {}
@@ -153,10 +148,11 @@ export class Claw {
     this.fing.forEach(([p, q]) => { p.rotation.z = .12 + this.open * .62; q.rotation.z = -.62 - this.open * .15; });
     if (this.held) { const o = this.held; o.o.position.set(kx + o.hx * .4, this.h - 1.08, kz - o.hy * .4); o.o.rotation.z = this.sw; }
     this.balls.forEach((o, i) => { o.ic.rotation.y = t * 1.6 + i; o.gl.material.opacity = .2 + Math.sin(t * 2 + i) * .08; if (o.o.userData.w > 0) { o.o.userData.w -= dt; o.o.position.x = wx(o.x) + Math.sin(t * 40) * .06 * o.o.userData.w; } });
-    if (this.spin) { this.spin.ic.rotation.y = t * 2.4; this.spin.o.rotation.y = damp(this.spin.o.rotation.y, 0, 3, dt); } if (this.rays) this.rays.rotateZ(dt * .5);
+    if (this.spin) { this.spin.ic.rotation.y = t * 2.4; this.spin.o.rotation.y = damp(this.spin.o.rotation.y, 2 * Math.PI - Math.PI / 4, 3, dt); } if (this.rays) this.rays.rotateZ(dt * .5);
     const aim = !this.held && this.state !== 'show' && this.state !== 'end'; const under = this.balls.find(q => Math.hypot(q.x - this.cx, q.y - this.cy) < RB * .95), dd = under ? Math.hypot(under.x - this.cx, under.y - this.cy) : 0, ly = under ? U * under.k + RB + Math.sqrt(Math.max(0, RB * RB - dd * dd)) : .04, ok = under && dd < TOL; this.laser.visible = this.dot.visible = this.ring.visible = aim; const top = this.h - .3; this.laser.position.set(X, (top + ly) / 2, Z); this.laser.scale.y = top - ly; this.dot.position.set(X, ly + .03, Z); this.ring.position.set(X, ly + .02, Z); const lc = ok ? C.lime : '#ff2f5e'; this.laser.material.color.set(lc); this.dot.material.color.set(lc); this.ring.material.color.set(lc);
     this.lamps.forEach((m, i) => { const on = this.state === 'show' ? (Math.floor(t * 10) + i) % 2 : (i - Math.floor(t * 9)) % 6 === 0; m.material.color.set(['#ffd95e', '#ff7ab8', '#d3f75b'][i % 3]).multiplyScalar(on ? 1.9 : .25); });
-    this.camera.fov = 36; const { asp, kh } = room(this.camera, this.W, this.H, this.ui.box); this.camera.updateProjectionMatrix(); const need = Math.max(asp < 1.25 ? 10.4 : 11.6, (W + 3.6) / asp), dist = need * kh / (2 * Math.tan(18 * Math.PI / 180)); this.pz = damp(this.pz ?? 0, this.push, 2.5, dt); const dz = dist * (1 - .05 * this.pz), ty = 3.5;
-    this.camera.position.set(Math.sin(t * .25) * .6, ty + dz * .3, dz + 2.5); this.camera.lookAt(0, ty, 0); this.parts.update(dt);
+    // ізометрія: камера дивиться з ближнього кута, на телефоні верх стінок ховається під кнопки
+    const cam = this.camera, { asp, kh } = room(cam, this.W, this.H, this.ui.box), port = asp < 1.45; this.pz = damp(this.pz ?? 0, this.push, 2.5, dt); const need = Math.max(port ? 13.2 : 15, 15 / asp) * (1 - .04 * this.pz), hh = need * kh / 2, ww = hh * this.W / this.H; cam.left = -ww; cam.right = ww; cam.top = hh; cam.bottom = -hh; const a2 = Math.PI / 4 + Math.sin(t * .3) * .02, yy = need < 14 ? 2.35 : 2.9;
+    cam.position.set(-Math.sin(a2) * 32.8, yy + 24, Math.cos(a2) * 32.8); cam.lookAt(0, yy, 0); cam.updateProjectionMatrix(); this.parts.update(dt);
   }
 }
