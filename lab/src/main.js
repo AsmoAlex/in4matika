@@ -1,5 +1,6 @@
 /* in4 Лабораторія — меню ігор, панелі поверх сцени, запуск. */
 import { Stage, sound, sfx, clamp, THREE, robot, myAvatar } from './engine.js';
+import { net, load, send, token } from './net.js';
 import { pyReady, runPy } from './py.js';
 import { Santa } from './santa.js'; import { Claw } from './claw.js'; import { Space } from './space.js'; import { Bird } from './bird.js'; import { Catch } from './catch.js';
 const $ = (s, r = document) => r.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -12,7 +13,10 @@ export const GAMES = {
   catch: { t: 'Лови тип!', cls: Catch, c: '#ff7a52', xp: 45, b: 13, how: ['Числа — у синій ящик, текст у лапках — у зелений, команди — у фіолетовий.', touch ? 'Тягни візок пальцем. Обережно: "7" у лапках — це вже текст!' : 'Рухай візок мишкою або стрілками. Обережно: "7" у лапках — це вже текст!'] } };
 const ICO = { l: 'M15 5l-7 7 7 7', r: 'M9 5l7 7-7 7', u: 'M5 15l7-7 7 7', d: 'M5 9l7 7 7-7', fire: 'M12 3v6M12 15v6M3 12h6M15 12h6' };
 const el = $('#lg'), cv = $('#lgCv'); let stage = null, game = null, id = null, flashT = 0, hintT = 0;
-const best = () => { try { return JSON.parse(localStorage.getItem('in4.lab') || '{}'); } catch { return {}; } };
+/* зірки: у того, хто увійшов, — з бази; в гостя — лише на цьому пристрої */
+const best = () => { if (token() && net.me) return Object.fromEntries(Object.entries(net.stars).map(([k, v]) => [k.replace('lab-', ''), v])); if (token()) return {}; try { return JSON.parse(localStorage.getItem('in4.lab') || '{}'); } catch { return {}; } };
+const badgeSvg = n => net.badge && window.In4Badges ? window.In4Badges.svg(net.badge, n) : '';
+const WHY = { guest: () => `Нагорода не зарахована: ти не увійшов. <a href="app/?next=${encodeURIComponent(location.pathname)}">Увійти</a>`, closed: () => 'Урок закритий для учнів, тому нагорода не нараховується.', later: () => 'Немає зв’язку. Нагороду збережено, вона зарахується, коли інтернет повернеться.', err: r => esc(r.msg) };
 
 /* ---------- панелі, якими користуються ігри ---------- */
 const ui = {
@@ -20,7 +24,9 @@ const ui = {
   lives: n => { $('#lgLives').hidden = false; $('#lgLives').setAttribute('aria-label', `Життів: ${n}`); $('#lgLives').innerHTML = [0, 1, 2].map(i => `<svg viewBox="0 0 24 24" class="${i < n ? '' : 'off'}"><path d="M12 21C5 15.500 2.500 12 2.500 8.200A5.200 5.200 0 0 1 12 5.300a5.200 5.200 0 0 1 9.500 2.900C21.500 12 19 15.500 12 21z"/></svg>`).join(''); },
   hint: t => { $('#lgHint').textContent = t; $('#lgHint').hidden = !t; clearTimeout(hintT); hintT = 0; }, crt: on => el.classList.toggle('crt', on),
   flash(t, k = 'ok', ms = 1300) { const f = $('#lgFlash'); f.textContent = t; f.className = 'lg-flash on ' + k; clearTimeout(flashT); flashT = setTimeout(() => f.classList.remove('on'), ms); },
-  prize(t, k) { const f = $('#lgFlash'); f.textContent = t; f.className = 'lg-flash on prize ' + k; clearTimeout(flashT); flashT = setTimeout(() => f.classList.remove('on'), 2000); },
+  got: () => { const s = new Set([...net.prizes].map(p => +p.slice(5) - 1)); return s.size >= 8 ? new Set() : s; }, badgeSvg,
+  prize(t, k, i) {
+    const old = net.prizes.has('claw-' + (i + 1)); if (old) t = 'Уже отримано'; else send({ p: 'claw-' + (i + 1) }).then(r => { if (r.why && r.why !== 'closed' && game) ui.flash(r.why === 'later' ? 'Зарахується, коли з’явиться інтернет' : r.why === 'guest' ? 'Увійди, щоб отримати приз' : r.msg, 'bad', 2600); }); const f = $('#lgFlash'); f.textContent = t; f.className = 'lg-flash on prize ' + k; clearTimeout(flashT); flashT = setTimeout(() => f.classList.remove('on'), 2000); },
   question(q, i, n) { const e = $('#lgQ'); e.hidden = !q; if (q) { e.innerHTML = `<small>${i} / ${n}</small><p>${esc(q).replace(/\n/g, '<br>')}</p>`; } },
   build(goal, done, n) { const e = $('#lgQ'); e.hidden = false; e.innerHTML = `<small>${esc(goal)}</small><p class="bld">${done.map(x => `<b>${esc(x)}</b>`).join('')}${Array.from({ length: n - done.length }, (_, i) => `<i class="${i ? '' : 'cur'}">${i ? '' : '?'}</i>`).join('')}</p>`; },
   pad(btns, cb) { const p = $('#lgPad'); if (!touch && !/pad=1/.test(location.search)) return; p.hidden = false; p.className = 'lg-pad n' + btns.length; p.innerHTML = btns.map(([k, t]) => `<button type="button" data-k="${k}" aria-label="${t}"><svg viewBox="0 0 24 24"><path d="${ICO[k]}"/></svg></button>`).join('');
@@ -51,9 +57,16 @@ const ui = {
     measure(); return api;
   },
   end(st, score, text, lost) {
-    if (!game) return; stage.paused = true; const G = GAMES[id], s = lost ? 0 : st, B = best(); if (s > (B[id] || 0)) { B[id] = s; try { localStorage.setItem('in4.lab', JSON.stringify(B)); } catch {} drawStars(); }
+    if (!game) return; stage.paused = true; const G = GAMES[id], k = id, s = lost ? 0 : st, B = best(); if (!token() && s > (B[id] || 0)) { B[id] = s; try { localStorage.setItem('in4.lab', JSON.stringify(B)); } catch {} drawStars(); }
     if (!lost) sfx('win'); card(`<h2>${lost ? 'Майже вийшло!' : st === 3 ? 'Бездоганно!' : 'Пройдено!'}</h2><div class="st3">${[1, 2, 3].map(i => star(i <= s)).join('')}</div><p class="big">${esc(text)}</p>
-      <p class="rw">${lost ? 'Нагорода чекає: пройди гру до кінця.' : `Нагорода: +${G.xp} XP, +${G.b} Байтсів ${G.extra || ''}<br><small>Тестовий режим: поки не нараховується</small>`}</p><div class="bt"><button type="button" class="go" data-a="again">Ще раз</button><button type="button" data-a="menu">До ігор</button></div>`);
+      <p class="rw">${lost ? 'Нагорода чекає: пройди гру до кінця.' : 'Нараховую…'}</p><div class="bt"><button type="button" class="go" data-a="again">Ще раз</button><button type="button" data-a="menu">До ігор</button></div>`);
+    if (lost) return; const cur = $('#lgCard .rw');
+    send({ g: 'lab-' + k, st: s, sc: score }).then(r => {
+      if (!cur.isConnected) return; if (!r.ok) { cur.innerHTML = WHY[r.why](r); return; }
+      if (r.xp || r.coins) { cur.innerHTML = `Нараховано: +${r.xp} XP, +${r.coins} Байтсів${r.up ? `<br>Новий рівень: ${r.up}!` : ''}`; sfx('coin'); }
+      else if (k === 'claw') cur.innerHTML = net.hasBadge ? `<span class="bw">${badgeSvg(132)}</span>Бейдж «${esc(net.badge ? net.badge.name : '')}» твій!<br><small>Він уже у твоєму кабінеті, усі призи зараховано</small>` : 'Призи зараховано';
+      else cur.innerHTML = 'Нагороду за цю гру ти вже маєш';
+    });
   }
 };
 const star = on => `<svg viewBox="0 0 24 24" class="${on ? 'on' : ''}" aria-hidden="true"><path d="M12 2.500l2.900 6.200 6.800.8-5 4.700 1.300 6.700-6-3.300-6 3.300 1.300-6.700-5-4.700 6.800-.8z"/></svg>`;
@@ -65,12 +78,12 @@ function reset() { ['lgInfo', 'lgScore', 'lgLives', 'lgHint', 'lgQ', 'lgPad', 'l
 async function run(k, quick) {
   id = k; const G = GAMES[k]; reset(); $('#lgT').textContent = G.t; el.hidden = false; document.documentElement.style.overflow = 'hidden'; el.classList.add('ld');
   try {
-    if (k === 'claw' || k === 'santa') await pyReady(); await Promise.race([Promise.all(['900 40px Unbounded', '800 40px Manrope', '800 40px "JetBrains Mono"', '900 40px "JetBrains Mono"'].map(f => document.fonts.load(f, 'АБВ abc'))), new Promise(r => setTimeout(r, 2500))]);
+    await Promise.race([load(), new Promise(r => setTimeout(r, 3500))]); if (k === 'claw' || k === 'santa') await pyReady(); if (k === 'claw') await badgePic(); await Promise.race([Promise.all(['900 40px Unbounded', '800 40px Manrope', '800 40px "JetBrains Mono"', '900 40px "JetBrains Mono"'].map(f => document.fonts.load(f, 'АБВ abc'))), new Promise(r => setTimeout(r, 2500))]);
     await new Promise(r => setTimeout(r, 30)); if (id !== k) return;
     stage = stage || new Stage(cv); stage.stop(); game = new G.cls(ui); stage.paused = false; stage.play(game); game.start(); for (let i = 0; i < 45; i++) stage.step(1 / 40); stage.paused = !quick; stage.onResize(); stage.draw();
   } catch (e) { console.error(e); el.classList.remove('ld'); id = k; return card('<h2>Гра не запустилась</h2><p class="big">Цей браузер не підтримує 3D. Спробуй інший пристрій або онови Chrome.</p><div class="bt"><button type="button" class="go" data-a="menu">До ігор</button></div>'); }
   el.classList.remove('ld'); if (quick) return resume();
-  card(`<h2>${G.t}</h2><ol>${G.how.map(x => `<li>${esc(x)}</li>`).join('')}</ol><div class="bt"><button type="button" class="go" data-a="play">Грати</button></div>`);
+  card(`<h2>${G.t}</h2><ol>${G.how.map(x => `<li>${esc(x)}</li>`).join('')}</ol>${token() ? '' : `<p class="rw">${WHY.guest().replace('Нагорода не зарахована: ти', 'Ти').replace('увійшов.', 'увійшов, тож нагорода не зарахується.')}</p>`}<div class="bt"><button type="button" class="go" data-a="play">Грати</button></div>`);
 }
 function close(pop) { if (el.hidden) return; stage && stage.stop(); game = null; id = null; el.hidden = true; document.documentElement.style.overflow = ''; if (pop !== true && location.hash) history.back(); }
 function pause() { if (!game || !$('#lgCard').hidden) return; stage.paused = true; card('<h2>Пауза</h2><div class="bt"><button type="button" class="go" data-a="resume">Грати далі</button><button type="button" data-a="again">Спочатку</button><button type="button" data-a="menu">До ігор</button></div>'); }
@@ -103,5 +116,8 @@ function mascot() {
   c.onclick = () => { mv = { a: 'jump', t: (performance.now() - t0) / 1000 }; }; addEventListener('pointermove', e => { const q = c.getBoundingClientRect(); tx = clamp((e.clientX - q.left - q.width / 2) / innerWidth * 1.6, -.7, .7); }, { passive: true });
   new IntersectionObserver(q => { vis = q[0].isIntersecting; }).observe(c); if (still) { b.pose(0, false); mv = null; next = 1e9; draw(t0); } else requestAnimationFrame(loop);
 }
-mascot(); drawStars(); if (GAMES[location.hash.slice(1)]) fromHash();
+mascot(); /* малюнок бейджа для кульки в автоматі */
+async function badgePic() { if (ui.badgeCv || !net.badge || !window.In4Badges) return; try { const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(badgeSvg(256).replace('<svg ', /xmlns=/.test(badgeSvg(9)) ? '<svg ' : '<svg xmlns="http://www.w3.org/2000/svg" ')); await im.decode(); await new Promise(r => setTimeout(r, 120)); const c = document.createElement('canvas'); c.width = c.height = 256; c.getContext('2d').drawImage(im, 0, 0, 256, 256); ui.badgeCv = c; } catch (e) { console.warn(e); } }
+net.onChange = () => { drawStars(); const s = badgeSvg(26); if (s) document.querySelectorAll('.rwp.bdg').forEach(e => { e.innerHTML = s + esc(net.badge.name); }); }; load();
+drawStars(); if (GAMES[location.hash.slice(1)]) fromHash();
 window.__lab = { get stage() { return stage; }, get game() { return game; }, run, resume, THREE, GAMES };

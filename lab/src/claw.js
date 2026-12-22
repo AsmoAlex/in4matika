@@ -23,12 +23,13 @@ export class Claw {
   start() {
     this.scene.environment = this.stage.env; this.scene.environmentIntensity = .45;
     this.panel = this.ui.editor({ cmds: { move: [['x', 'y'], 'доїхати'], down: [['h'], 'опуститись, 0–6'], grab: [[], 'схопити'], up: [[], 'піднятись'], drop: [[], 'привезти приз'] }, run: 'Запустити', onRun: l => this.exec(l) });
-    this.panel.set(''); this.wave(0); this.stat();
+    this.panel.set(''); this.got = this.ui.got(); this.won = [...this.got]; const f = WAVES.findIndex((w, i) => this.left(i)); this.wave(f); this.stat();   // уже здобуте не повторюємо: гра йде з місця зупинки
   }
   stat() { this.ui.info(`Призів ${this.won.length} з ${TOTAL}`); this.ui.score(this.runs, 'Запусків'); }
+  left(i) { const o = WAVES.slice(0, i).reduce((a, w) => a + w.balls.filter(b => b[0] !== 'no').length, 0); return WAVES[i].balls.some((b, n) => b[0] !== 'no' && !this.got.has(o + n)); }
   wave(i) {
     this.wv = i; const Q = WAVES[i], s = this.scene; this.balls.forEach(b => { s.remove(b.o); if (b.st) s.remove(b.st); });
-    this.balls = Q.balls.map(([kind, v, x, y, k], n) => { const b = this.ball(kind, v, !!Q.quiz); Object.assign(b, { x, y, k }); const g = b.st = new THREE.Group(); for (let q = 0; q < k; q++) { rbox(.98, U - .05, .98, .1, mat(['#3a5ff0', '#f2559b', '#ffb800'][q], { roughness: .35 }), 0, U * (q + .5), 0, g); } g.position.set(wx(x), .02, wz(y)); s.add(g, b.o); b.o.position.set(wx(x), RB + U * k, wz(y)); b.o.rotation.y = rnd(-.4, .4); g.scale.setScalar(.01); b.o.scale.setScalar(.01); this.stage.tween(.55, q => { g.scale.setScalar(Math.max(.01, q)); b.o.scale.setScalar(Math.max(.01, q)); }, { ease: ease.back, delay: n * .12 }); return b; });
+    const o0 = [0, 3, 6][i]; this.balls = Q.balls.map((q, n) => [...q, o0 + n]).filter(q => q[0] === 'no' || !this.got.has(q[5])).map(([kind, v, x, y, k, pid], n) => { const b = this.ball(kind, v, !!Q.quiz); Object.assign(b, { x, y, k, pid }); const g = b.st = new THREE.Group(); for (let q = 0; q < k; q++) { rbox(.98, U - .05, .98, .1, mat(['#3a5ff0', '#f2559b', '#ffb800'][q], { roughness: .35 }), 0, U * (q + .5), 0, g); } g.position.set(wx(x), .02, wz(y)); s.add(g, b.o); b.o.position.set(wx(x), RB + U * k, wz(y)); b.o.rotation.y = rnd(-.4, .4); g.scale.setScalar(.01); b.o.scale.setScalar(.01); this.stage.tween(.55, q => { g.scale.setScalar(Math.max(.01, q)); b.o.scale.setScalar(Math.max(.01, q)); }, { ease: ease.back, delay: n * .12 }); return b; });
     this.quiz(); if (i) this.ui.flash(`Рівень ${i + 1}`, 'ok');
   }
   quiz() { const Q = WAVES[this.wv]; if (!Q.quiz) return this.panel.task(Q.task); const k = this.balls.some(b => b.kind === 'xp') ? 0 : 1, [c, t] = Q.quiz[k]; this.panel.task(`Де приз? Порахуй координати в голові:<pre>${c}</pre><b>${t}</b>. Решта кульок порожні.`); }
@@ -78,6 +79,7 @@ export class Claw {
     const g = new THREE.Group();
     if (kind === 'xp') { const sh = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + Math.PI / 2, r = i % 2 ? .15 : .34; sh[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: .12, bevelEnabled: true, bevelSize: .03, bevelThickness: .03, bevelSegments: 2 }), mat('#6f93ff', { emissive: '#4f74ff', emissiveIntensity: .55, roughness: .3 })); m.position.z = -.06; g.add(m); }
     else if (kind === 'b') { const m = new THREE.Mesh(new THREE.CylinderGeometry(.33, .33, .1, 32), mat('#ffc928', { metalness: .85, roughness: .25, emissive: '#8a5a00', emissiveIntensity: .5 })); m.rotation.x = Math.PI / 2; g.add(m); [-1, 1].forEach(q => { const t = textPlane('Б', .5, { font: '900 100px "Unbounded", sans-serif', color: '#7a4b00', pad: 4 }); t.position.z = q * .056; if (q < 0) t.rotation.y = Math.PI; g.add(t); }); }
+    else if (this.ui.badgeCv) { const t = new THREE.CanvasTexture(this.ui.badgeCv); t.colorSpace = THREE.SRGBColorSpace; const p = new THREE.Mesh(new THREE.PlaneGeometry(.86, .86), new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: .05, toneMapped: false, side: THREE.DoubleSide })); g.add(p); }
     else { const m = new THREE.Mesh(new THREE.CylinderGeometry(.36, .36, .11, 6), mat('#ff6fb0', { emissive: '#f2559b', emissiveIntensity: .7, roughness: .25, metalness: .3 })); m.rotation.x = Math.PI / 2; g.add(m); [-1, 1].forEach(q => { const t = textPlane('in4', .34, { font: '900 90px "Unbounded", sans-serif', color: '#fff', pad: 4 }); t.position.z = q * .062; if (q < 0) t.rotation.y = Math.PI; g.add(t); }); }
     return g;
   }
@@ -119,7 +121,7 @@ export class Claw {
   hit(n) { sfx('bad'); this.stage.shake(.12); if (n) n.o.userData.w = 1; }
   async home() { const b = this.held; if (b) { this.held = null; const p = b.o.position.clone(), q = new THREE.Vector3(wx(b.x), RB + U * b.k, wz(b.y)); this.jaw(1); await this.tw(.45, k => { b.o.position.lerpVectors(p, q, k); }); } else this.jaw(1); await this.hoist(0); this.push = 0; this.x = 4.5; this.y = 3; await this.go(4.5, 3); }
   after() {
-    if (this.balls.some(b => b.kind !== 'no')) return this.quiz(); if (this.wv + 1 < WAVES.length) return this.wave(this.wv + 1);
+    if (this.balls.some(b => b.kind !== 'no')) return this.quiz(); for (let i = this.wv + 1; i < WAVES.length; i++) if (this.left(i)) return this.wave(i);
     this.state = 'end'; const n = this.runs; this.ui.end(n <= 12 ? 3 : n <= 20 ? 2 : 1, Math.max(100, 1000 - n * 30), `Усі призи твої! Запусків: ${n}`);
   }
   async deliver(b) {
@@ -134,7 +136,7 @@ export class Claw {
     const rays = this.rays = new THREE.Group(); for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.34, 5), new THREE.MeshBasicMaterial({ color: K.g, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); const g = new THREE.Group(); g.rotation.z = i * Math.PI / 6; m.position.y = 2.7; g.add(m); rays.add(g); } this.scene.add(rays); sfx('ok');
     S.tween(.9, k => { const t = target(); b.o.position.lerpVectors(p0, t, k); b.o.scale.setScalar(1 + k * 1.9); b.o.rotation.set(0, k * 9, 0); }, { ease: ease.back, done: () => {
       sfx('win'); const t = target(); rays.position.copy(t).addScaledVector(dir, 1.5); rays.quaternion.copy(cam.quaternion); rays.scale.setScalar(2); this.parts.burst(t.x, t.y, t.z, 70, [K.c, K.g, '#fff', C.lime], { v: 9, s: .28, g: 4, k: 2, dr: 1 }); b.gl.material.opacity = .4; b.gl.scale.setScalar(2.4);
-      S.tween(.6, k => { b.top.position.y = k * .95; b.top.rotation.z = -k * .8; b.top.position.x = k * .5; b.bot.position.y = -k * .55; b.ic.scale.setScalar(1 + k * 1.05); b.ic.position.y = .16 + k * .12; rays.children.forEach(r => { r.children[0].material.opacity = .2 * k; }); }); this.ui.prize(K.t(b.v), b.kind); this.won.push(b); this.stat();
+      S.tween(.6, k => { b.top.position.y = k * .95; b.top.rotation.z = -k * .8; b.top.position.x = k * .5; b.bot.position.y = -k * .55; b.ic.scale.setScalar(1 + k * 1.05); b.ic.position.y = .16 + k * .12; rays.children.forEach(r => { r.children[0].material.opacity = .2 * k; }); }); this.ui.prize(K.t(b.v), b.kind, b.pid); this.won.push(b); this.stat();
       const until = S.t + 2.1; this.spin = b; S.after(2.1, () => { this.spin = null; S.tween(.45, k => { b.o.scale.setScalar(2.9 * (1 - k) + .001); rays.scale.setScalar(2 * (1 - k * .98)); }, { done: () => { this.scene.remove(b.o, rays); this.rays = null; this.shown(); } }); });
     } });
   }
