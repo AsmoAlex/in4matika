@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Лабораторія №1 · in4матика</title>
+<title>Лабораторія 1.0 · in4матика</title>
 <meta name="description" content="Завдання-ігри з Python у 3D: думай, збирай код і оживляй персонажа.">
 <link rel="canonical" href="https://in4matika.org.ua/laboratoria-01.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="in4матика">
 <meta property="og:locale" content="uk_UA">
-<meta property="og:title" content="Лабораторія №1 · in4матика">
+<meta property="og:title" content="Лабораторія 1.0 · in4матика">
 <meta property="og:description" content="Завдання-ігри з Python у 3D: думай, збирай код і оживляй персонажа.">
 <meta property="og:url" content="https://in4matika.org.ua/laboratoria-01.html">
 <meta property="og:image" content="https://in4matika.org.ua/og/home.jpg">
@@ -26,24 +26,31 @@
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;900&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="lesson/lesson.css?v=18">
 <link rel="stylesheet" href="site/shell.css?v=21">
-<link rel="stylesheet" href="lab/lab.css?v=3">
+<link rel="stylesheet" href="lab/lab.css?v=4">
 <meta name="robots" content="noindex">
 </head>
 <!-- Лабораторія: чотири 3D-ігри («Космоквіз» відкладено, він відкривається адресою #space). Код — lab/src, збірка — lab/lab.js (див. lab/README.md).
      Поки урок lab1 закритий, ігри завантажуються лише вчителю, який увійшов в адмінку. -->
 <body data-lesson="lab1">
 <script src="site/shell.js?v=21" data-page="lab1"></script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-burst" viewBox="0 0 100 100"><path fill="currentColor" d="M100.0 50.0L80.4 56.0L96.2 69.1L75.8 67.2L85.4 85.4L67.2 75.8L69.1 96.2L56.0 80.4L50.0 100.0L44.0 80.4L30.9 96.2L32.8 75.8L14.6 85.4L24.2 67.2L3.8 69.1L19.6 56.0L0.0 50.0L19.6 44.0L3.8 30.9L24.2 32.8L14.6 14.6L32.8 24.2L30.9 3.8L44.0 19.6L50.0 0.0L56.0 19.6L69.1 3.8L67.2 24.2L85.4 14.6L75.8 32.8L96.2 30.9L80.4 44.0Z"/></symbol><symbol id="i-flower" viewBox="0 0 100 100"><g fill="currentColor"><circle cx="50" cy="27" r="23"/><circle cx="73" cy="50" r="23"/><circle cx="50" cy="73" r="23"/><circle cx="27" cy="50" r="23"/><circle cx="50" cy="50" r="20"/></g></symbol><symbol id="i-ast" viewBox="0 0 100 100"><g fill="currentColor"><rect x="40" y="4" width="20" height="92" rx="10"/><rect x="40" y="4" width="20" height="92" rx="10" transform="rotate(60 50 50)"/><rect x="40" y="4" width="20" height="92" rx="10" transform="rotate(-60 50 50)"/></g></symbol><symbol id="i-bolt" viewBox="0 0 100 100"><path fill="currentColor" d="M64 2 L16 58 H46 L34 98 L86 38 H56 Z"/></symbol><symbol id="i-spark" viewBox="0 0 100 100"><path fill="currentColor" d="M50 0 C53 33 67 47 100 50 C67 53 53 67 50 100 C47 67 33 53 0 50 C33 47 47 33 50 0Z"/></symbol></defs></svg>
 <main class="lab" id="lab" hidden>
-  <h1>Лабора<span>торія</span></h1>
+  <div class="decos" aria-hidden="true"><span class="deco d3" style="color:var(--vio)"><svg class="spin"><use href="#i-ast"/></svg></span><span class="deco d4" style="color:var(--red)"><svg class="spin"><use href="#i-flower"/></svg></span><span class="deco d5" style="color:var(--blue)"><svg class="spin"><use href="#i-burst"/></svg></span><span class="deco d7" style="color:var(--pink)"><svg class="spin"><use href="#i-flower"/></svg></span></div>
+  <header class="lhero">
+    <div aria-hidden="true"><span class="deco d1" style="color:var(--pink)"><svg class="spin"><use href="#i-burst"/></svg></span><span class="deco d2" style="color:var(--lime)"><svg class="wob"><use href="#i-bolt"/></svg></span><span class="deco d6" style="color:var(--lime)"><svg class="wob"><use href="#i-spark"/></svg></span></div>
+    <h1>Лабораторія <span>1.0</span></h1>
+    <p class="tot"><b>Разом тут</b><span class="rwp">+250 XP</span><span class="rwp"><img src="app/assets/baitsy.svg" alt="Байтсів">+75</span><span class="rwp bdg">+ бейдж</span></p>
+    <canvas id="lbot" aria-hidden="true"></canvas>
+  </header>
   <div class="lgrid">
     <a class="gc big" href="#santa" data-play="santa" style="--g:#27356f"><img src="lab/img/santa.webp?v=2" alt="" >
-      <span class="sts" data-stars="santa" role="img"></span><div class="tx"><h2>Санта, пуск!</h2><p>Запусти Санту в димохід своїм кодом</p></div></a>
+      <span class="sts" data-stars="santa" role="img"></span><div class="tx"><div class="rws"><span class="rwp">+50 XP</span><span class="rwp"><img src="app/assets/baitsy.svg" alt="Байтсів">+15</span></div><h2>Санта, пуск!</h2><p>Запусти Санту в димохід своїм кодом</p></div></a>
     <a class="gc " href="#bird" data-play="bird" style="--g:#6fc043"><img src="lab/img/bird.webp?v=2" alt="" loading="lazy">
-      <span class="sts" data-stars="bird" role="img"></span><div class="tx"><h2>Код через дорогу</h2><p>Проведи робота й збери рядок коду</p></div></a>
+      <span class="sts" data-stars="bird" role="img"></span><div class="tx"><div class="rws"><span class="rwp">+45 XP</span><span class="rwp"><img src="app/assets/baitsy.svg" alt="Байтсів">+12</span></div><h2>Код через дорогу</h2><p>Проведи робота й збери рядок коду</p></div></a>
     <a class="gc " href="#catch" data-play="catch" style="--g:#ff8a5c"><img src="lab/img/catch.webp?v=2" alt="" loading="lazy">
-      <span class="sts" data-stars="catch" role="img"></span><div class="tx"><h2>Лови тип!</h2><p>Число, текст чи команда? Лови!</p></div></a>
+      <span class="sts" data-stars="catch" role="img"></span><div class="tx"><div class="rws"><span class="rwp">+45 XP</span><span class="rwp"><img src="app/assets/baitsy.svg" alt="Байтсів">+13</span></div><h2>Лови тип!</h2><p>Число, текст чи команда? Лови!</p></div></a>
     <a class="gc wide" href="#claw" data-play="claw" style="--g:#0b0b10"><img src="lab/img/claw.webp?v=3" alt="" loading="lazy">
-      <span class="sts" data-stars="claw" role="img"></span><div class="tx"><h2>Лаб-клешня</h2><p>Напиши програму для клешні й забери призи</p></div></a>
+      <span class="sts" data-stars="claw" role="img"></span><div class="tx"><div class="rws"><span class="rwp">+110 XP</span><span class="rwp"><img src="app/assets/baitsy.svg" alt="Байтсів">+35</span><span class="rwp bdg">+ бейдж</span></div><h2>Лаб-клешня</h2><p>Напиши програму для клешні й забери призи</p></div></a>
   </div>
 </main>
 <div class="lg" id="lg" hidden role="application" aria-label="Гра">
@@ -59,7 +66,7 @@
   if (!ok) try { const r = await fetch('https://fdsqpjgaeczjvuyhtczk.supabase.co/rest/v1/rpc/lessons_state', { method: 'POST', headers: { apikey: 'sb_publishable_eh4-relklduaxmz7EkGOSg_9MH_6-2p', 'Content-Type': 'application/json' }, body: '{}' }); ok = (await r.json()).some(l => l.id === 'lab1' && l.open); } catch (e) {}
   if (!ok) return location.replace('./');           // дітям ще рано: на головну
   document.getElementById('lab').hidden = false;
-  for (const u of ['app/assets/robot.js?v=21', 'lab/lab.js?v=3']) await new Promise((r, j) => { const s = document.createElement('script'); s.src = u; s.onload = r; s.onerror = j; document.body.append(s); });
+  for (const u of ['app/assets/robot.js?v=21', 'lab/lab.js?v=4']) await new Promise((r, j) => { const s = document.createElement('script'); s.src = u; s.onload = r; s.onerror = j; document.body.append(s); });
 })();
 </script>
 <script src="practice/state.js?v=21"></script>

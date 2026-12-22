@@ -1,5 +1,5 @@
 /* in4 Лабораторія — меню ігор, панелі поверх сцени, запуск. */
-import { Stage, sound, sfx, clamp, THREE } from './engine.js';
+import { Stage, sound, sfx, clamp, THREE, robot, myAvatar } from './engine.js';
 import { pyReady, runPy } from './py.js';
 import { Santa } from './santa.js'; import { Claw } from './claw.js'; import { Space } from './space.js'; import { Bird } from './bird.js'; import { Catch } from './catch.js';
 const $ = (s, r = document) => r.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -92,5 +92,16 @@ function measure() { const c = $('#lgCode'); if (c.hidden || !c.classList.contai
 new ResizeObserver(measure).observe($('#lgCode')); addEventListener('resize', measure);
 if (window.visualViewport) { const f = () => { const c = $('#lgCode'), v = visualViewport, k = Math.max(0, innerHeight - v.height - v.offsetTop), on = k > 120 && v.scale < 1.05 && !el.hidden; if (on) { c.classList.add('kb'); c.style.bottom = k + 6 + 'px'; } else if (c.classList.contains('kb')) { c.classList.remove('kb'); c.style.bottom = ''; measure(); } }; visualViewport.addEventListener('resize', f); visualViewport.addEventListener('scroll', f); }
 function drawStars() { const B = best(); document.querySelectorAll('[data-stars]').forEach(e => { const n = B[e.dataset.stars] || 0; e.innerHTML = [1, 2, 3].map(i => star(i <= n)).join(''); e.setAttribute('aria-label', `Зірок: ${n} з 3`); }); }
-drawStars(); if (GAMES[location.hash.slice(1)]) fromHash();
+/* робот учня в шапці: стоїть на картці, махає, стежить за вказівником, від дотику стрибає; під час гри не малюється */
+function mascot() {
+  const c = $('#lbot'); if (!c) return; let r; try { r = new THREE.WebGLRenderer({ canvas: c, alpha: true, antialias: true }); } catch { c.remove(); return; }
+  const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, .1, 100), b = robot(myAvatar(), 4), still = matchMedia('(prefers-reduced-motion:reduce)').matches; s.add(b.root, new THREE.HemisphereLight('#fff', '#5a4a9a', 2.4)); const l = new THREE.DirectionalLight('#fff', 2.6); l.position.set(3, 6, 6); s.add(l);
+  const bb = new THREE.Box3().setFromObject(b.root), H = bb.max.y - bb.min.y; let W = 0, look = 0, tx = 0, mv = null, next = 1.2, vis = true, t0 = performance.now(), last = 0; const acts = ['wave', 'jump', 'flex', 'spin'], D = { wave: 1.9, jump: 1.3, flex: 1.7, spin: 1.3 };
+  const size = () => { const w = c.clientWidth, h = c.clientHeight; if (!w || w === W) return; W = w; r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.setSize(w, h, false); cam.aspect = w / h; const vh = H * 1.3; cam.position.set(0, bb.min.y + vh / 2 - .1, vh / 2 / Math.tan(12 * Math.PI / 180) + 1.2); cam.lookAt(0, bb.min.y + vh / 2 - .1, 0); cam.updateProjectionMatrix(); };
+  const draw = n => { size(); const t = (n - t0) / 1000; b.pose(t, false); b.tick(t); if (!mv && t > next) mv = { a: acts[Math.floor(Math.random() * 7) % 4], t }; if (mv) { const p = (t - mv.t) / D[mv.a]; if (p >= 1) { mv = null; next = t + 2.5 + Math.random() * 3; } else b.act(mv.a, Math.max(0, p)); } look += (tx - look) * .08; b.root.rotation.y = look; r.render(s, cam); };
+  const loop = n => { requestAnimationFrame(loop); if (!el.hidden || document.hidden || !vis || n - last < 24) return; last = n; draw(n); };
+  c.onclick = () => { mv = { a: 'jump', t: (performance.now() - t0) / 1000 }; }; addEventListener('pointermove', e => { const q = c.getBoundingClientRect(); tx = clamp((e.clientX - q.left - q.width / 2) / innerWidth * 1.6, -.7, .7); }, { passive: true });
+  new IntersectionObserver(q => { vis = q[0].isIntersecting; }).observe(c); if (still) { b.pose(0, false); mv = null; next = 1e9; draw(t0); } else requestAnimationFrame(loop);
+}
+mascot(); drawStars(); if (GAMES[location.hash.slice(1)]) fromHash();
 window.__lab = { get stage() { return stage; }, get game() { return game; }, run, resume, THREE, GAMES };
