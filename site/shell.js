@@ -1,0 +1,162 @@
+/* in4 — спільна шапка й підвал сайту.
+   Підключення: <script src="site/shell.js" data-page="home"></script> одразу після <body> (і site/shell.css у <head>).
+   data-page: home | code | news | about | lb | shop | me | id уроку з таблиці lessons (urok1, pr17, lab1 …).
+   Меню уроків береться з бази (lessons_state): новий урок у базі сам з'явиться в шапці й підвалі кожної сторінки.
+   Сторінки повідомляють про зміну балансу: In4Shell.set(me). Перед виходом викликається window.In4Flush(), якщо він є. */
+(() => {
+  const el = document.currentScript, PAGE = el.dataset.page || '', ROOT = el.src.replace(/site\/shell\.js.*$/, '');
+  const API = 'https://fdsqpjgaeczjvuyhtczk.supabase.co/rest/v1/rpc/', KEY = 'sb_publishable_eh4-relklduaxmz7EkGOSg_9MH_6-2p';
+  const TK = 'in4.student', ACT = 'in4.act', ME = 'in4.me', LS = 'in4.lessons';
+  const IDLE = 60 * 60 * 1000;                       // автоматичний вихід після години без дій
+  const get = k => { try { return localStorage.getItem(k); } catch { return null; } };
+  const put = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
+  const json = k => { try { return JSON.parse(get(k)); } catch { return null; } };
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = n => Number(n || 0).toLocaleString('uk-UA');
+  const rpc = async (fn, args, keep) => {
+    const r = await fetch(API + fn, { method: 'POST', keepalive: !!keep, headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) });
+    const t = await r.text(); let d = null; try { d = t ? JSON.parse(t) : null; } catch {}
+    if (!r.ok) throw Object.assign(new Error((d && d.message) || ''), { hint: d && d.hint });
+    return d;
+  };
+
+  /* ---------- вихід після години бездіяльності ---------- */
+  let bye = false;
+  const forget = () => { const t = get(TK); put(TK, null); put(ME, null); put(ACT, null); if (t) rpc('student_logout', { p_token: t }, true).catch(() => {}); };
+  const stale = () => { const a = +get(ACT); return !!get(TK) && a > 0 && Date.now() - a > IDLE; };
+  if (stale()) { forget(); bye = true; }             // до того, як сторінка прочитає токен
+  else if (get(TK) && !get(ACT)) put(ACT, Date.now());
+  let last = 0;
+  const poke = () => { const n = Date.now(); if (n - last < 10000) return; if (stale()) return idleOut(); last = n; if (get(TK)) put(ACT, n); };
+  ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll', 'input'].forEach(e => addEventListener(e, poke, { passive: true, capture: true }));
+  let leaving = false;
+  async function idleOut() {
+    if (leaving) return; leaving = true;
+    try { sessionStorage.setItem('in4.bye', '1'); } catch {}
+    await leave();
+  }
+  setInterval(() => { if (stale()) idleOut(); }, 30000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && stale()) idleOut(); });
+  async function leave() {
+    leaving = true;
+    try { if (window.In4Flush) await Promise.race([window.In4Flush(), new Promise(r => setTimeout(r, 2500))]); } catch {}
+    forget(); location.href = ROOT + 'app/'; if (PAGE === 'me') location.reload();
+  }
+  addEventListener('storage', e => { if (e.key === TK && !leaving && (e.newValue || '') !== (e.oldValue || '')) location.reload(); });
+
+  /* ---------- дані меню ---------- */
+  const BASE = [
+    { id: 'urok1', title: 'Урок 1 · Привіт, Python!', kind: 'lesson', url: 'urok-01.html', open: true },
+    { id: 'pr17', title: 'Практична №17 · Перші програми', kind: 'practice', url: 'praktychna-17.html', open: true }];
+  const KIND = [['lesson', 'Уроки', '#3a5ff0'], ['practice', 'Практичні', '#f2559b'], ['lab', 'Лабораторія', '#9b7bf0']];
+  let lessons = json(LS); if (!Array.isArray(lessons) || !lessons.length || !lessons[0].url) lessons = BASE;
+  let me = json(ME); if (!get(TK)) me = null;
+  const admin = () => !!get('in4.admin');
+  const CH = '<svg class="ch" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const LINKS = [['home', 'Головна', ''], ['*', 'Уроки'], ['code', 'Редактор', 'code/'], ['lb', 'Рейтинг', 'app/#lb'], ['shop', 'Магазин', 'app/#shop'], ['news', 'Новини', 'novyny.html'], ['about', 'Про in4', 'oznaiomlennia.html']];
+  let page = PAGE;
+  const cur = id => id === page ? ' aria-current="page"' : '';
+  const isLesson = () => lessons.some(l => l.id === page);
+  const safe = u => /^[\w./#-]+$/.test(u || '') ? u : '';
+  const item = l => {
+    const [t, ...s] = l.title.split(' · '), sub = s.join(' · '), can = l.open || admin();
+    const inner = `<b>${l.open ? '' : '🔒 '}${esc(t)}</b><small>${esc(sub || (l.open ? '' : 'незабаром'))}</small>`;
+    return can && safe(l.url) ? `<a class="sh-ls${l.open ? '' : ' off'}" href="${ROOT + safe(l.url)}"${cur(l.id)}>${inner}</a>` : `<span class="sh-ls off" title="Вчитель відкриє пізніше">${inner}</span>`;
+  };
+  const byKind = k => lessons.filter(l => l.kind === k);
+
+  /* ---------- обличчя робота: знімок з кабінету або проста іконка ---------- */
+  const HOOD = { blue: '#3a5ff0', orange: '#ff7a1a', lime: '#b9e83a', white: '#eef0f4', black: '#1c1e23', red: '#ff4632', pink: '#f2559b', teal: '#18b8b0', yellow: '#ffc928', sky: '#6ec6ff', violet: '#9b7bf0', mint: '#7fe3b8' };
+  const avKey = a => { a = a || {}; return [a.hoodie, a.accent, a.emotion, a.costume].join('|'); };
+  function face() {
+    const f = json('in4.face');
+    if (me && f && f.id === me.id && f.key === avKey(me.avatar) && /^data:image\/(png|webp|jpeg);base64,[\w+/=]+$/.test(f.src)) return `<img alt="" src="${f.src}">`;
+    const c = HOOD[(me && me.avatar || {}).hoodie] || HOOD.blue;
+    return `<svg viewBox="0 0 38 38" aria-hidden="true"><rect x="5" y="7" width="28" height="25" rx="5" fill="${c}"/><rect x="9" y="12" width="20" height="14" rx="2.5" fill="#0b0f16"/><path d="M14 16v5M24 16v5" stroke="#4fd6ff" stroke-width="3"/></svg>`;
+  }
+  const xp = () => { const a = me.level_from || 0, b = me.level_to || a + 1; return `<div class="sh-xp"><div><i style="width:${Math.max(0, Math.min(100, 100 * (me.xp - a) / (b - a)))}%"></i></div>${fmt(me.xp - a)} з ${fmt(b - a)} XP до ${me.level + 1} рівня</div>`; };
+  const coin = `<img src="${ROOT}app/assets/baitsy.svg" alt="Байтси">`;
+
+  /* ---------- шапка ---------- */
+  const bar = document.createElement('div'); bar.className = 'sh-bar'; bar.setAttribute('role', 'banner');
+  function draw() {
+    const opened = bar.classList.contains('open'), exp = [...bar.querySelectorAll('.sh-mob [aria-expanded=true]')].map(b => b.dataset.k);
+    const nav = LINKS.map(([id, t, u]) => id === '*'
+      ? `<div class="sh-it" data-h><button class="sh-l" type="button" aria-expanded="false" ${isLesson() ? 'aria-current="page"' : ''}>${t} ${CH}</button><div class="sh-drop sh-mega">${KIND.map(([k, n, c]) => `<div><div class="sh-gt"><i style="background:${c}"></i>${n}</div>${byKind(k).map(item).join('') || '<span class="sh-ls off"><small>Незабаром</small></span>'}</div>`).join('')}</div></div>`
+      : `<a class="sh-l" href="${ROOT + u}"${cur(id)}>${t}</a>`).join('');
+    const pl = [['👤', 'Профіль', 'app/#me'], ['🤖', 'Мій робот', 'app/#bot'], ['🛍️', 'Магазин', 'app/#shop'], ['🏆', 'Рейтинг', 'app/#lb'], ['💡', 'Запропонувати ідею', 'app/#ideas']];
+    const right = me
+      ? `<div class="sh-it"><button class="sh-me" type="button" aria-expanded="false" aria-label="Мій профіль"><span class="sh-av">${face()}</span><span class="sh-n"><b>${esc(me.nickname || 'Без нікнейму')}</b><small>${me.level} рівень</small></span><span class="sh-c" data-cb>${coin}<span data-cn>${fmt(me.coins)}</span></span></button>
+          <div class="sh-drop sh-pd">${xp()}${pl.map(([i, t, u]) => `<a class="sh-ls" href="${ROOT + u}"><span>${i}</span>${t}</a>`).join('')}<button class="sh-ls out" type="button" data-out><span>⎋</span>Вийти</button></div></div>
+         <span class="sh-chip"><span class="sh-lv">Рів. ${me.level}</span><span class="sh-c" data-cb>${coin}<span data-cn>${fmt(me.coins)}</span></span></span>`
+      : `${admin() ? `<a class="sh-l" href="${ROOT}app/admin.html">Адмінка</a>` : ''}<a class="sh-login" href="${ROOT}app/?next=${encodeURIComponent(location.pathname + location.hash)}" data-login>Увійти</a>`;
+    const mob = `${me ? `<div class="sh-mcard"><div class="r"><span class="sh-av">${face()}</span><span class="sh-n"><b>${esc(me.nickname || 'Без нікнейму')}</b><small>${me.level} рівень</small></span><span class="sh-c">${coin}<span data-cn>${fmt(me.coins)}</span></span></div>${xp()}
+        <div class="g"><a href="${ROOT}app/#me">👤 Профіль</a><a href="${ROOT}app/#bot">🤖 Робот</a><a href="${ROOT}app/#ideas">💡 Ідея</a><button type="button" data-out>⎋ Вийти</button></div></div>` : ''}
+      ${LINKS.map(([id, t, u]) => id === '*'
+        ? `<button class="m" type="button" data-k="all" aria-expanded="${exp.includes('all') || (!opened && isLesson())}">${t} ${CH}</button><div class="sub">${KIND.map(([k, n]) => `<button class="m" type="button" data-k="${k}" aria-expanded="${exp.includes(k) || (!opened && (lessons.find(l => l.id === page) || {}).kind === k)}">${n} ${CH}</button><div class="sub">${byKind(k).map(item).join('') || '<span class="sh-ls off"><small>Незабаром</small></span>'}</div>`).join('')}</div>`
+        : `<a class="m" href="${ROOT + u}"${cur(id)}>${t}</a>`).join('')}`;
+    bar.innerHTML = `<div class="sh-in"><a class="sh-logo" href="${ROOT}" aria-label="in4матика — на головну">in<b>4</b></a><nav class="sh-nav" aria-label="Головне меню">${nav}</nav><span class="sh-sp"></span>${right}
+      <button class="sh-bg" type="button" aria-label="Меню" aria-expanded="${opened}"><i></i><i></i><i></i></button></div><nav class="sh-mob" aria-label="Меню">${mob}</nav>`;
+  }
+  const closeDrops = x => bar.querySelectorAll('.sh-it.on').forEach(i => { if (i !== x) { i.classList.remove('on'); i.querySelector('button').setAttribute('aria-expanded', 'false'); } });
+  const drop = (i, on) => { closeDrops(i); i.classList.toggle('on', on); i.querySelector('button').setAttribute('aria-expanded', on); };
+  const menu = on => { bar.classList.toggle('open', on); bar.querySelector('.sh-bg').setAttribute('aria-expanded', on); document.documentElement.classList.toggle('sh-lock', on); };
+  bar.addEventListener('click', e => {
+    const t = e.target;
+    if (t.closest('[data-out]')) { t.closest('[data-out]').disabled = true; return leave(); }
+    if (t.closest('.sh-bg')) return menu(!bar.classList.contains('open'));
+    const lg = t.closest('[data-login]');
+    if (lg && document.getElementById('login') && document.getElementById('meOut')) { e.preventDefault(); return document.getElementById('meOut').click(); }
+    const m = t.closest('.sh-mob button.m'); if (m) return m.setAttribute('aria-expanded', m.getAttribute('aria-expanded') !== 'true');
+    const b = t.closest('.sh-it>button'); if (b) { const i = b.parentElement; return drop(i, i.hasAttribute('data-h') && e.detail && matchMedia('(hover:hover)').matches ? true : !i.classList.contains('on')); }
+    if (t.closest('a')) { menu(false); closeDrops(); }
+  });
+  let ht;
+  bar.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const i = e.target.closest('.sh-it[data-h]'); clearTimeout(ht); if (i) { if (!i.classList.contains('on')) drop(i, true); } });
+  bar.addEventListener('pointerout', e => { if (e.pointerType !== 'mouse') return; const i = e.target.closest('.sh-it[data-h]'); if (i && !i.contains(e.relatedTarget)) ht = setTimeout(() => drop(i, false), 180); });
+  document.addEventListener('click', e => { if (!bar.contains(e.target)) closeDrops(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') { closeDrops(); if (bar.classList.contains('open')) menu(false); } });
+
+  /* ---------- підвал ---------- */
+  const foot = document.createElement('div'); foot.className = 'sh-foot'; foot.setAttribute('role', 'contentinfo');
+  function drawFoot() {
+    const li = (t, u) => `<li><a href="${ROOT + u}">${t}</a></li>`;
+    foot.innerHTML = `<div class="sh-fi"><div><a class="sh-logo" href="${ROOT}" aria-label="in4матика — на головну">in<b>4</b></a>
+        <p>Розробив Смотріч Олександр, вчитель інформатики Чорноморського Ліцею №2. Створено на основі підручника інформатики для 7 класу авторів Інни Тріщук та Олександра Лазарця.</p>
+        <a class="sh-yt" href="https://www.youtube.com/@Smotrich_Computer_Science" target="_blank" rel="noopener"><svg viewBox="0 0 30 22" aria-hidden="true"><rect width="30" height="22" rx="6" fill="#fff"/><path d="M12 6.5v9l8-4.5z" fill="#e3002d"/></svg>YouTube-канал вчителя</a></div>
+      <div><h2>Навчання</h2><ul>${lessons.filter(l => l.open && safe(l.url)).map(l => li(esc(l.title.split(' · ')[0]), safe(l.url))).join('')}${li('Редактор Python', 'code/')}</ul></div>
+      <div><h2>Гра</h2><ul>${li('Мій кабінет', 'app/#me')}${li('Рейтинг', 'app/#lb')}${li('Магазин', 'app/#shop')}${li('Запропонувати ідею', 'app/#ideas')}</ul></div>
+      <div><h2>Платформа</h2><ul>${li('Головна', '')}${li('Новини', 'novyny.html')}${li('Про in4матику', 'oznaiomlennia.html')}${li('Для вчителя', 'app/admin.html')}</ul></div></div>
+      <div class="sh-fb"><span>© In4matika 2027. All rights reserved.</span><a href="${ROOT}privacy.html">Політика конфіденційності</a></div>`;
+  }
+  function note(t) { const n = document.createElement('div'); n.className = 'sh-note'; n.setAttribute('role', 'status'); n.textContent = t; document.body.append(n); setTimeout(() => n.remove(), 7000); }
+
+  document.documentElement.classList.add('has-sh');
+  draw(); el.after(bar); drawFoot();
+  const ready = () => {
+    document.body.append(foot);
+    try { if (sessionStorage.getItem('in4.bye')) { bye = true; sessionStorage.removeItem('in4.bye'); } } catch {}
+    if (bye) note('Минула година без дій, тому ми вийшли з акаунта. Увійди ще раз — весь прогрес збережено.');
+  };
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', ready) : ready();
+
+  function set(m) {
+    if (!m) { me = null; put(ME, null); return draw(); }
+    if (m.level == null) return;
+    me = { id: m.id, nickname: m.nickname, xp: m.xp, coins: m.coins == null && me ? me.coins : m.coins, level: m.level, level_from: m.level_from, level_to: m.level_to, avatar: m.avatar };
+    put(ME, JSON.stringify(me)); if (!get(ACT)) put(ACT, Date.now()); draw();
+  }
+  const shown = sel => [...bar.querySelectorAll(sel)].find(x => x.offsetParent) || bar.querySelector(sel);
+  window.In4Shell = {
+    set, logout: leave, avKey,
+    page(p) { page = p; draw(); },
+    face(src) { if (me) { put('in4.face', JSON.stringify({ id: me.id, key: avKey(me.avatar), src })); draw(); } },
+    needFace() { const f = json('in4.face'); return !!me && !(f && f.id === me.id && f.key === avKey(me.avatar)); },
+    coinBox: () => shown('[data-cb]'),
+    coins(n) { bar.querySelectorAll('[data-cn]').forEach(x => { x.textContent = fmt(n); }); },
+    bump() { const b = shown('[data-cb]'); if (b) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); } }
+  };
+  rpc('lessons_state').then(l => { if (Array.isArray(l) && l.length && l[0].url) { const j = JSON.stringify(l); if (j !== JSON.stringify(lessons)) { lessons = l; put(LS, j); draw(); drawFoot(); } } }).catch(() => {});
+  const tk = get(TK);
+  if (tk) rpc('student_brief', { p_token: tk }).then(m => { if (get(TK) === tk) set(m); }).catch(e => { if (e.hint === 'auth' || e.hint === 'blocked') { if (get(TK) === tk) put(TK, null); set(null); } });
+})();

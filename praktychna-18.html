@@ -25,9 +25,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;900&family=Manrope:wght@600;700;800&family=JetBrains+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="code/lib/codemirror.css">
-<link rel="stylesheet" href="practice/task.css">
+<link rel="stylesheet" href="practice/task.css?v=18">
+<link rel="stylesheet" href="site/shell.css?v=18">
 </head>
 <body data-lesson="pr18" data-soft="1">
+<script src="site/shell.js?v=18" data-page="pr18"></script>
 <header class="hud">
   <a class="logo" href="index.html" aria-label="in4матика — на головну">in<b>4</b></a>
   <span class="ttl">Практична №18</span>
@@ -53,7 +55,6 @@
 
 <main class="tasks" id="tasks"></main>
 
-<p class="foot">Створено на основі підручника інформатики для 7 класу (І. Тріщук, О. Лазарець), тема 18, с. 169–171. · <a href="urok-04.html">← До уроку 4</a> · <a href="code/">🐍 Вільний редактор</a></p>
 
 <div class="win" id="win" role="dialog" aria-modal="true" aria-labelledby="wTitle">
   <canvas class="cf" id="cf"></canvas>
@@ -86,7 +87,8 @@
 <script src="code/lib/matchbrackets.js"></script>
 <script src="code/lib/skulpt.min.js"></script>
 <script src="code/lib/skulpt-stdlib.js"></script>
-<script src="practice/task.js"></script>
+<script src="practice/hints.js?v=18"></script>
+<script src="practice/task.js?v=18"></script>
 <script>
 {let d='';for(let k=0;k<32;k++){const r=k%2?31:50,a=k/32*Math.PI*2;d+=(k?'L':'M')+(50+Math.cos(a)*r).toFixed(1)+' '+(50+Math.sin(a)*r).toFixed(1)}document.getElementById('wb').setAttribute('d',d+'Z')}
 

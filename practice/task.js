@@ -63,30 +63,35 @@ async function drawSample(cv, code) {
   try { await document.fonts.load('400 15px "JetBrains Mono"'); } catch {}
   const lines = code.split('\n'), fs = touch && innerWidth < 500 ? 13 : 15, lh = Math.round(fs * 1.65), font = `${fs}px "JetBrains Mono", Menlo, monospace`;
   const g = cv.getContext('2d'); g.font = font;
-  const cw = g.measureText('M').width, gut = cw * 3.2;
-  const W = Math.ceil(gut + cw * Math.max(...lines.map(l => l.length)) + 8), H = lines.length * lh + 6, dpr = Math.min(3, devicePixelRatio || 1);
-  cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
-  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.font = font; g.textBaseline = 'middle';
-  let inStr = false; // багаторядкові рядки """…"""
+  const cw = g.measureText('M').width, gut = cw * 3.2, box = cv.parentElement.clientWidth - 28;
+  const max = Math.max(16, Math.floor(((box > 100 ? box : 420) - gut - 6) / cw));
+  // символи з кольором → довгі рядки переносимо, щоб зразок не треба було гортати
+  const rows = []; let inStr = false;
   lines.forEach((l, i) => {
-    const y = i * lh + lh / 2 + 3;
-    g.fillStyle = '#9aa3c7'; g.textAlign = 'right'; g.fillText(String(i + 1), gut - cw, y); g.textAlign = 'left';
-    let x = gut;
-    if (inStr) {
-      const end = l.indexOf('"""');
-      const part = end < 0 ? l : l.slice(0, end + 3);
-      g.fillStyle = '#2e8b57'; g.fillText(part, x, y); x += cw * part.length;
-      if (end < 0) return; inStr = false; l = l.slice(end + 3);
-    }
-    for (const [t, c, isC] of tokens(l)) {
-      g.fillStyle = c; g.font = (isC ? 'italic ' : '') + font; g.fillText(t, x, y); x += cw * t.length;
-      if (t === '"""' || t === "'''") inStr = !inStr;
-    }
+    const ch = [];
+    if (inStr) { const end = l.indexOf('"""'), part = end < 0 ? l : l.slice(0, end + 3); for (const c of part) ch.push([c, '#2e8b57', false]); if (end >= 0) inStr = false; l = end < 0 ? '' : l.slice(end + 3); }
+    for (const [t, c, isC] of tokens(l)) { for (const x of t) ch.push([x, c, isC]); if (t === '"""' || t === "'''") inStr = !inStr; }
+    let p = 0, first = true;
+    do {
+      const w = first ? max : max - 2; let e = Math.min(ch.length, p + w);
+      if (e < ch.length) { let k = e; while (k > p + w * .5 && ch[k - 1][0] !== ' ') k--; if (k > p + w * .5) e = k; }
+      rows.push({ n: first ? i + 1 : 0, ch: ch.slice(p, e) }); p = e; first = false;
+    } while (p < ch.length);
+  });
+  const W = Math.ceil(gut + cw * Math.max(...rows.map(r => r.ch.length + (r.n ? 0 : 2))) + 8), H = rows.length * lh + 6, dpr = Math.min(3, devicePixelRatio || 1);
+  cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.textBaseline = 'middle';
+  rows.forEach((r, i) => {
+    const y = i * lh + lh / 2 + 3; let x = gut + (r.n ? 0 : cw * 2);
+    g.font = font; g.fillStyle = '#7b84a8'; g.textAlign = 'right'; g.fillText(r.n ? String(r.n) : '↪', r.n ? gut - cw : gut + cw, y); g.textAlign = 'left';
+    for (const [c, col, isC] of r.ch) { g.fillStyle = col; g.font = (isC ? 'italic ' : '') + font; g.fillText(c, x, y); x += cw; }
   });
 }
+let smpW = innerWidth, smpT;
+addEventListener('resize', () => { if (Math.abs(innerWidth - smpW) < 30) return; smpW = innerWidth; clearTimeout(smpT); smpT = setTimeout(() => L && L.tasks.forEach(t => { const cv = $('#t-' + t.id + ' .sample canvas'); if (cv) drawSample(cv, t.sample); }), 250); });
 
 /* ---------- запуск Python (Skulpt) ---------- */
-function explain(err) {
+function explain(err, code) {
   const raw = err && err.toString ? err.toString() : String(err);
   const type = (raw.match(/^(\w+)/) || [])[1] || '';
   let line = null; try { if (err.traceback && err.traceback.length) line = err.traceback[0].lineno; } catch {}
@@ -96,7 +101,7 @@ function explain(err) {
   if (type === 'SyntaxError' && /EOF|parenthes|bracket|string/i.test(raw)) hint = 'Не закрита дужка або лапка. Перевір, чи всі ( ) " " \' \' мають пару.';
   else if (type === 'SyntaxError') hint = 'Синтаксична помилка: зайва чи пропущена дужка, лапка, кома або двокрапка.';
   else if (type === 'IndentationError' || /indent/i.test(raw)) hint = 'Зайвий пробіл на початку рядка або неправильний відступ.';
-  else if (type === 'NameError' && nm) hint = `Python не знає «${nm}». Перевір написання (великі й малі літери різні) або лапки навколо тексту.`;
+  else if (type === 'NameError' && nm) hint = (window.In4Hints && In4Hints.name(nm, code || '')) || `Python не знає «${nm}». Перевір написання (великі й малі літери різні) або лапки навколо тексту.`;
   else if (type === 'TypeError' && /concaten|unsupported operand/i.test(raw)) hint = 'Не можна додавати текст і число через «+». Використай кому в print або str().';
   else if (type === 'TypeError') hint = 'Неправильний тип даних або аргументи команди.';
   else if (type === 'ZeroDivisionError') hint = 'Ділення на нуль.';
@@ -115,6 +120,7 @@ function pyToJs(v) {
 async function runPy(code, out, askInput, modules) {
   let text = '', outOnly = '';
   const print = (s, cls) => { const e = document.createElement('span'); if (cls) e.className = cls; e.textContent = s; out.appendChild(e); out.scrollTop = out.scrollHeight; };
+  const pre = window.In4Hints && In4Hints.precheck(code); if (pre) return { ok: false, text, outOnly, err: pre };
   Sk.configure({
     output: s => { text += s; outOnly += s; print(s); }, __future__: Sk.python3,
     read: x => { const m = modules && Object.keys(modules).find(k => x === `./${k}.py` || x === `${k}.py` || x.endsWith(`/${k}.py`)); if (m) return modules[m];
@@ -127,7 +133,7 @@ async function runPy(code, out, askInput, modules) {
     const g = {};
     for (const k in mod.$d) { if (k.startsWith('__')) continue; const v = pyToJs(mod.$d[k]); if (v) g[k.replace(/_\$r[nw]\$$/, '')] = v; }
     return { ok: true, text, outOnly, g };
-  } catch (e) { return { ok: false, text, outOnly, err: explain(e) }; }
+  } catch (e) { return { ok: false, text, outOnly, err: explain(e, code) }; }
 }
 
 /* ---------- стан ---------- */
@@ -142,6 +148,7 @@ function hud() {
   const n = L.tasks.length, d = L.tasks.filter(t => doneSet.has(t.id)).length;
   $$('.dots a').forEach(a => a.classList.toggle('done', doneSet.has(a.dataset.id)));
   $('#prog').textContent = `${d}/${n}`;
+  if (window.In4Shell) In4Shell.set(me);
   if (me) {
     $('#meIn').hidden = false; $('#meOut').hidden = true;
     $('#meLv').textContent = (me.nickname ? me.nickname + ' · ' : '') + 'Рів. ' + levelOf(me.xp);
@@ -152,6 +159,7 @@ function hud() {
   $$('.task').forEach(el => el.classList.toggle('done', doneSet.has(el.dataset.id)));
   document.body.classList.toggle('locked', !me);
 }
+function setCoins(n) { $('#meCoins').textContent = n; if (window.In4Shell) In4Shell.coins(n); }
 function lockAll() {
   L.tasks.forEach(t => { if (t._cm) { t._load = true; t._cm.setValue(''); t._load = false; t._cm.setOption('readOnly', 'nocursor'); t._st && Object.assign(t._st, { typed: 0, pastes: 0, tries: 0, ms: 0, runs: 0 }); t._status(''); } });
   doneSet = new Set(); me = null; uid = null; hud();
@@ -216,6 +224,7 @@ async function logout() {
 
 /* ---------- збереження чернеток ---------- */
 async function flushAll() { await Promise.all(L.tasks.filter(t => t._dirty).map(t => t._push(true))); }
+window.In4Flush = () => (me ? flushAll() : null);   // спільна шапка зберігає код перед виходом
 addEventListener('online', () => { if (me) { flushAll(); claimPending(); } });
 addEventListener('pagehide', () => {
   if (!token || !me) return;
@@ -278,7 +287,7 @@ function countUp(el, from, to, ms, pre = '') {
   (function f(t) { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = pre + Math.round(from + (to - from) * e); if (k < 1) requestAnimationFrame(f); })(t0);
 }
 function flyCoins(from, n, onEach) {
-  const to = $('#meCoinsBox').getBoundingClientRect(), tx = to.left + 14, ty = to.top + to.height / 2 - 15;
+  const to = ((window.In4Shell && In4Shell.coinBox()) || $('#meCoinsBox')).getBoundingClientRect(), tx = to.left + 14, ty = to.top + to.height / 2 - 15;
   for (let i = 0; i < n; i++) {
     const c = document.createElement('img'); c.src = COIN; c.className = 'fly'; c.alt = '';
     const sx = from.left + from.width / 2 + (Math.random() - .5) * 80, sy = from.top + from.height / 2 + (Math.random() - .5) * 30;
@@ -322,10 +331,10 @@ function celebrate(task, r, before, fromPending) {
   setTimeout(() => { countUp($('#wX'), 0, xp, 900, '+'); countUp($('#wC'), 0, coins, 900, '+'); }, 250);
   if (logged) {
     const coinsBefore = before ? before.coins : me.coins - coins, n = Math.min(10, Math.max(4, Math.round(coins / 2)));
-    let shown = coinsBefore; $('#meCoins').textContent = shown;
+    let shown = coinsBefore; setCoins(shown);
     flyCoins($('#wC').getBoundingClientRect(), n, i => {
       coinTick(); shown = i === n - 1 ? me.coins : Math.round(coinsBefore + (coins * (i + 1)) / n);
-      $('#meCoins').textContent = shown; const b = $('#meCoinsBox'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
+      setCoins(shown); window.In4Shell && In4Shell.bump();
     });
     setTimeout(hud, 1600);
   }
@@ -367,7 +376,7 @@ function buildTask(task) {
       <div class="lock"><div><b>🔒</b><p>Увійди своїм кодом, щоб почати. Прогрес зберігається після кожного завдання.</p><button class="pill p-lime lg" type="button">Увійти</button></div></div>
     </div>`;
   $('.lock .lg', el).onclick = () => openLogin();
-  if (task.sample) drawSample($('canvas', el), task.sample);
+  if (task.sample) requestAnimationFrame(() => drawSample($('canvas', el), task.sample));
 
   const st = { typed: 0, pastes: 0, tries: 0, ms: 0, runs: 0 };
   task._st = st;
@@ -471,7 +480,9 @@ function buildTask(task) {
       if (res.err.line) cm.addLineClass(res.err.line - 1, 'background', 'errline');
       lis.forEach(li => li.className = '');
     } else {
-      const ctx = { code, runs, out: res.text, lines: res.text.split('\n').map(s => s.trim()).filter(Boolean), g: res.g, num: k => res.g[k] && (res.g[k].t === 'int' || res.g[k].t === 'float') ? res.g[k].v : null };
+      const G = res.g;   // p замість P (і навпаки) — не помилка, якщо програма працює
+      Object.keys(G).filter(k => k.length === 1).forEach(k => { const o = k === k.toLowerCase() ? k.toUpperCase() : k.toLowerCase(); if (!(o in G)) Object.defineProperty(G, o, { value: G[k], enumerable: false }); });
+      const ctx = { code, runs, out: res.text, lines: res.text.split('\n').map(s => s.trim()).filter(Boolean), g: G, num: k => G[k] && (G[k].t === 'int' || G[k].t === 'float') ? G[k].v : null };
       let marks = [];
       try { marks = task.check(ctx); } catch (e) { marks = task.req.map(() => false); }
       lis.forEach((li, i) => li.className = marks[i] ? 'y' : 'n');
@@ -480,7 +491,7 @@ function buildTask(task) {
       if (!ok) {
         m.className = 'bad';
         const first = task.req[marks.findIndex(x => !x)];
-        m.innerHTML = 'Майже! Програма працює, але ще не все з умов виконано: <b>' + first.replace(/<[^>]+>/g, '') + '</b>';
+        m.innerHTML = 'Майже! Програма працює, але ще не все з умов виконано: <b>' + first.replace(/<[^>]+>/g, '') + '</b>. Порівняй результат на екрані з умовою ліворуч.';
         out.appendChild(m);
       } else {
         m.className = 'good'; m.textContent = '✓ Усе правильно!'; out.appendChild(m);

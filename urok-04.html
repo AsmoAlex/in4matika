@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;900&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="code/lib/codemirror.css">
-<link rel="stylesheet" href="lesson/lesson.css">
+<link rel="stylesheet" href="lesson/lesson.css?v=18">
 <style>
 .ex{margin-top:12px;font-weight:700;color:#3d4466;background:var(--soft);border-radius:14px;padding:10px 14px}
 .row3{display:flex;justify-content:center;margin-top:14px;flex-wrap:wrap}
@@ -62,9 +62,11 @@
 .fn small{display:block;font-weight:700;color:#5b6385;margin-top:4px}
 .fn code{background:none;padding:0}
 </style>
+<link rel="stylesheet" href="site/shell.css?v=18">
 </head>
 <body data-lesson="urok4">
-<header class="hud">
+<script src="site/shell.js?v=18" data-page="urok4"></script>
+<header class="hud hud-l">
   <a class="logo" href="index.html" aria-label="in4матика — на головну">in<b>4</b></a>
   <span class="ttl">Урок 4 · Модулі math і random</span>
   <nav class="gstars" aria-label="Ігри уроку"></nav>
@@ -194,7 +196,7 @@ print('S =', S)</textarea></div>
   <div class="wrap">
     <h2 class="h2">Далі — <span style="color:var(--pink)">Практична №18</span>: усе разом</h2>
     <div class="next"><a class="pill p-pink" href="praktychna-18.html">Практична №18 →</a><a class="pill" href="urok-03.html">← Урок 3</a><a class="pill p-ink" style="border:2px solid #fff" href="index.html">На головну</a></div>
-    <p class="foot">За підручником «Інформатика. 7 клас» (І. Тріщук, О. Лазарець), тема 18. · <a href="privacy.html">Політика конфіденційності</a> · © In4matika 2027</p>
+    <p class="foot">За підручником «Інформатика. 7 клас» (І. Тріщук, О. Лазарець), тема 18.</p>
   </div>
 </section>
 
@@ -205,7 +207,8 @@ print('S =', S)</textarea></div>
 <script src="code/lib/skulpt.min.js"></script>
 <script src="code/lib/skulpt-stdlib.js"></script>
 <script src="code/lib/three.min.js"></script>
-<script src="lesson/lesson.js"></script>
+<script src="practice/hints.js?v=18"></script>
+<script src="lesson/lesson.js?v=18"></script>
 <script src="lesson/urok-04.js"></script>
 <script>
 In4Lesson.init({ lesson: 'urok4', games: [
@@ -215,7 +218,7 @@ In4Lesson.init({ lesson: 'urok4', games: [
   { id: 'g4-quiz', title: 'Підсумковий квіз', xp: 10, coins: 5, bonus3: 5 }
 ]});
 </script>
-<script src="practice/state.js"></script>
+<script src="practice/state.js?v=18"></script>
 <script src="practice/track.js" data-kind="lesson" data-page="urok4"></script>
 </body>
 </html>

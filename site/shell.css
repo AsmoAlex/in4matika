@@ -1,0 +1,111 @@
+/* in4 — спільна шапка й підвал усього сайту (site/shell.js). Усі класи з префіксом sh- */
+:root{--shh:62px}
+@media(max-width:1040px){:root{--shh:56px}}
+html.has-sh{scroll-padding-top:calc(var(--shh) + 14px)}
+.sh-bar,.sh-bar *,.sh-foot,.sh-foot *{box-sizing:border-box;min-width:0}
+.sh-bar{position:sticky;top:0;z-index:74;height:var(--shh);background:#16161b;color:#fff;font:700 15px/1.2 "Manrope",system-ui,sans-serif;text-align:left;flex:none;width:100%}
+.sh-in{height:100%;max-width:1320px;margin:0 auto;padding:0 clamp(12px,2.4vw,28px);display:flex;align-items:center;gap:14px}
+.sh-bar a,.sh-foot a{color:inherit;text-decoration:none}
+.sh-bar button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0;margin:0}
+.sh-bar :focus-visible,.sh-foot :focus-visible{outline:3px solid #d3f75b;outline-offset:2px}
+.sh-logo{display:inline-flex;align-items:center;font:900 21px/1 "Unbounded","Arial Black",sans-serif;letter-spacing:-.05em;color:#fff;background:#3a5ff0;border-radius:.55em;padding:.34em .52em .38em;flex:none;transition:transform .2s}
+.sh-logo b{color:#d3f75b}.sh-logo:hover{transform:rotate(-4deg) scale(1.05)}
+.sh-nav{display:flex;align-items:center;gap:2px;height:100%}
+.sh-l{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 13px!important;border-radius:999px;white-space:nowrap;transition:background .15s}
+.sh-l:hover,.sh-it.on>.sh-l{background:#2d2d38}
+.sh-l[aria-current=page]{background:#d3f75b;color:#16161b}
+.sh-l .ch{width:9px;height:6px;transition:transform .2s;flex:none}
+.sh-it.on .ch{transform:rotate(180deg)}
+.sh-it{position:relative;height:100%;display:flex;align-items:center}
+.sh-sp{flex:1}
+/* випадні панелі */
+.sh-drop{position:absolute;top:calc(100% - 4px);left:0;background:#fff;color:#16161b;border-radius:22px;box-shadow:0 18px 50px rgba(0,0,0,.35);padding:16px;opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .16s,transform .16s,visibility .16s}
+.sh-it.on>.sh-drop{opacity:1;visibility:visible;transform:none}
+.sh-mega{display:grid;grid-template-columns:repeat(3,minmax(200px,1fr));gap:10px 18px;width:min(780px,calc(100vw - 40px))}
+.sh-gt{display:flex;align-items:center;gap:8px;font:900 12px/1 "Unbounded","Arial Black",sans-serif;text-transform:uppercase;margin:4px 0 8px;padding:0 10px}
+.sh-gt i{width:12px;height:12px;border-radius:4px;flex:none}
+.sh-ls{display:block;padding:9px 10px;border-radius:12px;line-height:1.25}
+a.sh-ls:hover{background:#eef1ff}
+.sh-ls b{display:block;font-weight:800}.sh-ls small{display:block;font-size:13px;font-weight:600;color:#5b6385}
+.sh-ls.off{color:#6f7793}.sh-ls.off small{color:#6f7793}
+.sh-ls[aria-current=page]{background:#d3f75b}.sh-ls[aria-current=page] small{color:#16161b}
+/* профіль */
+.sh-login{display:inline-flex;align-items:center;height:40px;padding:0 20px!important;border-radius:999px;background:#d3f75b!important;color:#16161b!important;font-weight:800!important;white-space:nowrap}
+.sh-me{display:flex;align-items:center;gap:10px;height:46px;padding:0 6px 0 5px!important;border-radius:999px;background:#2d2d38!important;transition:background .15s}
+.sh-me:hover{background:#3a3a48!important}
+.sh-av{width:38px;height:38px;border-radius:50%;background:#dfe5ff;overflow:hidden;flex:none;display:block}
+.sh-av img,.sh-av svg{width:100%;height:100%;display:block;object-fit:cover}
+.sh-n{display:grid;text-align:left;line-height:1.15;max-width:150px}
+.sh-n b{font-weight:800;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sh-n small{font-size:12px;font-weight:700;color:#d3f75b;white-space:nowrap}
+.sh-c{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px 0 6px;border-radius:999px;background:#16161b;color:#ffc928;font:900 14px/1 "Unbounded","Arial Black",sans-serif;white-space:nowrap}
+.sh-c img{width:23px;height:23px;display:block}
+.sh-c.bump{animation:shbump .4s}@keyframes shbump{40%{transform:scale(1.22)}}
+.sh-pd{left:auto;right:0;width:270px;padding:14px}
+.sh-pd .sh-ls{font-weight:800;display:flex;gap:10px;align-items:center;width:100%;text-align:left}
+.sh-pd .sh-ls:hover{background:#eef1ff}
+.sh-bar .sh-pd .sh-ls.out{color:#c2263a;padding:9px 10px}
+.sh-xp{padding:4px 10px 12px;font-size:13px;font-weight:700;color:#5b6385}
+.sh-xp div{height:10px;border-radius:99px;background:#eef1ff;overflow:hidden;margin-bottom:6px}
+.sh-xp i{display:block;height:100%;border-radius:99px;background:#3a5ff0}
+/* бургер */
+.sh-bg{display:none;width:44px;height:44px;border-radius:14px;background:#2d2d38!important;place-items:center;flex:none}
+.sh-bg i{display:block;width:20px;height:2.5px;border-radius:2px;background:#fff;transition:transform .2s,opacity .2s;margin:2.2px auto}
+.sh-bar.open .sh-bg i:nth-child(1){transform:translateY(6.9px) rotate(45deg)}.sh-bar.open .sh-bg i:nth-child(2){opacity:0}.sh-bar.open .sh-bg i:nth-child(3){transform:translateY(-6.9px) rotate(-45deg)}
+.sh-mob{display:none}
+@media(max-width:1040px){
+ .sh-nav,.sh-in>.sh-it{display:none}
+ .sh-bg{display:grid;align-content:center}
+ .sh-chip{display:flex!important}
+ .sh-mob{display:block;position:fixed;left:0;right:0;top:var(--shh);bottom:0;background:#16161b;overflow-y:auto;overscroll-behavior:contain;padding:10px 14px 40px;opacity:0;visibility:hidden;transform:translateY(-8px);transition:opacity .18s,transform .18s,visibility .18s}
+ .sh-bar.open .sh-mob{opacity:1;visibility:visible;transform:none}
+ .sh-mob .m{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:50px;padding:0 14px;border-radius:14px;font-size:18px;font-weight:800;text-align:left}
+ .sh-mob .m[aria-current=page]{background:#d3f75b;color:#16161b}
+ .sh-mob .m .ch{width:14px;height:9px;transition:transform .2s}.sh-mob .m[aria-expanded=true] .ch{transform:rotate(180deg)}
+ .sh-mob .sub{display:none;margin:0 0 6px 14px;border-left:3px solid #2d2d38;padding-left:8px}
+ .sh-mob .m[aria-expanded=true]+.sub{display:block}
+ .sh-mob .sub .m{font-size:16px;min-height:46px}
+ .sh-mob .sub .sh-ls{padding:10px 14px}
+ .sh-mob .sh-ls small,.sh-mob .sh-ls.off,.sh-mob .sh-ls.off small{color:#a9afc6}.sh-mob a.sh-ls:hover{background:#2d2d38}
+ .sh-mob .sh-ls[aria-current=page],.sh-mob .sh-ls[aria-current=page] small{color:#16161b}
+ .sh-mcard{background:#2d2d38;border-radius:20px;padding:14px;margin-bottom:10px}
+ .sh-mcard .r{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+ .sh-mcard .sh-av{width:54px;height:54px}.sh-mcard .sh-n{flex:1;max-width:none}.sh-mcard .sh-n b{font-size:18px}.sh-mcard .sh-n small{font-size:14px}
+ .sh-mcard .sh-xp{padding:0;color:#c9cde0}.sh-mcard .sh-xp div{background:#16161b}.sh-mcard .sh-xp i{background:#d3f75b}
+ .sh-mcard .g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+ .sh-mcard .g>*{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;background:#3d3d4b;font-weight:800;font-size:15px}
+}
+.sh-chip{display:none;align-items:center;gap:6px}
+.sh-chip .sh-lv{font:900 12px/1 "Unbounded","Arial Black",sans-serif;color:#d3f75b;white-space:nowrap}
+html.sh-lock{overflow:hidden}
+/* підвал */
+.sh-foot{background:#16161b;color:#fff;font:600 15px/1.5 "Manrope",system-ui,sans-serif;text-align:left;width:100%;flex:none;position:sticky;top:100vh;z-index:1}
+html.has-sh body{min-height:100vh}
+.sh-fi{max-width:1320px;margin:0 auto;padding:46px clamp(16px,3vw,36px) 30px;display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));gap:30px clamp(20px,3vw,48px)}
+.sh-foot .sh-logo{font-size:30px}
+.sh-foot p{margin:16px 0 0;color:#b9bfd4;font-size:14px;max-width:44ch}
+.sh-foot h2{font:900 13px/1.2 "Unbounded","Arial Black",sans-serif;text-transform:uppercase;letter-spacing:0;margin:0 0 10px;color:#d3f75b}
+.sh-foot ul{list-style:none;margin:0;padding:0}
+.sh-foot li a,.sh-foot li span{display:inline-block;padding:4px 0}
+.sh-foot li a:hover{color:#d3f75b}
+.sh-foot li span{color:#8e95ae}
+.sh-yt{display:inline-flex!important;align-items:center;gap:10px;background:#e3002d;color:#fff!important;font-weight:800;border-radius:999px;padding:9px 18px 9px 11px!important;margin-top:18px}
+.sh-yt svg{width:28px;height:20px}
+.sh-fb{border-top:1px solid #33333f;padding:16px clamp(16px,3vw,36px) 22px;max-width:1320px;margin:0 auto;display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:space-between;font-size:13px;color:#b9bfd4}
+.sh-fb a{text-decoration:underline;text-underline-offset:3px}
+.has-dock .sh-foot{padding-bottom:70px}
+.slides .sh-foot{display:none}
+@media(max-width:860px){.sh-fi{grid-template-columns:1fr 1fr}.sh-fi>:first-child{grid-column:1/-1}}
+.sh-note{position:fixed;left:50%;top:calc(var(--shh) + 14px);transform:translateX(-50%);z-index:120;background:#16161b;color:#fff;border:3px solid #d3f75b;font:700 15px/1.4 "Manrope",system-ui,sans-serif;border-radius:18px;padding:12px 18px;width:max-content;max-width:min(440px,calc(100vw - 28px));text-align:center}
+/* сторінки: внутрішні смужки під спільною шапкою */
+.has-sh .hud{top:var(--shh)}
+.has-sh .hud .logo,.has-sh .hud .me,.has-sh .hud #meOut{display:none!important}
+.has-sh .hud.hud-l{display:none}
+@media(max-width:470px){.has-sh .hud .dots{display:flex;flex-wrap:nowrap;overflow-x:auto;margin:0;scrollbar-width:none}}
+@media (prefers-reduced-motion:reduce){.sh-bar *,.sh-foot *{transition:none!important;animation:none!important}}
+@media print{.sh-bar,.sh-foot{display:none}}
+.has-sh .dme{display:none!important}
+.has-sh.slides .sh-bar{position:fixed;left:0;top:0}
+.has-sh.slides [data-name].cur,.has-sh.slides .sl-cur{inset:var(--shh) 0 0 0}
+.has-sh.slides .sl-cur{padding-top:34px}
+.has-sh #bar{top:var(--shh)}

@@ -45,7 +45,7 @@ a.pill:hover{transform:translateY(-3px) rotate(-2deg);box-shadow:0 6px 0 var(--i
 @keyframes spin{to{transform:rotate(360deg)}}@keyframes wob{50%{transform:rotate(14deg) scale(1.08)}}
 .rv{opacity:0;transform:translateY(40px) rotate(calc(var(--r,0deg) - 3deg));transition:opacity .8s,transform .9s cubic-bezier(.2,.85,.2,1);transition-delay:var(--d,0s)}.rv.in{opacity:1;transform:rotate(var(--r,0deg))}
 
-.hero{min-height:100svh;display:flex;flex-direction:column;color:#fff;background-image:linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px);background-size:34px 34px;overflow:hidden}
+.hero{min-height:calc(100svh - var(--shh));display:flex;flex-direction:column;color:#fff;background-image:linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px);background-size:34px 34px;overflow:hidden}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:18px;width:100%}
 .logo{display:inline-flex;align-items:center;font-family:var(--disp);font-weight:900;font-size:22px;line-height:1;color:#fff;background:var(--ink);border-radius:.55em;padding:.32em .5em .36em;text-decoration:none;letter-spacing:-.05em;white-space:nowrap;transition:transform .25s}.logo b{color:var(--lime)}.logo:hover{transform:rotate(-4deg) scale(1.05)}
 .center{flex:1;display:grid;place-items:center;text-align:center;padding:40px 0 60px}
@@ -81,12 +81,13 @@ a.les.intro-c{background:var(--pink);color:#fff;box-shadow:10px 10px 0 var(--ink
 
 a.les:hover{transform:translate(-4px,-6px) rotate(-1deg);box-shadow:16px 16px 0 var(--blue)}
 a.les.prac{background:var(--pink);box-shadow:10px 10px 0 var(--ink)}a.les.prac:hover{box-shadow:16px 16px 0 var(--ink)}
+a.les.lab{background:var(--vio);box-shadow:10px 10px 0 var(--lime)}a.les.lab:hover{box-shadow:16px 16px 0 var(--lime)}
 .les.prac .num{background:var(--lime);color:var(--ink)}
 a.les.closed{background:#e9ecf7!important;box-shadow:10px 10px 0 #c9cfe6!important;color:#6b7280}
 a.les.closed h3{color:#9aa3c8}a.les.closed .go{display:none}
 a.les.closed::after{content:"⏸ Поки що закрито";position:absolute;left:clamp(20px,2.6vw,30px);bottom:clamp(20px,2.6vw,30px);background:var(--ink);color:#fff;font-weight:800;font-size:13px;border-radius:999px;padding:6px 12px}
 .les .num{font:700 14px var(--mono);background:var(--ink);color:#fff;border-radius:999px;padding:4px 12px;align-self:flex-start}
-.les h3{font-family:var(--disp);font-weight:900;text-transform:uppercase;font-size:clamp(24px,2.6vw,36px);line-height:1;letter-spacing:-.02em}
+.les h3{font-family:var(--disp);font-weight:900;text-transform:uppercase;font-size:clamp(23px,2vw,29px);line-height:1.05;letter-spacing:-.02em}
 .les p{font-weight:700;font-size:16px}
 .les .go{margin-top:auto;align-self:flex-start}
 .les .go svg{width:30px;height:12px}
@@ -122,8 +123,10 @@ a.les.closed::after{content:"⏸ Поки що закрито";position:absolute
 .nw p{font-size:15px;font-weight:600;opacity:.8}
 .nw .go{margin-top:auto;align-self:flex-start}
 </style>
+<link rel="stylesheet" href="site/shell.css?v=18">
 </head>
 <body>
+<script src="site/shell.js?v=18" data-page="home"></script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-burst" viewBox="0 0 100 100"><path id="burstp" fill="currentColor"/></symbol>
 <symbol id="i-flower" viewBox="0 0 100 100"><g fill="currentColor"><circle cx="50" cy="27" r="23"/><circle cx="73" cy="50" r="23"/><circle cx="50" cy="73" r="23"/><circle cx="27" cy="50" r="23"/><circle cx="50" cy="50" r="20"/></g></symbol>
@@ -136,10 +139,6 @@ a.les.closed::after{content:"⏸ Поки що закрито";position:absolute
 <script>{let d='';for(let k=0;k<32;k++){const r=k%2?31:50,a=k/32*Math.PI*2;d+=(k?'L':'M')+(50+Math.cos(a)*r).toFixed(1)+' '+(50+Math.sin(a)*r).toFixed(1)}document.getElementById('burstp').setAttribute('d',d+'Z')}</script>
 
 <header class="hero" id="top">
-  <div class="wrap nav">
-    <a class="logo" href="#top" aria-label="in4матика">in<b>4</b></a>
-    <div class="navr"><nav class="navl" id="navl"><a class="pill" href="#intro">Ознайомлення</a><a class="pill" href="#uroky">Уроки</a><a class="pill" href="code/">🐍 Редактор</a></nav><a class="pill p-lime" href="app/">Увійти</a><button class="pill burg" id="burg" aria-label="Меню" aria-expanded="false" aria-controls="navl"><i></i><i></i><i></i></button></div>
-  </div>
   <div class="center">
     <div>
       <h1 class="big"><span class="w">in<b>4</b></span><span class="w" style="animation-delay:.12s">матика</span>
@@ -206,6 +205,12 @@ a.les.closed::after{content:"⏸ Поки що закрито";position:absolute
         <p>9 завдань, перевірка на прихованих тестах: вирази, сума цифр, модулі.</p>
         <span class="pill p-ink go">До завдань <svg><use href="#i-arrow"/></svg></span>
       </a>
+      <a class="les lab rv" data-lesson="lab1" href="laboratoria-01.html" style="--r:1deg;--d:.16s">
+        <span class="num">Лабораторія · 3D</span>
+        <h3>Лабораторія №1</h3>
+        <p>Завдання-ігри: думай, збирай код — і персонаж оживає у 3D.</p>
+        <span class="pill p-ink go">До лабораторії <svg><use href="#i-arrow"/></svg></span>
+      </a>
       <div class="les soon rv" style="--d:.18s" aria-disabled="true">
         <span class="num">Урок 6 · Тема 19</span>
         <h3>Черепашача графіка</h3>
@@ -216,14 +221,6 @@ a.les.closed::after{content:"⏸ Поки що закрито";position:absolute
   </div>
 </main>
 
-<footer class="foot">
-  <div class="wrap">
-    <a class="logo" href="#top" aria-label="in4матика">in<b>4</b></a>
-    <p>Розробив <b>Смотріч Олександр</b>, вчитель інформатики Чорноморського Ліцею №2.<br>Створено на основі підручника інформатики для 7 класу авторів Інни Тріщук та Олександра Лазарця.</p>
-<div class="lgl"><a class="yt" href="https://www.youtube.com/@Smotrich_Computer_Science" target="_blank" rel="noopener"><svg viewBox="0 0 30 22" aria-hidden="true"><rect width="30" height="22" rx="6" fill="#fff"/><path d="M12 6.5v9l8-4.5z" fill="#ff0033"/></svg><span>YouTube-канал вчителя<small>@Smotrich_Computer_Science</small></span></a>
-      <p>© In4matika 2027. All rights reserved. · <a href="privacy.html">Політика конфіденційності</a></p></div>
-  </div>
-</footer>
 
 <script>
 {
@@ -231,7 +228,6 @@ const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){e.
 document.querySelectorAll('.rv').forEach(el=>io.observe(el));
 }
 </script>
-<script>{const n=document.querySelector('.nav'),b=document.getElementById('burg');b.onclick=e=>{e.stopPropagation();const o=n.classList.toggle('open');b.setAttribute('aria-expanded',o)};document.addEventListener('click',e=>{if(!n.contains(e.target)||e.target.closest('.navl a')){n.classList.remove('open');b.setAttribute('aria-expanded',false)}})}</script>
 <script>
 /* «Що нового»: опубліковані дропи й новини з адмінки */
 (async()=>{try{
@@ -245,10 +241,9 @@ document.querySelectorAll('.rv').forEach(el=>io.observe(el));
   const box=document.getElementById('novyny');box.hidden=false;
   const io=new IntersectionObserver(es=>{for(const x of es)if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}},{threshold:.15});
   box.querySelectorAll('.rv').forEach(x=>io.observe(x));
-  document.getElementById('navl').insertAdjacentHTML('afterbegin','<a class="pill" href="#novyny">Новини</a>');
 }catch(x){}})();
 </script>
-<script src="practice/state.js"></script>
+<script src="practice/state.js?v=18"></script>
 <script src="practice/track.js" data-kind="home" data-page="home"></script>
 </body>
 </html>

@@ -30,7 +30,7 @@ function tone(freqs, type = 'triangle', step = .09, vol = .14) {
 const sfx = { ok: () => tone([660, 880], 'triangle', .07, .1), bad: () => tone([220, 160], 'square', .09, .05), win: () => tone([523, 659, 784, 1047, 1319]), coin: () => tone([1320, 1760], 'square', .05, .04), tick: () => tone([900], 'square', .02, .03) };
 
 /* ---------- Python (Skulpt) ---------- */
-function explain(err) {
+function explain(err, code) {
   const raw = err && err.toString ? err.toString() : String(err);
   const type = (raw.match(/^(\w+)/) || [])[1] || '';
   let line = null; try { if (err.traceback && err.traceback.length) line = err.traceback[0].lineno; } catch {}
@@ -39,7 +39,7 @@ function explain(err) {
   if (type === 'SyntaxError' && /EOF|parenthes|bracket|string/i.test(raw)) hint = 'Не закрита дужка або лапка.';
   else if (type === 'SyntaxError') hint = 'Синтаксична помилка: зайва чи пропущена дужка, лапка, кома або двокрапка.';
   else if (/indent/i.test(raw)) hint = 'Неправильний відступ на початку рядка.';
-  else if (type === 'NameError' && nm) hint = `Python не знає «${nm}». Перевір написання або лапки навколо тексту.`;
+  else if (type === 'NameError' && nm) hint = (window.In4Hints && In4Hints.name(nm, code || '')) || `Python не знає «${nm}». Перевір написання або лапки навколо тексту.`;
   else if (type === 'TypeError' && /concaten|unsupported operand|can only/i.test(raw)) hint = 'Текст і число не можна просто додавати. Перетвори: int(...) або str(...).';
   else if (type === 'ValueError' && /int\(\)|float/.test(raw)) hint = 'Це не схоже на число — int() і float() перетворюють лише цифри.';
   else if (type === 'ZeroDivisionError') hint = 'Ділення на нуль — так не можна.';
@@ -55,6 +55,7 @@ const pyJs = v => { try {
 /* run(code, {print(s), input(prompt) -> Promise|string, modules:{name: src}, turtle: elId}) -> {ok, text, g, err} */
 async function runPy(code, o = {}) {
   let text = '';
+  const pre = window.In4Hints && In4Hints.precheck(code); if (pre) return { ok: false, text, err: pre };
   if (o.turtle) { (Sk.TurtleGraphics || (Sk.TurtleGraphics = {})).target = o.turtle; Sk.TurtleGraphics.width = o.tw || 400; Sk.TurtleGraphics.height = o.th || 400; }
   Sk.configure({
     output: s => { text += s; o.print && o.print(s); }, __future__: Sk.python3,
@@ -68,7 +69,7 @@ async function runPy(code, o = {}) {
     const mod = await Sk.misceval.asyncToPromise(() => Sk.importMainWithBody('<stdin>', false, code, true));
     const g = {}; for (const k in mod.$d) { if (k.startsWith('__')) continue; const v = pyJs(mod.$d[k]); if (v) g[k.replace(/_\$r[nw]\$$/, '')] = v; }
     return { ok: true, text, g };
-  } catch (e) { return { ok: false, text, err: explain(e) }; }
+  } catch (e) { return { ok: false, text, err: explain(e, code) }; }
 }
 
 /* ---------- живі приклади коду ---------- */
@@ -109,6 +110,7 @@ function mountTry(el) {
 /* ---------- стан учня, HUD, вхід ---------- */
 let L = null, token = store.get(TK), me = null, results = {};
 function hud() {
+  if (window.In4Shell) In4Shell.set(me);
   if (!$('#meIn')) return;
   if (me) { $('#meIn').hidden = false; $('#meOut').hidden = true; $('#meLv').textContent = (me.nickname ? me.nickname + ' · ' : '') + 'Рів. ' + levelOf(me.xp); $('#meCoins').textContent = me.coins; }
   else { $('#meIn').hidden = true; $('#meOut').hidden = false; }
@@ -151,9 +153,10 @@ function confetti(cv) {
       g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = p.c; g.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); g.restore(); }
     if (n && $('#win').classList.contains('on')) requestAnimationFrame(f); else g.clearRect(0, 0, innerWidth, innerHeight); })(t0);
 }
+function setCoins(n) { const e = $('#meCoins'); if (e) e.textContent = n; if (window.In4Shell) In4Shell.coins(n); }
 function countUp(el, to, ms) { const t0 = performance.now(); (function f(t) { const k = Math.min(1, (t - t0) / ms); el.textContent = '+' + Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); })(t0); }
 function flyCoins(from, n, onEach) {
-  const box = $('#meCoinsBox'); if (!box) return; const to = box.getBoundingClientRect(), tx = to.left + 12, ty = to.top + to.height / 2 - 14;
+  const box = (window.In4Shell && In4Shell.coinBox()) || $('#meCoinsBox'); if (!box) return; const to = box.getBoundingClientRect(), tx = to.left + 12, ty = to.top + to.height / 2 - 14;
   for (let i = 0; i < n; i++) {
     const c = document.createElement('img'); c.src = COIN; c.className = 'fly'; c.alt = '';
     const sx = from.left + from.width / 2 + (Math.random() - .5) * 60, sy = from.top + from.height / 2;
@@ -173,8 +176,8 @@ function celebrate(title, stars, r, sub) {
   w.classList.add('on'); confetti($('#wcf')); sfx.win();
   if (r && (r.xp || r.coins)) {
     setTimeout(() => { countUp($('#wX'), r.xp, 800); countUp($('#wC'), r.coins, 800); }, 250);
-    const c0 = me.coins - r.coins, n = Math.max(3, Math.min(8, r.coins)); let shown = c0; $('#meCoins').textContent = c0;
-    flyCoins($('#wC').getBoundingClientRect(), n, i => { sfx.coin(); shown = i === n - 1 ? me.coins : Math.round(c0 + r.coins * (i + 1) / n); $('#meCoins').textContent = shown; const b = $('#meCoinsBox'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); });
+    const c0 = me.coins - r.coins, n = Math.max(3, Math.min(8, r.coins)); let shown = c0; setCoins(c0);
+    flyCoins($('#wC').getBoundingClientRect(), n, i => { sfx.coin(); shown = i === n - 1 ? me.coins : Math.round(c0 + r.coins * (i + 1) / n); setCoins(shown); window.In4Shell && In4Shell.bump(); });
     if (r.level_after > r.level_before) setTimeout(() => toast(`🎉 Новий рівень ${r.level_after}!`, 3500), 1500);
   }
 }

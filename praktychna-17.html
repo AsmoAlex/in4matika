@@ -25,9 +25,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;900&family=Manrope:wght@600;700;800&family=JetBrains+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="code/lib/codemirror.css">
-<link rel="stylesheet" href="practice/task.css">
+<link rel="stylesheet" href="practice/task.css?v=18">
+<link rel="stylesheet" href="site/shell.css?v=18">
 </head>
 <body data-lesson="pr17" data-soft="1">
+<script src="site/shell.js?v=18" data-page="pr17"></script>
 <header class="hud">
   <a class="logo" href="index.html" aria-label="in4матика — на головну">in<b>4</b></a>
   <span class="ttl">Практична №17</span>
@@ -53,7 +55,6 @@
 
 <main class="tasks" id="tasks"></main>
 
-<p class="foot">Створено на основі підручника інформатики для 7 класу (І. Тріщук, О. Лазарець), розділ 5. · <a href="urok-01.html">← До уроку 1</a> · <a href="code/">🐍 Вільний редактор</a></p>
 
 <div class="win" id="win" role="dialog" aria-modal="true" aria-labelledby="wTitle">
   <canvas class="cf" id="cf"></canvas>
@@ -86,13 +87,16 @@
 <script src="code/lib/matchbrackets.js"></script>
 <script src="code/lib/skulpt.min.js"></script>
 <script src="code/lib/skulpt-stdlib.js"></script>
-<script src="practice/task.js"></script>
+<script src="practice/hints.js?v=18"></script>
+<script src="practice/task.js?v=18"></script>
 <script>
 {let d='';for(let k=0;k<32;k++){const r=k%2?31:50,a=k/32*Math.PI*2;d+=(k?'L':'M')+(50+Math.cos(a)*r).toFixed(1)+' '+(50+Math.sin(a)*r).toFixed(1)}document.getElementById('wb').setAttribute('d',d+'Z')}
 
 const nums = s => (s.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
 const near = (a, b, e = .005) => a != null && b != null && Math.abs(a - b) < e;
 const norm = s => s.replace(/\s+/g, ' ').replace(/\s+([.,!?;:])/g, '$1').trim();
+// текст у лапках перевіряємо приблизно: описка в слові не заважає зарахувати завдання
+const like = In4Hints.like;
 const KEYWORDS = ['print', 'input', 'int', 'float', 'str', 'sep', 'end', 'import', 'for', 'if', 'else', 'elif', 'while', 'def', 'True', 'False', 'None', 'and', 'or', 'not', 'in', 'range', 'len', 'return', 'turtle'];
 
 In4Tasks.init({
@@ -103,13 +107,13 @@ In4Tasks.init({
       sampleLabel: 'Приклад — напиши про себе',
       sample: `print('Мене звати Христина')\nprint('Мої захоплення: малювання, гра на скрипці')\nprint('Моя найкраща книга "Чарівна крамниця"')`,
       req: ['Програма виводить щонайменше <b>3 рядки</b>', 'Рядок «Мене звати …» з <b>твоїм</b> ім’ям', 'Рядок про твої <b>захоплення</b>', 'Рядок про улюблену <b>книгу</b>'],
-      check: c => [c.lines.length >= 3, /звати\s+\S+/i.test(c.out) && !/христин/i.test(c.out), /захоплен/i.test(c.out), /книг/i.test(c.out)] },
+      check: c => [c.lines.length >= 3, c.lines.some(l => like(l, 'звати') && l.split(/\s+/).length >= 3) && !/христин/i.test(c.out), like(c.out, 'захоплення', .6) || like(c.out, 'хобі') || like(c.out, 'люблю'), ['книга', 'книжка', 'книги'].some(w => like(c.out, w, .6))] },
 
     { id: 'pr17-2', n: 2, title: 'Визначення понять', xp: 20, coins: 10,
       text: '<p>Напиши програму, яка виведе на екран визначення понять: <b>алгоритм</b> і <b>програмування</b>.</p>',
       sample: `print('Алгоритм — це точна послідовність дій, яка веде до результату.')\nprint("Програмування — це створення програм для комп'ютера.")`,
       req: ['Є визначення слова <b>алгоритм</b>', 'Є визначення слова <b>програмування</b>', 'Кожне визначення — окремим рядком, повним реченням'],
-      check: c => [/алгоритм/i.test(c.out), /програмуванн/i.test(c.out), c.lines.length >= 2 && c.lines.every(l => l.length >= 25)] },
+      check: c => [like(c.out, 'алгоритм'), like(c.out, 'програмування'), c.lines.length >= 2 && c.lines.every(l => l.length >= 20)] },
 
     { id: 'pr17-3', n: 3, title: 'Вірш одним print', xp: 25, coins: 15,
       text: '<p>Виведи на екран вірш про Україну, використавши команду <code>print</code> <b>лише один раз</b>. Додай <b>коментар</b> з автором і назвою вірша.</p><p class="tip">Підказка: текст у потрійних лапках <code>"""…"""</code> може займати кілька рядків.</p>',
@@ -121,7 +125,7 @@ In4Tasks.init({
       text: '<p>Знайди периметр трикутника зі сторонами <code>a = 5</code>, <code>b = 7</code>, <code>c = 6</code>.</p>',
       sample: `a = 5\nb = 7\nc = 6\nP = a + b + c\nprint('P =', P)`,
       req: ['Змінні <code>a</code>, <code>b</code>, <code>c</code> дорівнюють 5, 7 і 6', '<code>P</code> — сума трьох сторін', 'На екрані: <code>P = 18</code>'],
-      check: c => [c.num('a') === 5 && c.num('b') === 7 && c.num('c') === 6, c.num('P') != null && near(c.num('P'), c.num('a') + c.num('b') + c.num('c')), /P\s*=\s*18\b/.test(c.out)] },
+      check: c => [c.num('a') === 5 && c.num('b') === 7 && c.num('c') === 6, c.num('P') != null && near(c.num('P'), c.num('a') + c.num('b') + c.num('c')), nums(c.out).some(x => near(x, 18))] },
 
     { id: 'pr17-4b', n: '4б', title: 'Периметр з дробами', xp: 20, coins: 10,
       text: '<p>Заміни значення сторін трикутника <b>десятковими дробами</b> і знову знайди периметр. Дріб у Python пишеться через <b>крапку</b>: <code>4.5</code>.</p>',
@@ -147,22 +151,22 @@ In4Tasks.init({
       text: '<p>Дано три змінні: ім’я, вік і улюблений предмет. Виведи їх у форматі <code>Христина;12;інформатика.</code> за допомогою <code>sep</code> та <code>end</code>.</p><p class="tip"><code>sep</code> — що ставити <b>між</b> значеннями, <code>end</code> — що поставити <b>в кінці</b>.</p>',
       sample: `name = 'Христина'\nage = 12\nsubject = 'інформатика'\nprint(name, age, subject, sep=';', end='.')`,
       req: ['Є змінні з <b>ім’ям</b>, <b>віком</b> (число) і <b>предметом</b>', 'У <code>print</code> є і <code>sep=</code>, і <code>end=</code>', 'На екрані: <code>ім’я;вік;предмет.</code>'],
-      check: c => [Object.values(c.g).filter(v => v.t === 'str').length >= 2 && Object.values(c.g).some(v => v.t === 'int'), /sep\s*=/.test(c.code) && /end\s*=/.test(c.code), /^[^;\s][^;]*;\d+;[^;]+\.$/.test(c.lines[0] || '')] },
+      check: c => [Object.values(c.g).filter(v => v.t === 'str').length >= 2 && Object.values(c.g).some(v => v.t === 'int'), /sep\s*=/.test(c.code) && /end\s*=/.test(c.code), /^[^;]+;\s*\d+\s*;[^;]+\.\s*$/.test(c.lines[c.lines.length - 1] || '')] },
 
     { id: 'hw17-1', n: 1, hw: true, title: 'Ключові слова', xp: 25, coins: 15,
       text: '<p>Напиши програму, яка виводить перелік <b>ключових слів і команд</b>, з якими ти познайомився в цій темі. Додай коментар «Список ключових слів мови Python». Почни, як у прикладі, і допиши ще.</p>',
       sampleLabel: 'Початок — допиши ще щонайменше 3',
       sample: `# Список ключових слів мови Python\nprint('print — виводить дані на екран')\nprint('input — отримує дані від користувача')`,
       req: ['Є коментар <code># Список ключових слів мови Python</code>', 'Виводиться щонайменше <b>5</b> різних ключових слів чи команд'],
-      check: c => [/#.*список\s+ключових\s+слів/i.test(c.code), KEYWORDS.filter(w => new RegExp('(^|[^\\wА-яІіЇїЄєҐґ])' + w + '($|[^\\wА-яІіЇїЄєҐґ])').test(c.out)).length >= 5] },
+      check: c => [(c.code.match(/#.*/g) || []).some(x => like(x, 'список', .6) || like(x, 'ключових', .6)), KEYWORDS.filter(w => new RegExp('(^|[^\\wА-яІіЇїЄєҐґ])' + w + '($|[^\\wА-яІіЇїЄєҐґ])').test(c.out)).length >= 5] },
 
     { id: 'hw17-2', n: 2, hw: true, title: 'name та age', xp: 25, coins: 15,
       text: '<p>Використовуючи змінні <code>name</code> та <code>age</code>, виведи: <i>Привіт! Мене звати (name). Мені (age) років. Я вивчаю мову <b>Python</b>.</i></p>',
       sampleLabel: 'Приклад — підстав своє ім’я та вік',
       sample: `name = 'Оля'\nage = 12\nprint('Привіт! Мене звати', name + '.', 'Мені', age, 'років. Я вивчаю мову Python.')`,
-      req: ['<code>name</code> — <b>твоє</b> ім’я (текст)', '<code>age</code> — твій вік (ціле число)', 'Виводиться речення точно за зразком'],
+      req: ['<code>name</code> — <b>твоє</b> ім’я (текст)', '<code>age</code> — твій вік (ціле число)', 'Виводиться речення за зразком (ім’я та вік — зі змінних)'],
       check: c => [c.g.name && c.g.name.t === 'str' && c.g.name.v.trim().length > 1 && c.g.name.v.trim() !== 'Оля', c.g.age && c.g.age.t === 'int',
-        !!c.g.name && !!c.g.age && norm(c.out) === norm(`Привіт! Мене звати ${c.g.name.v}. Мені ${c.g.age.v} років. Я вивчаю мову Python.`)] }
+        !!c.g.name && !!c.g.age && c.out.includes(c.g.name.v.trim()) && nums(c.out).includes(c.g.age.v) && In4Hints.sim(norm(c.out), norm(`Привіт! Мене звати ${c.g.name.v}. Мені ${c.g.age.v} років. Я вивчаю мову Python.`)) >= .75] }
   ]
 });
 </script>

@@ -64,8 +64,10 @@ section{position:relative}
 .end .lgl{padding-bottom:96px}
 .lgl p a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 </style>
+<link rel="stylesheet" href="site/shell.css?v=18">
 </head>
 <body data-lesson="urok1">
+<script src="site/shell.js?v=18" data-page="urok1"></script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-burst" viewBox="0 0 100 100"><path id="burstp" fill="currentColor"/></symbol>
 <symbol id="i-flower" viewBox="0 0 100 100"><g fill="currentColor"><circle cx="50" cy="27" r="23"/><circle cx="73" cy="50" r="23"/><circle cx="50" cy="73" r="23"/><circle cx="27" cy="50" r="23"/><circle cx="50" cy="50" r="20"/></g></symbol>
@@ -82,7 +84,7 @@ section{position:relative}
 <!-- HERO -->
 <style>
 .hero{background:var(--blue);color:#fff;padding-top:18px;overflow:hidden;background-image:linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px);background-size:34px 34px}
-.nav{display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative;z-index:5}
+.nav{display:flex;align-items:center;justify-content:center;gap:12px;position:relative;z-index:5}
 .logo{display:inline-flex;align-items:center;font-family:var(--disp);font-weight:900;font-size:22px;line-height:1;color:#fff;background:var(--ink);border-radius:.55em;padding:.32em .5em .36em;text-decoration:none;letter-spacing:-.05em;white-space:nowrap;transition:transform .25s}.logo b{color:var(--lime)}.logo:hover{transform:rotate(-4deg) scale(1.05)}
 .links{display:flex;gap:4px;padding:4px;border:1.5px solid rgba(255,255,255,.55);border-radius:999px}
 .links a{color:#fff;text-decoration:none;font-size:14px;font-weight:700;padding:6px 14px;border-radius:999px;transition:background .2s,color .2s}.links a:hover{background:#fff;color:var(--blue)}
@@ -105,9 +107,7 @@ section{position:relative}
 <header class="hero" id="top" data-name="Старт">
   <div class="wrap">
     <nav class="nav">
-      <a class="logo" href="index.html" title="На головну in4матика" aria-label="in4матика — на головну">in<b>4</b></a>
-      <div class="links"><a href="#what">Що це</a><a href="#algo">Алгоритм</a><a href="#python">Python</a><a href="#code">Перша програма</a><a href="#robot">Робот</a><a href="index.html">Усі уроки</a></div>
-      <a class="pill" href="#robot">До робота</a>
+      <div class="links"><a href="#what">Що це</a><a href="#algo">Алгоритм</a><a href="#python">Python</a><a href="#code">Перша програма</a><a href="#robot">Робот</a></div>
     </nav>
     <h1 class="h" id="h1">
       <span class="ln"><span>Привіт,</span></span>
@@ -122,8 +122,8 @@ section{position:relative}
     <div class="stage" aria-hidden="true">
       <div class="win rv" style="left:2%;top:8%;width:min(440px,62%);--r:-4deg"><div class="tb"><i></i><i></i><i></i>&nbsp; hello.py</div><pre><span class="c"># моя перша програма</span>
 <span class="k">print</span>(<span class="s">"Привіт, світ!"</span>)
-<span class="v">клас</span> = <span class="n">7</span>
-<span class="k">print</span>(<span class="s">"Я в класі"</span>, клас)</pre></div>
+<span class="v">klas</span> = <span class="n">7</span>
+<span class="k">print</span>(<span class="s">"Я в класі"</span>, klas)</pre></div>
       <div class="win rv" style="right:3%;top:2%;width:min(330px,44%);--r:5deg;--d:.15s;background:var(--ink);color:#fff"><div class="tb" style="background:#26262e;color:#fff"><i></i><i></i><i></i>&nbsp; Shell</div><pre style="color:#d3f75b">&gt;&gt;&gt; Привіт, світ!
 &gt;&gt;&gt; Я в класі 7
 &gt;&gt;&gt; <span style="animation:blink 1s steps(1) infinite">▍</span></pre></div>
@@ -701,9 +701,6 @@ robot.jump()</textarea>
     <p>Наступний крок — відкрити <a href="code/" style="color:inherit"><b>Редактор in4</b></a> і написати свій перший <b>print()</b></p>
     <div class="foot"><span class="pill p-pink">Розділ 5</span><span class="pill p-lime">Графічне програмування</span><span class="pill p-vio">Тема 17</span></div>
     <div class="home"><a class="pill p-lime" href="praktychna-17.html" style="margin-right:8px">✍️ Практична №17 →</a><a class="pill p-ink" href="index.html">← На головну in4матика</a></div>
-    <p class="credit">Розробив <b>Смотріч Олександр</b>, вчитель інформатики Чорноморського Ліцею №2.<br>Створено на основі підручника інформатики для 7 класу авторів Інни Тріщук та Олександра Лазарця.</p>
-    <div class="lgl"><a class="yt" href="https://www.youtube.com/@Smotrich_Computer_Science" target="_blank" rel="noopener"><svg viewBox="0 0 30 22" aria-hidden="true"><rect width="30" height="22" rx="6" fill="#fff"/><path d="M12 6.5v9l8-4.5z" fill="#ff0033"/></svg><span>YouTube-канал вчителя<small>@Smotrich_Computer_Science</small></span></a>
-      <p>© In4matika 2027. All rights reserved. · <a href="privacy.html">Політика конфіденційності</a></p></div>
   </div>
 </footer>
 
@@ -1274,14 +1271,14 @@ else{
 }
 }
 </script>
-<script src="lesson/lesson.js"></script>
+<script src="lesson/lesson.js?v=18"></script>
 <script>
 In4Lesson.init({ lesson: 'urok1', deck: false, games: [
   { id: 'g1-burger', title: 'Робот-бутерброд', xp: 10, coins: 5, bonus3: 5 },
   { id: 'g1-robot', title: 'Робот Байт', xp: 15, coins: 5, bonus3: 5 }
 ]});
 </script>
-<script src="practice/state.js"></script>
+<script src="practice/state.js?v=18"></script>
 <script src="practice/track.js" data-kind="lesson" data-page="urok1"></script>
 </body>
 </html>

@@ -32,8 +32,8 @@
 <style>
 :root{--blue:#3a5ff0;--lime:#d3f75b;--pink:#f2559b;--vio:#b89cf7;--red:#ff5b3a;--ink:#16161b;--soft:#eef1ff;--disp:"Unbounded","Arial Black",sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;--fs:15px;--kb:0px}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--blue);color:var(--ink);font:600 15px/1.45 "Manrope",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+body{margin:0;background:var(--blue);color:var(--ink);font:600 15px/1.45 "Manrope",system-ui,sans-serif}
+.edapp{height:calc(100vh - var(--shh));height:calc(100dvh - var(--shh));min-height:380px;display:flex;flex-direction:column;overflow:hidden}
 button,select{font:inherit;cursor:pointer;border:0;color:inherit}
 button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 /* шапка */
@@ -148,10 +148,12 @@ select.pill{appearance:none;padding-right:30px;background:#fff url("data:image/s
 }
 @media (max-width:420px){.pill{padding:0 11px;font-size:13px}.run{padding:0 14px}}
 </style>
+<link rel="stylesheet" href="../site/shell.css?v=18">
 </head>
 <body>
+<script src="../site/shell.js?v=18" data-page="code"></script>
+<div class="edapp">
 <header class="top">
-  <a class="logo" href="../index.html" aria-label="in4матика — на головну">in<b>4</b></a>
   <span class="ttl">Редактор Python</span>
   <select class="pill" id="tpl" aria-label="Приклади коду"><option value="">📄 Приклади</option></select>
   <span class="sp"></span>
@@ -183,10 +185,11 @@ select.pill{appearance:none;padding-right:30px;background:#fff url("data:image/s
     </section>
     <section class="panel" id="cop" aria-label="Консоль">
       <div class="ph"><b>Консоль</b><span class="sp"></span><button class="mini" id="clr">Очистити</button></div>
-      <div class="console" id="out" aria-live="polite"><span class="sys">Тут з'явиться те, що виводить print(), і помилки.\n</span></div>
+      <div class="console" id="out" aria-live="polite"><span class="sys">Тут з'явиться те, що виводить print(), і помилки.</span></div>
     </section>
   </div>
 </main>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="lib/codemirror.js"></script>
@@ -196,6 +199,7 @@ select.pill{appearance:none;padding-right:30px;background:#fff url("data:image/s
 <script src="lib/lz-string.min.js"></script>
 <script src="lib/skulpt.min.js"></script>
 <script src="lib/skulpt-stdlib.js"></script>
+<script src="../practice/hints.js?v=18"></script>
 <script>
 (() => {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -380,6 +384,7 @@ function askInput(promptText) {
 
 /* ---------- помилки українською ---------- */
 function explain(err) {
+  if (err && err.hint && err.line) return err;
   const raw = err && err.toString ? err.toString() : String(err);
   const type = (raw.match(/^(\w+)/) || [])[1] || '';
   let line = null; try { if (err.traceback && err.traceback.length) line = err.traceback[0].lineno; } catch {}
@@ -390,7 +395,7 @@ function explain(err) {
   if (type === 'SyntaxError' && /EOF|parenthes|bracket/i.test(raw)) hint = 'Не закрита дужка або лапка. Порахуй, чи всі ( ) [ ] " " мають пару.';
   else if (type === 'SyntaxError') hint = 'Синтаксична помилка. Найчастіше: забута двокрапка в кінці рядка з if/for/while/def, зайва чи пропущена дужка або лапка.';
   else if (type === 'IndentationError' || /indent/i.test(raw)) hint = /expected an indented/i.test(raw) ? 'Після рядка з двокрапкою потрібен відступ: 4 пробіли або кнопка ⇥.' : 'Відступи не збігаються. Рядки одного блоку мають починатися однаково.';
-  else if (type === 'NameError' && nm) hint = `Python не знає, що таке «${nm}». Перевір написання (великі й малі літери різні) або чи створена ця змінна вище.`;
+  else if (type === 'NameError' && nm) hint = In4Hints.name(nm, cm.getValue()) || `Python не знає, що таке «${nm}». Перевір написання (великі й малі літери різні) або чи створена ця змінна вище.`;
   else if (type === 'AttributeError' && at) hint = `Немає команди чи властивості «${at}». Перевір, як вона пишеться (наприклад, forward, а не foward).`;
   else if (type === 'TypeError' && /str|concaten|unsupported operand/i.test(raw)) hint = 'Не можна поєднувати текст і число. Перетвори: str(число) — у текст, int(текст) — у число.';
   else if (type === 'TypeError') hint = 'Неправильний тип даних або кількість значень у дужках команди.';
@@ -445,6 +450,7 @@ async function run() {
   });
   const t0 = performance.now();
   try {
+    const pre = In4Hints.precheck(code); if (pre) throw pre;
     await Sk.misceval.asyncToPromise(() => Sk.importMainWithBody('<stdin>', false, code, true), {
       '*': () => { if (stopReq) throw new Sk.builtin.KeyboardInterrupt('зупинено'); }
     });
