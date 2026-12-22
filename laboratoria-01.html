@@ -24,35 +24,47 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;900&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="code/lib/codemirror.css">
 <link rel="stylesheet" href="lesson/lesson.css?v=18">
-<link rel="stylesheet" href="site/shell.css?v=20">
-<style>
-.labh{background:var(--vio);color:var(--ink);min-height:100svh;display:grid;align-items:center;padding:clamp(30px,5vw,70px) 0}
-.labh .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:center;width:100%}
-.labh h1{font:900 clamp(34px,6vw,84px)/.96 var(--disp);text-transform:uppercase;letter-spacing:-.035em}
-.labh p{font-weight:700;font-size:clamp(17px,1.8vw,21px);max-width:30em;margin-top:20px}
-.labh .bot{height:clamp(320px,46vw,600px)}
-@media(max-width:800px){.labh .wrap{grid-template-columns:minmax(0,1fr)}.labh .bot{order:-1;height:300px}}
-</style>
+<link rel="stylesheet" href="site/shell.css?v=21">
+<link rel="stylesheet" href="lab/lab.css?v=1">
+<meta name="robots" content="noindex">
 </head>
-<!-- Тип уроку «Лабораторія» (lessons.kind = 'lab'). Завдання додаються як ігри уроку: <div class="game" data-game="lab1-…">
-     + рядок у таблиці games (lesson = 'lab1') + In4Lesson.game('lab1-…', …). Нагорода, зірки й аналітика працюють самі. -->
+<!-- Лабораторія: п'ять 3D-ігор. Код — lab/src, збірка — lab/lab.js (див. lab/README.md).
+     Поки урок lab1 закритий, ігри завантажуються лише вчителю, який увійшов в адмінку. -->
 <body data-lesson="lab1">
-<script src="site/shell.js?v=20" data-page="lab1"></script>
-<button id="meOut" type="button" hidden>Увійти</button>
-<section class="labh"><div class="wrap">
-  <div><h1>Лабора&shy;торія №1</h1><p>Тут не переписують код, а думають: збери програму — і подивися, як персонаж виконує її у 3D.</p></div>
-  <div class="bot" id="bot" aria-hidden="true"></div>
-</div></section>
-<script src="code/lib/three.min.js"></script>
-<script src="app/assets/robot.js?v=18"></script>
-<script src="lesson/lesson.js?v=18"></script>
+<script src="site/shell.js?v=21" data-page="lab1"></script>
+<main class="lab" id="lab" hidden>
+  <h1>Лабора<span>торія</span></h1>
+  <div class="lgrid">
+    <a class="gc big" href="#claw" data-play="claw" style="--g:#1b1030"><img src="lab/img/claw.webp" alt="" >
+      <span class="sts" data-stars="claw" role="img"></span><div class="tx"><h2>Лаб-клешня</h2><p>Керуй клешнею через x та y і забирай призи</p></div></a>
+    <a class="gc " href="#santa" data-play="santa" style="--g:#27356f"><img src="lab/img/santa.webp" alt="" loading="lazy">
+      <span class="sts" data-stars="santa" role="img"></span><div class="tx"><h2>Санта, пуск!</h2><p>Кут, сила і вітер: влуч у димохід</p></div></a>
+    <a class="gc " href="#space" data-play="space" style="--g:#2a0f4a"><img src="lab/img/space.webp" alt="" loading="lazy">
+      <span class="sts" data-stars="space" role="img"></span><div class="tx"><h2>Космоквіз</h2><p>Збий корабель із правильною відповіддю</p></div></a>
+    <a class="gc " href="#bird" data-play="bird" style="--g:#6fc043"><img src="lab/img/bird.webp" alt="" loading="lazy">
+      <span class="sts" data-stars="bird" role="img"></span><div class="tx"><h2>Код через дорогу</h2><p>Перейди дорогу й збери рядок коду</p></div></a>
+    <a class="gc " href="#catch" data-play="catch" style="--g:#ff8a5c"><img src="lab/img/catch.webp" alt="" loading="lazy">
+      <span class="sts" data-stars="catch" role="img"></span><div class="tx"><h2>Лови тип!</h2><p>Число, текст чи команда? Лови!</p></div></a>
+  </div>
+</main>
+<div class="lg" id="lg" hidden role="application" aria-label="Гра">
+  <div class="vw"><canvas id="lgCv" tabindex="-1"></canvas></div>
+  <div class="lg-top"><button class="ib" id="lgX" type="button" aria-label="Вийти до ігор"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="pl" id="lgT"></span><span class="pl" id="lgInfo" hidden></span><span class="sp"></span><span class="pl" id="lgLives" role="img" hidden></span><span class="pl" id="lgScore" hidden></span>
+    <button class="ib" id="lgS" type="button"><svg class="w" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg><svg class="x" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/></svg></button><button class="ib" id="lgP" type="button" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M8.500 6v12M15.500 6v12"/></svg></button></div>
+  <div class="lg-q" id="lgQ" hidden aria-live="polite"></div><div class="lg-hint" id="lgHint" hidden></div><div class="lg-flash" id="lgFlash" role="status"></div>
+  <div class="lg-code" id="lgCode" hidden></div><div class="lg-stick" id="lgStick" hidden aria-hidden="true"><i></i></div><div class="lg-pad" id="lgPad" hidden></div><div class="lg-card" id="lgCard" hidden></div>
+</div>
 <script>
-In4Lesson.init({ lesson: 'lab1', deck: false, games: [] });
-try { const m = JSON.parse(localStorage.getItem('in4.me') || 'null'); In4Robot.mount(document.getElementById('bot'), (m && m.avatar) || { hoodie: 'lime', accent: 'pink', shoes: 'white', emotion: 'wow' }, { show: ['wave', 'jump', 'spin', 'combo'], zoom: 1.15 }); } catch (e) {}
+(async () => {
+  let ok = false; try { ok = !!localStorage.getItem('in4.admin'); } catch (e) {}
+  if (!ok) try { const r = await fetch('https://fdsqpjgaeczjvuyhtczk.supabase.co/rest/v1/rpc/lessons_state', { method: 'POST', headers: { apikey: 'sb_publishable_eh4-relklduaxmz7EkGOSg_9MH_6-2p', 'Content-Type': 'application/json' }, body: '{}' }); ok = (await r.json()).some(l => l.id === 'lab1' && l.open); } catch (e) {}
+  if (!ok) return location.replace('./');           // дітям ще рано: на головну
+  document.getElementById('lab').hidden = false;
+  for (const u of ['app/assets/robot.js?v=21', 'lab/lab.js?v=1']) await new Promise((r, j) => { const s = document.createElement('script'); s.src = u; s.onload = r; s.onerror = j; document.body.append(s); });
+})();
 </script>
-<script src="practice/state.js?v=20"></script>
+<script src="practice/state.js?v=21"></script>
 <script src="practice/track.js" data-kind="practice" data-page="lab1"></script>
 </body>
 </html>

@@ -12,6 +12,9 @@
     if (el.tagName === 'BODY') return;
     el.classList.toggle('closed', closed.has(el.dataset.lesson));
   });
+  // закриту лабораторію на головній бачить лише вчитель
+  let adm = false; try { adm = !!localStorage.getItem('in4.admin'); } catch {}
+  document.querySelectorAll('.les.lab').forEach(el => el.classList.toggle('vis', adm || !closed.has(el.dataset.lesson)));
   // сторінка уроку
   const id = document.body.dataset.lesson;
   let isAdmin = false; try { isAdmin = !!localStorage.getItem('in4.admin'); } catch {}
