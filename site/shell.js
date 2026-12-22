@@ -80,7 +80,6 @@
     return can && safe(l.url) ? `<a class="sh-ls${l.open ? '' : ' off'}" href="${ROOT + safe(l.url)}"${cur(l.id)}>${inner}</a>` : `<span class="sh-ls off" title="Вчитель відкриє пізніше">${inner}</span>`;
   };
   const byKind = k => lessons.filter(l => l.kind === k);
-  const kinds = () => KIND.filter(([k]) => k !== 'lab' || admin() || byKind(k).some(l => l.open));   // закриту лабораторію бачить лише вчитель
 
   /* ---------- обличчя робота: знімок з кабінету або проста іконка ---------- */
   const HOOD = { blue: '#3a5ff0', orange: '#ff7a1a', lime: '#b9e83a', white: '#eef0f4', black: '#1c1e23', red: '#ff4632', pink: '#f2559b', teal: '#18b8b0', yellow: '#ffc928', sky: '#6ec6ff', violet: '#9b7bf0', mint: '#7fe3b8' };
@@ -99,7 +98,7 @@
   function draw() {
     const opened = bar.classList.contains('open'), exp = [...bar.querySelectorAll('.sh-mob [aria-expanded=true]')].map(b => b.dataset.k);
     const nav = TOP.map(([id, t, u, c]) => id === '*'
-      ? `<div class="sh-it" data-h><button class="sh-l" style="--ic:${c}" type="button" aria-expanded="false" ${isLesson() ? 'aria-current="page"' : ''}>${ic(id)}${t}</button><div class="sh-drop sh-mega k${kinds().length}">${kinds().map(([k, n, c]) => `<div><div class="sh-gt"><i style="background:${c}"></i>${n}</div>${byKind(k).map(item).join('') || '<span class="sh-ls off"><small>Незабаром</small></span>'}</div>`).join('')}</div></div>`
+      ? `<div class="sh-it" data-h><button class="sh-l" style="--ic:${c}" type="button" aria-expanded="false" ${isLesson() ? 'aria-current="page"' : ''}>${ic(id)}${t}</button><div class="sh-drop sh-mega">${KIND.map(([k, n, c]) => `<div><div class="sh-gt"><i style="background:${c}"></i>${n}</div>${byKind(k).map(item).join('') || '<span class="sh-ls off"><small>Незабаром</small></span>'}</div>`).join('')}</div></div>`
       : `<a class="sh-l" style="--ic:${c}" href="${ROOT + u}"${cur(id)}>${ic(id)}${t}</a>`).join('');
     const pl = [['me', 'Профіль', 'app/#me'], ['bot', 'Мій робот', 'app/#bot'], ['ideas', 'Запропонувати ідею', 'app/#ideas']];
     const right = me
@@ -110,7 +109,7 @@
     const mob = `${me ? `<div class="sh-mcard"><div class="r"><span class="sh-av">${face()}</span><span class="sh-n"><b>${esc(me.nickname || 'Без нікнейму')}</b><small>${me.level} рівень</small></span><span class="sh-c">${coin}<span data-cn>${fmt(me.coins)}</span></span></div>${xp()}
         <div class="g"><a href="${ROOT}app/#me">${ic('me')}&nbsp;Профіль</a><a href="${ROOT}app/#bot">${ic('bot')}&nbsp;Робот</a><a href="${ROOT}app/#ideas">${ic('ideas')}&nbsp;Ідея</a><button type="button" data-out>${ic('out')}&nbsp;Вийти</button></div></div>` : ''}
       ${ALL.map(([id, t, u]) => id === '*'
-        ? `<button class="m" type="button" data-k="all" aria-expanded="${exp.includes('all') || (!opened && isLesson())}"><span class="t">${ic(id)}${t}</span> ${CH}</button><div class="sub">${kinds().map(([k, n]) => `<button class="m" type="button" data-k="${k}" aria-expanded="${exp.includes(k) || (!opened && (lessons.find(l => l.id === page) || {}).kind === k)}">${n} ${CH}</button><div class="sub">${byKind(k).map(item).join('') || '<span class="sh-ls off"><small>Незабаром</small></span>'}</div>`).join('')}</div>`
+        ? `<button class="m" type="button" data-k="all" aria-expanded="${exp.includes('all') || (!opened && isLesson())}"><span class="t">${ic(id)}${t}</span> ${CH}</button><div class="sub">${KIND.map(([k, n]) => `<button class="m" type="button" data-k="${k}" aria-expanded="${exp.includes(k) || (!opened && (lessons.find(l => l.id === page) || {}).kind === k)}">${n} ${CH}</button><div class="sub">${byKind(k).map(item).join('') || '<span class="sh-ls off"><small>Незабаром</small></span>'}</div>`).join('')}</div>`
         : `<a class="m" href="${ROOT + u}"${cur(id)}><span class="t">${ic(id)}${t}</span></a>`).join('')}`;
     bar.innerHTML = `<div class="sh-in"><a class="sh-logo" href="${ROOT}" aria-label="in4матика — на головну">in<b>4</b></a><nav class="sh-nav" aria-label="Головне меню">${nav}</nav><div class="sh-r">${right}
       <button class="sh-bg" type="button" aria-label="Меню" aria-expanded="${opened}"><i></i><i></i><i></i></button></div></div><nav class="sh-mob" aria-label="Меню">${mob}</nav>`;
