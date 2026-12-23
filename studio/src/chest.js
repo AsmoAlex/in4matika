@@ -1,7 +1,7 @@
 /* in4 студія: кіберскриня — розпаковка покупки. In4Studio.chest(canvas, { item, rarity, on }) → { open(), destroy() }
-   item: { av } — робот у костюмі · { img, card } — картинка (бейдж або фон у рамці). on(подія): 'land' 'ready' 'open' 'reveal' */
+   item: { av } — робот у костюмі · { img, card } — картинка (бейдж або фон у рамці). on(подія, час): 'fly' 'land' 'ready' 'open' 'burst' 'reveal' */
 import { THREE, V, sin, cos, PI, TAU, max, min, grp, add, emi, halo, canvasTex, robot, noise2, cyl } from './kit.js';
-import { Stage, Parts, fit, ease, lerp, damp, clamp, rnd, sfx, sound } from '../../lab/src/engine.js';
+import { Stage, Parts, fit, ease, lerp, damp, clamp, rnd } from '../../lab/src/engine.js';
 
 /* колір рідкісності: головний, другий, скільки ефектів */
 export const RARE = { common: ['#c4f03a', '#6fe0ff', 1], rare: ['#2f8dff', '#8ff0ff', 1.25], epic: ['#a04bff', '#ff62d0', 1.6], legend: ['#ffac14', '#fff0a0', 2.1] };
@@ -104,7 +104,7 @@ class Drop {
     this.to(1.05, { el: .3 }, ease.io);
   }
   land() {
-    this.phase = 'wait'; const r = this.ch.root; this.stage.shake(.32); this.wave(); this.glow = 2.2; sfx('cannon'); this.o.on('land');
+    this.phase = 'wait'; const r = this.ch.root; this.stage.shake(.32); this.wave(); this.glow = 2.2; this.o.on('land');
     this.parts.burst(0, .15, 0, 70, [this.c1, this.c2, '#ffffff'], { v: 9, up: 2, s: .12, k: 1.6, g: 14, floor: .06, l: 1.1 }); this.tw(.5, k => { r.scale.set(1 + .12 * (1 - k) * cos(k * 9), 1 - .16 * (1 - k) * cos(k * 9), 1 + .12 * (1 - k) * cos(k * 9)); }, { ease: t => t });
     this.to(2.6, { h: 6.4, w: 5.9, yaw: .3, y: 1.35 }, ease.out); this.tw(.55, () => {}, { done: () => { this.o.on('ready'); this.ready = true; if (this.want) this.open(); } }); this.auto = this.tw(this.o.wait || 3.4, () => {}, { ease: t => t, done: () => this.open() });
   }
@@ -112,21 +112,22 @@ class Drop {
   open() {
     if (!this.ready) { this.want = true; return; } if (this.phase !== 'wait') return; this.phase = 'charge'; this.o.on('open'); const c = this.ch;
     this.to(1.05, { h: 5.4, w: 5, yaw: 0, el: .26, y: 1.4 }, ease.io); this.tw(1.05, k => { this.charge = k; }, { ease: t => t * t });
-    c.latches.forEach((g, i) => this.tw(.22, k => { g.rotation.x = k * 2.3; }, { delay: .18 + i * .24, ease: ease.back, done: () => { sfx('hop'); this.stage.shake(.08); const x = (i * 2 - 1) * 1.12; this.parts.burst(x, 1.9, 1.7, 16, [this.c2, '#ffffff'], { v: 5, up: 1, s: .07, k: 2.4, g: 9, l: .6 }); } }));
-    this.tw(.4, k => { c.lock.rotation.z = k * PI / 3; c.lock.scale.setScalar(1 + .25 * sin(k * PI)); }, { delay: .62, done: () => sfx('shot') }); this.tw(1.08, () => {}, { ease: t => t, done: () => this.burst() });
+    c.latches.forEach((g, i) => this.tw(.22, k => { g.rotation.x = k * 2.3; }, { delay: .18 + i * .24, ease: ease.back, done: () => { this.stage.shake(.08); const x = (i * 2 - 1) * 1.12; this.parts.burst(x, 1.9, 1.7, 16, [this.c2, '#ffffff'], { v: 5, up: 1, s: .07, k: 2.4, g: 9, l: .6 }); } }));
+    this.tw(.4, k => { c.lock.rotation.z = k * PI / 3; c.lock.scale.setScalar(1 + .25 * sin(k * PI)); }, { delay: .62 }); this.tw(1.08, () => {}, { ease: t => t, done: () => this.burst() });
   }
   burst() {
-    this.phase = 'open'; const c = this.ch, P = this.pow, u = m => m.material.uniforms.k; this.o.on('burst'); sfx('boom'); sfx('whoosh'); this.stage.shake(.4 + .1 * P); this.wave(1.15); this.glow = 3; c.seam.visible = false;
+    this.phase = 'open'; const c = this.ch, P = this.pow, u = m => m.material.uniforms.k; this.o.on('burst'); this.stage.shake(.4 + .1 * P); this.wave(1.15); this.glow = 3; c.seam.visible = false;
     this.tw(.7, k => { c.lid.rotation.x = -k * 1.95; }, { ease: ease.back }); this.tw(.5, k => { c.inner.emissiveIntensity = k * 1.5; this.in.intensity = k * 60; }); this.tw(1.1, k => { this.in.intensity = lerp(60, 9, k); c.inner.emissiveIntensity = lerp(1.5, .7, k); this.stage.bloom.strength = lerp(.62, .24, k); this.scene.environmentIntensity = lerp(1.05, .62, k); }, { delay: .55, ease: ease.io });
     this.tw(.35, k => { u(this.beam).value = k * 1.5; }); this.tw(1.8, k => { u(this.beam).value = lerp(1.5, .32, k); }, { delay: .7, ease: ease.io }); this.tw(1.1, k => { u(this.rays).value = k * (.55 + .12 * P); u(this.ringA).value = u(this.ringB).value = k; }, { delay: .25 });
-    const col = [this.c1, this.c2, '#ffffff', this.c1]; this.parts.burst(0, 1.8, 0, 130 * P | 0, col, { v: 9, up: 7, s: .15, k: 1.5, g: 9, l: 2.2, dr: .6, floor: .06 }); for (let i = 0; i < P * 2; i++) this.tw(.01, () => {}, { delay: .5 + i * .32, done: () => { this.parts.burst(rnd(-3.4, 3.4), rnd(3.2, 6.4), rnd(-2.5, -1), 34, col, { v: 5, s: .11, k: 1.9, g: 4, l: 1, dr: 1.4 }); sfx('tick'); } });
+    const col = [this.c1, this.c2, '#ffffff', this.c1]; this.parts.burst(0, 1.8, 0, 130 * P | 0, col, { v: 9, up: 7, s: .15, k: 1.5, g: 9, l: 2.2, dr: .6, floor: .06 }); for (let i = 0; i < P * 2; i++) this.tw(.01, () => {}, { delay: .5 + i * .32, done: () => { this.parts.burst(rnd(-3.4, 3.4), rnd(3.2, 6.4), rnd(-2.5, -1), 34, col, { v: 5, s: .11, k: 1.9, g: 4, l: 1, dr: 1.4 }); } });
     // предмет піднімається зі скрині з обертом; скриня відступає вниз
     const it = this.item; it.visible = true; it.scale.setScalar(.01); this.fill.intensity = 0;
-    this.tw(1.15, k => { it.position.set(0, lerp(1.1, 4.3, k), lerp(0, .9, k)); it.scale.setScalar(lerp(.12, 1, min(1, k))); this.turn = (1 - k) * -9; this.fill.intensity = k * .9; }, { delay: .22, ease: ease.out, done: () => { this.phase = 'show'; sfx('win'); this.o.on('reveal'); } });
+    this.tw(1.15, k => { it.position.set(0, lerp(1.1, 4.3, k), lerp(0, .9, k)); it.scale.setScalar(lerp(.12, 1, min(1, k))); this.turn = (1 - k) * -9; this.fill.intensity = k * .9; }, { delay: .22, ease: ease.out, done: () => { this.phase = 'show'; this.o.on('reveal'); } });
     const p = c.root.position, s = c.root; this.tw(1.2, k => { p.set(0, lerp(.32, .1, k), lerp(0, -.9, k)); s.scale.setScalar(lerp(1, .84, k)); }, { delay: .35, ease: ease.io }); this.to(1.35, { h: 10.8, w: 6.2, y: 2.4, el: .13, yaw: 0 }, ease.io);
   }
   update(dt, t) {
     this.t = t; this.u.t.value = t; const c = this.ch, r = c.root, fl = this.phase === 'fly', q = this.charge, open = this.phase === 'open' || this.phase === 'show'; this.place();
+    if (fl && t > .06 && !this.sang) { this.sang = true; this.o.on('fly', t); }   // після прогріву шейдерів, щоб звук не випереджав картинку
     if (fl) { const p = r.position; for (let i = 0; i < 4; i++) this.parts.add(p.x + rnd(-1.6, 1.6), p.y + rnd(0, 1.5), p.z - 1, { vx: rnd(-1, 1), vy: rnd(-1, 1), vz: -4, l: rnd(.3, .8), s: rnd(.05, .16), color: Math.random() < .6 ? this.c1 : this.c2, k: 2 }); }
     if (this.phase === 'wait') { r.position.y = .32 + sin(t * 2.4) * .05; r.rotation.set(0, damp(r.rotation.y, 0, 5, dt), 0); }
     if (this.phase === 'charge') { const a = q * .06; r.position.set(rnd(-a, a), .32 + rnd(-a, a) + q * .12, 0); r.rotation.z = rnd(-a, a) * .5; if (Math.random() < .3 + q) { const w = rnd(TAU), d = rnd(3, 5); this.parts.add(cos(w) * d, rnd(.3, 4), sin(w) * d, { vx: -cos(w) * d * 2.1, vy: rnd(-1, .5), vz: -sin(w) * d * 2.1, l: .45, s: .09, color: this.c2, k: 2.4 }); } } else if (open) r.rotation.set(0, 0, 0);
@@ -144,6 +145,6 @@ let stage = null;
 /* рендерер один на всю сесію кабінету: покупок може бути багато, а WebGL-контекстів браузер дає мало */
 export function chest(el, o) {
   if (!stage) { const c = document.createElement('canvas'); c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block'; el.append(c); stage = new Stage(c); } else el.append(stage.cv);
-  sound.wake(); const d = new Drop({ on() {}, ...o }); d.scene.environment = stage.env; d.scene.environmentIntensity = 1.05; stage.play(d);
-  return { drop: d, stage, sound, open: () => d.open(), destroy() { stage.stop(); stage.cv.remove(); } };
+  const d = new Drop({ on() {}, ...o }); d.scene.environment = stage.env; d.scene.environmentIntensity = 1.05; stage.play(d);
+  return { drop: d, stage, open: () => d.open(), destroy() { stage.stop(); stage.cv.remove(); } };
 }

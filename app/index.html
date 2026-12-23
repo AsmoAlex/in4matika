@@ -318,6 +318,7 @@ body{min-height:100vh}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="assets/robot.js?v=25"></script>
+<script src="assets/chest-sound.js?v=1"></script>
 <script src="assets/robot-new.js?v=23"></script>
 <script src="assets/badges.js?v=18"></script>
 <script src="assets/bg.js?v=24"></script>
@@ -667,7 +668,7 @@ function lightStage(el, av) {
 let stageN = null, studioP = null;
 const loadStudio = () => studioP || (studioP = new Promise((ok, no) => {
   const c = document.createElement('canvas'), gl = c.getContext('webgl2'); if (!gl) return no(new Error('WebGL2')); gl.getExtension('WEBGL_lose_context')?.loseContext();
-  const s = document.createElement('script'); s.src = 'assets/studio.js?v=3'; s.onload = () => window.In4Studio ? ok() : no(new Error('studio')); s.onerror = () => { studioP = null; no(new Error('studio')); }; document.body.append(s);
+  const s = document.createElement('script'); s.src = 'assets/studio.js?v=4'; s.onload = () => window.In4Studio ? ok() : no(new Error('studio')); s.onerror = () => { studioP = null; no(new Error('studio')); }; document.body.append(s);
 }));
 function flatStage(el, av) {
   if (window.In4Bg) bgL = In4Bg.attach(el, (av || {}).bg, GY);
@@ -945,7 +946,7 @@ function confirmBuy(it) {
     <div class="err" id="bE"></div>
     <div class="row"><button class="pill p-lime" id="bY">Купити</button><button class="pill" id="bN">Не зараз</button></div>`;
   m.classList.add('on');
-  ev('buy_open', it.id); if (!LIGHT()) loadStudio().catch(() => {});   // скриня має бути готова ще до оплати
+  ev('buy_open', it.id); In4Box.load(); if (!LIGHT()) loadStudio().catch(() => {});   // скриня має бути готова ще до оплати
   $('#bN').onclick = () => { ev('buy_cancel', it.id); m.classList.remove('on'); };
   $('#bY').onclick = async () => {
     $('#bY').disabled = true;
@@ -967,7 +968,7 @@ function unbox(it) {
   const q = s => el.querySelector(s), host = q('.ub-c'); let ch = null, seen = false, done = false, gone = false, open = () => {}, T = [];
   const later = (f, ms) => T.push(setTimeout(f, ms));
   const reveal = () => { if (done || gone) return; done = true; el.classList.remove('rd'); el.classList.add('ok'); q('#uW').focus({ preventScroll: true }); };
-  const close = () => { gone = true; T.forEach(clearTimeout); removeEventListener('keydown', key, true); if (ch) ch.destroy(); el.remove(); document.documentElement.style.overflow = ''; if (back && back.isConnected) back.focus({ preventScroll: true }); };
+  const close = () => { gone = true; T.forEach(clearTimeout); removeEventListener('keydown', key, true); In4Box.stop(); if (ch) ch.destroy(); el.remove(); document.documentElement.style.overflow = ''; if (back && back.isConnected) back.focus({ preventScroll: true }); };
   const key = e => { if (e.key === 'Escape' && done) { e.preventDefault(); q('#uL').click(); } else if (e.key === 'Tab') { const b = [...el.querySelectorAll('button')].filter(x => x.offsetParent && getComputedStyle(x).visibility === 'visible'), i = b.indexOf(document.activeElement); e.preventDefault(); if (b.length) b[(i + (e.shiftKey ? -1 : 1) + b.length) % b.length].focus(); } };
   const flash = () => { if (!calm) el.classList.add('fl'); el.classList.remove('rd'); };
   addEventListener('keydown', key, true);
@@ -978,17 +979,19 @@ function unbox(it) {
   const lite = () => {
     if (gone || done || ch) return; el.classList.add('lite'); let on = false;
     host.innerHTML = `<img class="cs c0" alt="" src="assets/chest/${R}-0.webp?v=1"><img class="cs c1" alt="" src="assets/chest/${R}-1.webp?v=1"><img class="it ${it.kind === 'bg' ? 'rb' : ''}" alt="" src="${itemPic(it, av, 420, 'wow')}">`;
-    open = () => { if (on) return; on = true; flash(); el.classList.add('op'); later(reveal, calm ? 0 : 750); };
+    open = () => { if (on) return; on = true; In4Box.play('open', 0, .45); In4Box.play('burst'); flash(); el.classList.add('op'); later(reveal, calm ? 0 : 750); };
+    if (!calm) later(() => In4Box.play('land'), 430);
     later(ready, calm ? 0 : 600); later(open, 4500);
   };
+  const s = q('.ub-s'), sync = () => s.setAttribute('aria-pressed', In4Box.on); s.hidden = false; sync(); s.onclick = () => { In4Box.toggle(); sync(); }; In4Box.load();
   if (LIGHT() || calm || slow3d) return lite();
   const slow = new Promise((_, no) => later(() => no(new Error('slow')), 5000));
   Promise.race([loadStudio(), slow]).then(() => {
     if (gone) return;
     ch = In4Studio.chest(host, { rarity: R, item: it.kind === 'costume' ? { av: Object.assign({}, av, { costume: it.id, emotion: 'wow' }) } : { img: itemPic(it, av, 640), card: it.kind === 'bg' },
-      on: e => { if (e === 'ready') ready(); else if (e === 'open') el.classList.remove('rd'); else if (e === 'burst') flash(); else if (e === 'reveal') reveal(); } });
-    open = () => ch.open(); const s = q('.ub-s'), sync = () => s.setAttribute('aria-pressed', ch.sound.on); s.hidden = false; sync(); s.onclick = () => { ch.sound.toggle(); sync(); };
-    later(() => { if (!seen && !done) { slow3d = true; ch.destroy(); ch = null; s.hidden = true; lite(); } }, 5000);   // приліт мав зайняти ~2 с
+      on: (e, t) => { if (/^(fly|land|open|burst)$/.test(e)) In4Box.play(e, t); if (e === 'ready') ready(); else if (e === 'open') el.classList.remove('rd'); else if (e === 'burst') flash(); else if (e === 'reveal') reveal(); } });
+    open = () => ch.open();
+    later(() => { if (!seen && !done) { slow3d = true; ch.destroy(); ch = null; lite(); } }, 5000);   // приліт мав зайняти ~2 с
     later(reveal, 14000);   // дуже повільний пристрій: кнопки все одно з'являться
   }).catch(() => { ch = null; lite(); });
 }
