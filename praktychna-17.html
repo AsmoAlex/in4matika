@@ -87,8 +87,8 @@
 <script src="code/lib/matchbrackets.js"></script>
 <script src="code/lib/skulpt.min.js"></script>
 <script src="code/lib/skulpt-stdlib.js"></script>
-<script src="practice/hints.js?v=18"></script>
-<script src="practice/task.js?v=23"></script>
+<script src="practice/hints.js?v=24"></script>
+<script src="practice/task.js?v=24"></script>
 <script>
 {let d='';for(let k=0;k<32;k++){const r=k%2?31:50,a=k/32*Math.PI*2;d+=(k?'L':'M')+(50+Math.cos(a)*r).toFixed(1)+' '+(50+Math.sin(a)*r).toFixed(1)}document.getElementById('wb').setAttribute('d',d+'Z')}
 
@@ -165,7 +165,7 @@ In4Tasks.init({
       sampleLabel: 'Приклад — підстав своє ім’я та вік',
       sample: `name = 'Оля'\nage = 12\nprint('Привіт! Мене звати', name + '.', 'Мені', age, 'років. Я вивчаю мову Python.')`,
       req: ['<code>name</code> — <b>твоє</b> ім’я (текст)', '<code>age</code> — твій вік (ціле число)', 'Виводиться речення за зразком (ім’я та вік — зі змінних)'],
-      check: c => [c.g.name && c.g.name.t === 'str' && c.g.name.v.trim().length > 1 && c.g.name.v.trim() !== 'Оля', c.g.age && c.g.age.t === 'int',
+      check: c => [c.g.name && c.g.name.t === 'str' && c.g.name.v.trim().length > 1 && (c.g.name.v.trim() !== 'Оля' || (c.g.age && c.g.age.v !== 12)), c.g.age && c.g.age.t === 'int',
         !!c.g.name && !!c.g.age && c.out.includes(c.g.name.v.trim()) && nums(c.out).includes(c.g.age.v) && In4Hints.sim(norm(c.out), norm(`Привіт! Мене звати ${c.g.name.v}. Мені ${c.g.age.v} років. Я вивчаю мову Python.`)) >= .75] }
   ]
 });

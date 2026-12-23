@@ -397,6 +397,7 @@ function buildTask(task) {
   const nope = () => { st.tries++; save(); toast('Вставляти не можна ✋ Набери код сам — так він краще запам’ятається', 3200); };
   cm.on('beforeChange', (c, ch) => {
     if (ch.origin === 'paste' || ch.origin === 'drop') { ch.cancel(); nope(); }
+    else In4Hints.plain(c, ch);
   });
   cm.getWrapperElement().addEventListener('paste', e => { e.preventDefault(); e.stopPropagation(); nope(); }, true);
   cm.getWrapperElement().addEventListener('drop', e => { e.preventDefault(); e.stopPropagation(); nope(); }, true);
@@ -406,7 +407,7 @@ function buildTask(task) {
     if (task._load) { setPh(); return; }
     const ins = ch.text.join('\n').replace(/\s/g, '').length;
     if (ch.origin === '+input' || ch.origin === '*compose' || ch.origin === 'in4key') {
-      if (ins > 24) st.pastes++; else st.typed += ins;          // величезна «вставка» через автозаповнення = підозріло
+      if (ins > 24) st.pastes++; else st.typed += ins;          // великий шматок за раз (підказка клавіатури, автозаміна) не рахується набраним, але й не блокує
       const now = Date.now(); if (last) st.ms += Math.min(30000, now - last); last = now;
     }
     setPh(); save(); clearErr();

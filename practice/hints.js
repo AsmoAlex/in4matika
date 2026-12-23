@@ -66,5 +66,14 @@
     const near = [...vars.keys(), ...KW].find(x => nm.length > 2 && lev(x, nm) === 1); if (near) return `Python не знає «${nm}». Може, ти мав на увазі «${near}»?`;
     return '';
   }
-  window.In4Hints = { precheck, name, like, sim };
+  /* телефон ставить «розумні» лапки “ ” ‘ ’, яких Python не розуміє. Поки учень набирає, міняємо їх на звичайні,
+     але апостроф усередині тексту в подвійних лапках (ім’я) не чіпаємо */
+  const plain = (cm, ch) => {
+    if (!ch.update || !/^[+*]/.test(ch.origin || '') || ch.text.length !== 1 || !/[“”„‘’]/.test(ch.text[0])) return;
+    let q = '', hash = false, prev = ''; const step = c => { if (hash) return c; if (!q && c === '#') { hash = true; return c; }
+      let r = /[“”„]/.test(c) ? (q === "'" ? c : '"') : /[‘’]/.test(c) ? (q === '"' ? c : "'") : c;
+      if ((r === '"' || r === "'") && prev !== '\\') q = q === r ? '' : q || r; prev = r; return r; };
+    [...cm.getLine(ch.from.line).slice(0, ch.from.ch)].forEach(step); ch.update(ch.from, ch.to, [[...ch.text[0]].map(step).join('')]);
+  };
+  window.In4Hints = { precheck, name, like, sim, plain };
 })();

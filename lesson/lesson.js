@@ -86,7 +86,7 @@ function mountTry(el) {
     <div class="out" aria-live="polite"><span class="sys">Тут буде результат</span></div>`;
   const cm = CodeMirror($('.ed', el), { value: src.replace(/^\n+|\s+$/g, ''), mode: { name: 'python', version: 3 }, lineNumbers: true, indentUnit: 4, tabSize: 4,
     viewportMargin: Infinity, lineWrapping: true, inputStyle: 'contenteditable', autoCloseBrackets: true, matchBrackets: true, extraKeys: { Tab: c => c.replaceSelection('    ') } });
-  cm.getInputField().setAttribute('autocomplete', 'off');
+  cm.getInputField().setAttribute('autocomplete', 'off'); if (window.In4Hints && In4Hints.plain) cm.on('beforeChange', (_, ch) => In4Hints.plain(cm, ch));
   const out = $('.out', el);
   $('.rs', el).onclick = () => cm.setValue(src.replace(/^\n+|\s+$/g, ''));
   $('.run', el).onclick = async () => {
