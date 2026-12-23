@@ -56,6 +56,8 @@ td.num,th.num{text-align:right;white-space:nowrap}
 .lcard.off{background:#f0f1f7}.lcard.off b{opacity:.55}
 .lcard b{font:900 16px/1.15 var(--disp);text-transform:uppercase}
 .lcard .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.an-h{vertical-align:bottom;white-space:normal;line-height:1.25}.an-h b{font-weight:inherit}.an-h.on::after{content:none!important}.an-h.on b::after{content:" ↓"}.an-h small{display:block;margin-top:3px;font-size:11px;font-weight:600;text-transform:none;letter-spacing:0;color:#5b6385}
+.an-d{margin-top:10px;background:#fff;border:1px solid var(--bd);border-radius:14px;padding:12px 16px;font-size:14px}.an-d summary{cursor:pointer;font-weight:800}.an-d dl{margin:12px 0 2px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px 24px}.an-d dt{font-weight:800}.an-d dd{margin:2px 0 0;color:#5b6385;font-weight:600}
 .kd{align-self:flex-start;font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;background:var(--lime)}
 .kd.practice{background:var(--pink);color:#fff}.kd.lab{background:var(--vio);color:var(--ink)}.kd.boss{background:#ff4632;color:#16161b}
 .tgl{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:14px;cursor:pointer;margin-right:auto}
@@ -1158,6 +1160,14 @@ const avg = a => { const b = a.filter(x => x != null && isFinite(x)); return b.l
 const quant = (a, p) => { const b = a.filter(x => x != null).sort((x, y) => x - y); return b.length ? b[Math.min(b.length - 1, Math.floor(p * (b.length - 1) + .5))] : null; };
 const r1 = x => x == null ? '—' : Math.round(x * 10) / 10;
 const GEN = { m: 'Хлопці', f: 'Дівчата', '': 'Стать не вказано' };
+/* скільки завдань учням справді доступно: відкриті уроки, а також закриті, де вже хтось щось здав */
+function available(D, lessons) {
+  if (!Array.isArray(lessons)) return D;
+  const t = lessons.filter(l => l.open || l.tasks.some(x => x.done > 0)).flatMap(l => l.tasks.filter(x => x.active));
+  D.tasks_total = t.length; D.hw_total = t.filter(x => x.id.startsWith('hw')).length;
+  return D;
+}
+const lessonsOf = () => rpc('admin_lessons', { p_token: token }).catch(() => null);
 function enrich(D) {
   const order = {}; D.task_list.forEach((t, i) => order[t.id] = i);
   D.students.forEach(s => {
@@ -1306,8 +1316,8 @@ async function analytics(reload = true) {
   if (reload || !anData) {
     $('#v').innerHTML = '<div style="display:grid;place-items:center;padding:40px"><span class="spin"></span></div>';
     try {
-      const [A, I] = await Promise.all([rpc('admin_analytics', { p_token: token, p_from: anFrom || null, p_to: anTo || null }), rpc('admin_insights', { p_token: token, p_from: anFrom || null, p_to: anTo || null })]);
-      anData = enrich(A); anIns = I;
+      const [A, I, Ls] = await Promise.all([rpc('admin_analytics', { p_token: token, p_from: anFrom || null, p_to: anTo || null }), rpc('admin_insights', { p_token: token, p_from: anFrom || null, p_to: anTo || null }), lessonsOf()]);
+      anData = enrich(available(A, Ls)); anIns = I;
     } catch (e) { if (e.hint === 'auth') { token = null; store.set(TK, null); return gate(false); } return $('#v').innerHTML = `<div class="card err">${esc(e.message)}</div>`; }
     if (tab !== 'an') return;
   }
@@ -1329,7 +1339,16 @@ async function analytics(reload = true) {
   const hMax = Math.max(1, ...hours.map(h => h.il + h.ou));
   const tasksPossible = S.length * D.tasks_total, hwPossible = S.length * D.hw_total;
   const list = [...S].sort((a, b) => (b[anSort] || 0) - (a[anSort] || 0) || a.name.localeCompare(b.name, 'uk'));
-  const col = (k, t, cls = 'num') => `<th class="${cls} sh ${anSort === k ? 'on' : ''}" data-as="${k}">${t}</th>`;
+  /* стовпчики таблиці «По учнях»: назва, одиниця виміру, пояснення */
+  const COLS = [['days_active', 'Був активний', 'днів', 'у скільки різних днів учень щось робив на сайті'],
+    ['sec_total', 'Весь час', 'хвилин', 'увесь активний час на сайті за вибраний період'],
+    ['sec_outside', 'З них поза уроком', 'хвилин', 'частина всього часу, яка не припала на урок інформатики за розкладом: вдома, на перерві, увечері'],
+    ['sec_lesson_pages', 'Уроки', 'хвилин', 'час на сторінках уроків', 1], ['sec_practice', 'Практичні', 'хвилин', 'час на практичних роботах, у лабораторії та в боссфайті', 1],
+    ['sec_editor', 'Редактор', 'хвилин', 'час у вільному редакторі Python', 1], ['sec_cabinet', 'Кабінет', 'хвилин', 'профіль, робот, магазин і рейтинг', 1],
+    ['tasks_done', 'Завдання', 'виконано з доступних', 'завдання практичних, разом із домашніми; закриті уроки, які ще ніхто не проходив, не враховано'],
+    ['hw_done', 'З них ДЗ', 'виконано з доступних', 'скільки з цих завдань були домашніми'],
+    ['purchases', 'Покупки', 'разів', 'скільки разів учень купував щось у магазині за Байтси', 1]];
+  const col = ([k, t, u, d, hide]) => `<th class="num sh an-h ${hide ? 'hide-m' : ''} ${anSort === k ? 'on' : ''}" data-as="${k}" title="${esc(d)}"><b>${t}</b><small>${u}</small></th>`;
 
   const R = researchHTML(D, S), cb = (v, m) => `<div class="mini-b"><i style="width:${m ? Math.min(100, 100 * v / m) : 0}%"></i></div>`, mxT = Math.max(1, ...S.map(s => s.sec_total));
   const VIEW = {
@@ -1362,12 +1381,13 @@ async function analytics(reload = true) {
 ${R.dev}`,
     dyn: () => dynHTML(S),
     stu: () => `  <p class="sect">По учнях <small class="muted">(заголовок — сортування, ім’я — динаміка учня)</small></p>
-  <div class="tbl mx"><table><thead><tr><th>Учень</th>${col('days_active', 'Днів')}${col('sec_total', 'Усього')}${col('sec_outside', 'Поза уроком')}${col('sec_lesson_pages', 'Уроки', 'num hide-m')}${col('sec_practice', 'Практичні', 'num hide-m')}${col('sec_editor', 'Редактор', 'num hide-m')}${col('sec_cabinet', 'Кабінет', 'num hide-m')}${col('tasks_done', 'Завдань')}${col('hw_done', 'ДЗ')}${col('purchases', 'Покупок', 'num hide-m')}</tr></thead><tbody>
+  <div class="tbl mx"><table><thead><tr><th>Учень</th>${COLS.map(col).join('')}</tr></thead><tbody>
   ${list.map(s => `<tr class="${s.logged_in ? '' : 'dim'}"><td class="nm"><a href="#" data-stu="${esc(s.id)}">${esc(s.name)}</a><small>${esc(s.class)}${s.nickname ? ' · @' + esc(s.nickname) : ' · ще не входив'}</small></td>
-    <td class="num">${s.days_active}</td><td class="num"><b>${mins(s.sec_total)}</b> хв${cb(s.sec_total, mxT)}</td><td class="num">${mins(s.sec_outside)} хв</td>
+    <td class="num">${s.days_active}</td><td class="num"><b>${mins(s.sec_total)}</b>${cb(s.sec_total, mxT)}</td><td class="num">${mins(s.sec_outside)}</td>
     <td class="num hide-m">${mins(s.sec_lesson_pages)}</td><td class="num hide-m">${mins(s.sec_practice)}</td><td class="num hide-m">${mins(s.sec_editor)}</td><td class="num hide-m">${mins(s.sec_cabinet)}</td>
-    <td class="num">${s.tasks_done}/${D.tasks_total}${cb(s.tasks_done, D.tasks_total)}</td><td class="num">${s.hw_done}/${D.hw_total}${cb(s.hw_done, D.hw_total)}</td><td class="num hide-m">${s.purchases}</td></tr>`).join('')}
+    <td class="num">${s.tasks_done} з ${D.tasks_total}${cb(s.tasks_done, D.tasks_total)}</td><td class="num">${s.hw_done} з ${D.hw_total}${cb(s.hw_done, D.hw_total)}</td><td class="num hide-m">${s.purchases}</td></tr>`).join('')}
   </tbody></table></div>
+  <details class="an-d"><summary>Що означає кожен стовпчик</summary><dl>${COLS.map(([, t, u, d]) => `<div><dt>${t} (${u})</dt><dd>${d}</dd></div>`).join('')}</dl></details>
   <p class="muted" style="font-size:12px;font-weight:700;margin-top:8px">Час — лише активний: вкладка на екрані й учень щось робить (простій понад 1,5–2 хв не рахується; кілька вкладок одночасно не множать час). Тестові акаунти в звіт не входять.</p>
 
 ${R.seg}${R.gen}`,
@@ -1414,8 +1434,8 @@ ${R.seg}${R.gen}`,
 async function exportAll() {
   const b = $('#xAll'); b.disabled = true; b.textContent = 'Збираю дані…';
   try {
-    const [A, I, X] = await Promise.all([rpc('admin_analytics', { p_token: token, p_from: null, p_to: null }), rpc('admin_insights', { p_token: token }), rpc('admin_export_raw', { p_token: token })]);
-    const S = enrich(A).students; segment(S);
+    const [A, I, X, Ls] = await Promise.all([rpc('admin_analytics', { p_token: token, p_from: null, p_to: null }), rpc('admin_insights', { p_token: token }), rpc('admin_export_raw', { p_token: token }), lessonsOf()]);
+    const S = enrich(available(A, Ls)).students; segment(S);
     const out = { about: 'in4матика: експорт аналітики. sec_* і sec — секунди активного часу. Тестові акаунти виключено, справжніх імен немає. student_id і sid — той самий учень. daily_by_student: outs — поза уроком, study — навчання поза уроком, looks — натискання на товари, opens — відкриття магазину. item_views — хто який товар бачив (seen), натискав (taps), хотів, але не вистачило (wants), відкривав купівлю (buys).',
       exported_at: new Date().toISOString(), ...A, students: S.map(({ name, ...x }) => x), daily_by_student: I.days, item_views: I.views, raw: X };
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: 'application/json' })); a.download = `in4-analityka-${todayK()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
