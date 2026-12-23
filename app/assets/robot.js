@@ -526,9 +526,12 @@
     let ang = .62, target = .62, drag = null, alive = true, nextBlink = 0, blinkUntil = 0, wave = 0;
     frame(cam, w, h, ang, x.zoom);
     const cv = renderer.domElement;
-    cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, a: target }; cv.style.cursor = 'grabbing'; cv.setPointerCapture(e.pointerId); });
-    cv.addEventListener('pointermove', e => { if (drag) target = drag.a + (e.clientX - drag.x) * .012; });
-    cv.addEventListener('pointerup', () => { drag = null; cv.style.cursor = 'grab'; });
+    let vel = 0, lt = 0; const K = () => Math.PI * 1.25 / Math.max(220, Math.min(560, el.clientWidth));
+    cv.addEventListener('pointerdown', e => { if (drag) return; vel = 0; target = ang; drag = { id: e.pointerId, x: e.clientX, h: [[e.timeStamp, e.clientX]] }; cv.style.cursor = 'grabbing'; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; target -= (e.clientX - drag.x) * K(); drag.x = e.clientX; drag.h.push([e.timeStamp, e.clientX]); while (drag.h.length > 2 && e.timeStamp - drag.h[0][0] > 90) drag.h.shift(); });
+    // інерція: швидкість свайпу переходить в оберт, що плавно згасає
+    const up = e => { if (!drag || e.pointerId !== drag.id) return; const h = drag.h, a = h[0], b = h[h.length - 1], d = b[0] - a[0]; drag = null; cv.style.cursor = 'grab'; if (!reduce && d > 0 && e.timeStamp - b[0] < 70) vel = -Math.max(-.013, Math.min(.013, (b[1] - a[1]) / d * K())); };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     const ro = new ResizeObserver(() => { const W = el.clientWidth, H = el.clientHeight; if (W && H) { renderer.setSize(W, H, false); frame(cam, W, H, ang, x.zoom); } });
     ro.observe(el);
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -541,7 +544,8 @@
       if (!vis || (x.fps && n - lastN < 1000 / x.fps - 2)) return;
       lastN = n;
       const t = n / 1000;
-      ang += (target - ang) * .12;
+      const dt = Math.min(100, n - (lt || n)); lt = n; if (!drag && vel) { target += vel * dt; vel *= Math.exp(-dt / 430); if (Math.abs(vel) < .00004) vel = 0; }
+      ang += (target - ang) * (1 - Math.exp(-dt / (drag ? 28 : 90)));
       if (!reduce) {
         bot.pose(t, wave > n);
         if (x.show && !mv && n > next) mv = { a: x.show[mi++ % x.show.length], t: n };
