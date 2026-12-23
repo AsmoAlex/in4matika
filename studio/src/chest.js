@@ -92,7 +92,7 @@ class Drop {
   }
   tw(d, f, o) { return this.stage ? this.stage.tween(d, f, o) : this.later.push([d, f, o]); }
   resize(w, h) { this.wh = [w, h]; this.place(); if (this.later) { const l = this.later; this.later = null; l.forEach(a => this.stage.tween(...a)); } }
-  place() { const c = this.cam, [w, h] = this.wh, d = 16, k = this.camera; fit(k, c.w, c.h, d, w, h); k.position.set(sin(c.yaw) * cos(c.el) * d, c.y + sin(c.el) * d, cos(c.yaw) * cos(c.el) * d); k.lookAt(0, c.y, 0); }
+  place() { if (!this.wh) return; const c = this.cam, [w, h] = this.wh, d = 16, k = this.camera; fit(k, c.w, c.h, d, w, h); k.position.set(sin(c.yaw) * cos(c.el) * d, c.y + sin(c.el) * d, cos(c.yaw) * cos(c.el) * d); k.lookAt(0, c.y, 0); }
   to(d, o, e = ease.io) { const a = { ...this.cam }; this.tw(d, k => { for (const n in o) this.cam[n] = lerp(a[n], o[n], k); }, { ease: e }); }
   wave(k = 1) { const w = this.fl.material.uniforms.w; this.tw(1.3 * k, q => { w.value = q * 15 * k; }, { ease: ease.out, done: () => { w.value = 0; } }); }
 
