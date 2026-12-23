@@ -104,9 +104,11 @@ function mountTry(el) {
       });
     };
     $$('.modf textarea', el).forEach(t => modules[t.dataset.m] = t.value);
+    const hp = window.In4Help, hid = 'try-' + L.lesson + '-' + $$('.try').indexOf(el);
     const r = await runPy(cm.getValue(), { modules, print: s => { if (!s.length) return; const sp = document.createElement('span'); sp.textContent = s; out.appendChild(sp); }, input });
-    if (!r.ok) { const b = document.createElement('div'); b.className = 'err'; b.textContent = (r.err.line ? `Рядок ${r.err.line}: ` : '') + r.err.hint; out.appendChild(b); }
+    if (!r.ok) { const b = document.createElement('div'); b.className = 'err'; b.textContent = (r.err.line ? `Рядок ${r.err.line}: ` : '') + r.err.hint; out.appendChild(b); hp && hp.fail(hid, { title: helpT(el.dataset.title || 'приклад коду'), why: b.textContent + ' · ' + r.err.raw, code: cm.getValue() }); }
     else if (!r.text) out.innerHTML = '<span class="sys">Програма виконалась, але нічого не вивела</span>';
+    if (r.ok && hp) hp.ok(hid);
   };
 }
 
@@ -184,6 +186,7 @@ function celebrate(title, stars, r, sub) {
     if (r.level_after > r.level_before) setTimeout(() => toast(`🎉 Новий рівень ${r.level_after}!`, 3500), 1500);
   }
 }
+const helpT = t => `${document.title.split(' — ')[0]} · «${t}»`;
 async function finish(id, stars, score) {
   const meta = L.games.find(g => g.id === id) || { title: 'Гра' };
   const prev = results[id];
@@ -192,13 +195,13 @@ async function finish(id, stars, score) {
   if (L.open === false) { celebrate(msg, stars, null, 'Урок поки закритий вчителем — нагороди нараховуються, коли він відкриє урок.'); return; }
   try {
     const r = await rpc('student_game', { p_token: token, p_game: id, p_stars: stars, p_score: Math.round(score || 0) });
-    me = r.me; results[id] = { stars: Math.max(stars, prev ? prev.stars : 0), best: Math.max(score || 0, prev ? prev.best : 0) }; hud();
+    window.In4Help && In4Help.ok(id); me = r.me; results[id] = { stars: Math.max(stars, prev ? prev.stars : 0), best: Math.max(score || 0, prev ? prev.best : 0) }; hud();
     const sub = r.xp || r.coins ? (prev ? 'Бонус за три зірки!' : `«${esc(meta.title)}» — перше проходження`) : (stars < 3 && (!prev || prev.stars < 3) ? `Збери 3 ★ — і отримаєш ще +${meta.bonus3 || 5} Б` : 'Нагороду за цю гру вже отримано — але рекорд є рекорд!');
     celebrate(msg, stars, r, sub);
   } catch (e) {
     if (e.hint === 'auth') { token = null; store.set(TK, null); me = null; hud(); pending = { id, stars, score }; openLogin('Сесія завершилась — увійди ще раз, і нагорода зарахується.'); }
     else if (e.hint === 'rate') setTimeout(() => finish(id, stars, score), 3500);
-    else celebrate(msg, stars, null, esc(e.message));
+    else { celebrate(msg, stars, null, esc(e.message)); if (e.hint !== 'net' && e.hint !== 'closed') window.In4Help && In4Help.fail(id, { title: helpT(meta.title), hash: '#' + id, why: 'Гру пройдено, але сайт не зарахував: ' + e.message, w: 2 }); }
   }
 }
 
@@ -210,7 +213,10 @@ function mountGame(el) {
   const body = document.createElement('div'); body.className = 'gb';
   el.innerHTML = `<div class="gh"><b>🎮 ${esc(meta.title)}</b><span class="sp"></span><span class="rw">+${meta.xp} XP</span><span class="rw"><img src="${COIN}" alt="">+${meta.coins}</span><span class="st"></span></div>`;
   el.appendChild(body);
-  const fn = games[id]; if (fn) fn(body, { finish: (stars, score) => finish(id, stars, score), sfx, toast, runPy, esc, $, $$ });
+  // кожна помилка в грі звучить через sfx.bad, правильна відповідь — через sfx.ok: з них і рахуємо труднощі
+  const H = () => window.In4Help, seen = () => { const c = $('.CodeMirror', body), q = $('.q,.goal,h4', body), x = $('.ex:not([hidden]),.err', body); return { code: c && c.CodeMirror ? c.CodeMirror.getValue() : ($$('input[type=text],input:not([type]),textarea', body).map(x => x.value).filter(Boolean).join('\n') || undefined), why: [q && q.textContent, x && x.textContent].filter(Boolean).join(' → ') || 'Неправильна відповідь у грі' }; };
+  const gs = { ...sfx, bad: () => { sfx.bad(); H() && setTimeout(() => H().fail(id, { title: helpT(meta.title), hash: '#' + el.id, ...seen() }), 30); }, ok: () => { sfx.ok(); H() && H().step(id); } };
+  const fn = games[id]; if (fn) fn(body, { finish: (stars, score) => { H() && H().ok(id); finish(id, stars, score); }, sfx: gs, toast, runPy, esc, $, $$ });
 }
 
 /* ---------- квіз ---------- */
@@ -224,9 +230,9 @@ function quiz(body, api, qs) {
     body.innerHTML = `<div class="qz"><div class="bar"><i style="width:${100 * i / qs.length}%"></i></div><p class="q">${i + 1}. ${q.q}</p><div class="opts">${q.o.map((o, k) => `<button type="button" data-k="${k}">${o}</button>`).join('')}</div><p class="ex" hidden></p></div>`;
     $$('.opts button', body).forEach(b => b.onclick = () => {
       const k = +b.dataset.k;
-      if (k === q.a) { b.classList.add('y'); sfx.ok(); if (firstTry) right++; $('.ex', body).hidden = false; $('.ex', body).innerHTML = '✓ ' + (q.e || 'Правильно!');
+      if (k === q.a) { b.classList.add('y'); api.sfx.ok(); if (firstTry) right++; $('.ex', body).hidden = false; $('.ex', body).innerHTML = '✓ ' + (q.e || 'Правильно!');
         $$('.opts button', body).forEach(x => x.disabled = true); setTimeout(() => { i++; draw(); }, 1400); }
-      else { b.classList.add('n'); sfx.bad(); firstTry = false; b.disabled = true; }
+      else { b.classList.add('n'); api.sfx.bad(); firstTry = false; b.disabled = true; }
     });
   };
   draw();

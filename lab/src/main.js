@@ -18,15 +18,20 @@ const best = () => { if (token() && net.me) return Object.fromEntries(Object.ent
 const badgeSvg = n => net.badge && window.In4Badges ? window.In4Badges.svg(net.badge, n) : '';
 const WHY = { guest: () => `Нагорода не зарахована: ти не увійшов. <a href="app/?next=${encodeURIComponent(location.pathname)}">Увійти</a>`, closed: () => 'Урок закритий для учнів, тому нагорода не нараховується.', later: () => 'Немає зв’язку. Нагороду збережено, вона зарахується, коли інтернет повернеться.', err: r => esc(r.msg) };
 
+/* невдачі рахує спільний модуль site/help.js: після кількох поспіль з'являється кнопка «Повідомити вчителю» */
+let lastCm = null; const trouble = (why, w) => window.In4Help && id && window.In4Help.fail('lab-' + id, { title: `Лабораторія 1.0 · «${GAMES[id].t}»`, hash: '#' + id, why, w, code: (id === 'santa' || id === 'claw') && lastCm ? lastCm.getValue() : '' });
+addEventListener('in4help', () => pause());
 /* ---------- панелі, якими користуються ігри ---------- */
 const ui = {
   info: t => { $('#lgInfo').textContent = t; $('#lgInfo').hidden = !t; }, score: (v, n) => { $('#lgScore').innerHTML = `<small>${esc(n)}</small><b>${v}</b>`; $('#lgScore').hidden = false; },
   lives: n => { $('#lgLives').hidden = false; $('#lgLives').setAttribute('aria-label', `Життів: ${n}`); $('#lgLives').innerHTML = [0, 1, 2].map(i => `<svg viewBox="0 0 24 24" class="${i < n ? '' : 'off'}"><path d="M12 21C5 15.500 2.500 12 2.500 8.200A5.200 5.200 0 0 1 12 5.300a5.200 5.200 0 0 1 9.500 2.900C21.500 12 19 15.500 12 21z"/></svg>`).join(''); },
   hint: t => { $('#lgHint').textContent = t; $('#lgHint').hidden = !t; clearTimeout(hintT); hintT = 0; }, crt: on => el.classList.toggle('crt', on),
-  flash(t, k = 'ok', ms = 1300) { const f = $('#lgFlash'); f.textContent = t; f.className = 'lg-flash on ' + k; clearTimeout(flashT); flashT = setTimeout(() => f.classList.remove('on'), ms); },
+  flash(t, k = 'ok', ms = 1300) { if (k === 'bad' && (id === 'santa' || id === 'claw') && game && !/^Набери/.test(t)) trouble(t); const f = $('#lgFlash'); f.textContent = t; f.className = 'lg-flash on ' + k; clearTimeout(flashT); flashT = setTimeout(() => f.classList.remove('on'), ms); },
   got: () => { const s = new Set([...net.prizes].map(p => +p.slice(5) - 1)); return s.size >= 8 ? new Set() : s; }, badgeSvg,
+  solved() { window.In4Help && window.In4Help.ok('lab-' + id); },
   prize(t, k, i) {
-    const old = net.prizes.has('claw-' + (i + 1)); if (old) t = 'Уже отримано'; else send({ p: 'claw-' + (i + 1) }).then(r => { if (r.why && r.why !== 'closed' && game) ui.flash(r.why === 'later' ? 'Зарахується, коли з’явиться інтернет' : r.why === 'guest' ? 'Увійди, щоб отримати приз' : r.msg, 'bad', 2600); }); const f = $('#lgFlash'); f.textContent = t; f.className = 'lg-flash on prize ' + k; clearTimeout(flashT); flashT = setTimeout(() => f.classList.remove('on'), 2000); },
+    ui.solved();
+    const old = net.prizes.has('claw-' + (i + 1)); if (old) t = 'Уже отримано'; else send({ p: 'claw-' + (i + 1) }).then(r => { if (r.why && r.why !== 'closed' && game) { const f = $('#lgFlash'); f.textContent = r.why === 'later' ? 'Зарахується, коли з’явиться інтернет' : r.why === 'guest' ? 'Увійди, щоб отримати приз' : r.msg; f.className = 'lg-flash on bad'; clearTimeout(flashT); flashT = setTimeout(() => f.classList.remove('on'), 2600); if (r.why === 'err') trouble('Приз не зараховано: ' + r.msg, 2); } }); const f = $('#lgFlash'); f.textContent = t; f.className = 'lg-flash on prize ' + k; clearTimeout(flashT); flashT = setTimeout(() => f.classList.remove('on'), 2000); },
   question(q, i, n) { const e = $('#lgQ'); e.hidden = !q; if (q) { e.innerHTML = `<small>${i} / ${n}</small><p>${esc(q).replace(/\n/g, '<br>')}</p>`; } },
   build(goal, done, n) { const e = $('#lgQ'); e.hidden = false; e.innerHTML = `<small>${esc(goal)}</small><p class="bld">${done.map(x => `<b>${esc(x)}</b>`).join('')}${Array.from({ length: n - done.length }, (_, i) => `<i class="${i ? '' : 'cur'}">${i ? '' : '?'}</i>`).join('')}</p>`; },
   pad(btns, cb) { const p = $('#lgPad'); if (!touch && !/pad=1/.test(location.search)) return; p.hidden = false; p.className = 'lg-pad n' + btns.length; p.innerHTML = btns.map(([k, t]) => `<button type="button" data-k="${k}" aria-label="${t}"><svg viewBox="0 0 24 24"><path d="${ICO[k]}"/></svg></button>`).join('');
@@ -51,18 +56,18 @@ const ui = {
     cm.getInputField().setAttribute('aria-label', 'Код програми'); cm.on('beforeChange', (_, ch) => { if (ch.origin === 'paste' || ch.origin === 'drop') { ch.cancel(); ui.flash('Набери код сам', 'bad'); } else if (ch.update && /[“”„«»‘’—]/.test(ch.text.join(''))) ch.update(ch.from, ch.to, ch.text.map(q => q.replace(/[“”„«»]/g, '"').replace(/[‘’]/g, "'").replace(/—/g, '--'))); });
     const clear = () => { marks.forEach(([l, k]) => cm.removeLineClass(l, 'background', k)); marks = []; }, mark = (l, k) => { clear(); if (l && cm.getLineHandle(l - 1)) { marks.push([cm.addLineClass(l - 1, 'background', k), k]); cm.scrollIntoView({ line: l - 1, ch: 0 }, 20); } };
     cm.on('change', () => { clear(); er.hidden = true; o.onChange && o.onChange(cm.getValue()); });
-    const api = { get: () => cm.getValue(), set(v) { cm.setValue(v); cm.setCursor(cm.lineCount(), 0); }, task(h) { $('.tk', c).innerHTML = h; measure(); }, line: n => mark(n, 'cl-run'), err(n, t) { mark(n, 'cl-err'); er.innerHTML = (n ? `<b>Рядок ${n}.</b> ` : '') + esc(t); er.hidden = false; sfx('bad'); }, lock(b) { locked = b; c.classList.toggle('lock', b); cm.setOption('readOnly', b ? 'nocursor' : false); $('.run', c).disabled = b; if (!b && er.hidden) clear(); } };
+    const api = { get: () => cm.getValue(), set(v) { cm.setValue(v); cm.setCursor(cm.lineCount(), 0); }, task(h) { $('.tk', c).innerHTML = h; measure(); }, line: n => mark(n, 'cl-run'), err(n, t) { mark(n, 'cl-err'); er.innerHTML = (n ? `<b>Рядок ${n}.</b> ` : '') + esc(t); er.hidden = false; sfx('bad'); trouble(er.textContent); }, lock(b) { locked = b; c.classList.toggle('lock', b); cm.setOption('readOnly', b ? 'nocursor' : false); $('.run', c).disabled = b; if (!b && er.hidden) clear(); } };
     const go = async () => { if (locked || stage.paused) return; const g = game; if (touch) document.activeElement && document.activeElement.blur(); er.hidden = true; clear(); api.lock(true); const r = await runPy(cm.getValue(), spec); if (game !== g) return; if (r.err) { api.err(r.err.line, r.err.hint); return api.lock(false); } if (!r.list.some(q => q.name !== 'print')) { api.err(null, 'У програмі ще немає команд'); return api.lock(false); } o.onRun(r.list, cm.getValue()); };
     api.go = go; $('.run', c).onclick = go; c.querySelectorAll('.sy').forEach(b => { b.onpointerdown = e => { e.preventDefault(); if (locked) return; const s = b.textContent, pair = { '(': '()', '"': '""' }[s]; if (!cm.hasFocus()) cm.focus(); cm.replaceSelection(pair || s, 'end', '+input'); if (pair) cm.execCommand('goCharLeft'); }; });
-    measure(); return api;
+    lastCm = cm; measure(); return api;
   },
   end(st, score, text, lost) {
     if (!game) return; stage.paused = true; const G = GAMES[id], k = id, s = lost ? 0 : st, B = best(); if (!token() && s > (B[id] || 0)) { B[id] = s; try { localStorage.setItem('in4.lab', JSON.stringify(B)); } catch {} drawStars(); }
     if (!lost) sfx('win'); card(`<h2>${lost ? 'Майже вийшло!' : st === 3 ? 'Бездоганно!' : 'Пройдено!'}</h2><div class="st3">${[1, 2, 3].map(i => star(i <= s)).join('')}</div><p class="big">${esc(text)}</p>
       <p class="rw">${lost ? 'Нагорода чекає: пройди гру до кінця.' : 'Нараховую…'}</p><div class="bt"><button type="button" class="go" data-a="again">Ще раз</button><button type="button" data-a="menu">До ігор</button></div>`);
-    if (lost) return; const cur = $('#lgCard .rw');
+    if (lost) trouble(text, 2); else ui.solved(); if (lost) return; const cur = $('#lgCard .rw');
     send({ g: 'lab-' + k, st: s, sc: score }).then(r => {
-      if (!cur.isConnected) return; if (!r.ok) { cur.innerHTML = WHY[r.why](r); return; }
+      if (!cur.isConnected) return; if (!r.ok) { cur.innerHTML = WHY[r.why](r); if (r.why === 'err') trouble('Гру пройдено, але нагорода не зарахована: ' + r.msg, 2); return; }
       if (r.xp || r.coins) { cur.innerHTML = `Нараховано: +${r.xp} XP, +${r.coins} Байтсів${r.up ? `<br>Новий рівень: ${r.up}!` : ''}`; sfx('coin'); }
       else if (k === 'claw') cur.innerHTML = net.hasBadge ? `<span class="bw">${badgeSvg(132)}</span>Бейдж «${esc(net.badge ? net.badge.name : '')}» твій!<br><small>Він уже у твоєму кабінеті, усі призи зараховано</small>` : 'Призи зараховано';
       else cur.innerHTML = 'Нагороду за цю гру ти вже маєш';

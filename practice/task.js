@@ -476,12 +476,13 @@ function buildTask(task) {
       }
     } else res = await runPy(code, out, askInput, userMods);
     const lis = $$('.req li', el);
+    const nope_ = (why, w) => window.In4Help && In4Help.fail(task.id, { title: `${L.title || document.title.split(' — ')[0]} · ${task.hw ? 'ДЗ ' + task.n : '№ ' + task.n} «${task.title}»`, hash: '#t-' + task.id, why, code, w }), yes_ = () => window.In4Help && In4Help.ok(task.id);
     if (!res.ok) {
       const b = document.createElement('span'); b.className = 'hint';
       b.textContent = (res.err.line ? `Рядок ${res.err.line}: ` : '') + res.err.hint;
       const s = document.createElement('small'); s.textContent = res.err.raw; b.appendChild(s); out.appendChild(b);
       if (res.err.line) cm.addLineClass(res.err.line - 1, 'background', 'errline');
-      lis.forEach(li => li.className = '');
+      lis.forEach(li => li.className = ''); nope_((res.err.line ? `Рядок ${res.err.line}: ` : '') + res.err.hint + ' · ' + res.err.raw);
     } else {
       const G = res.g;   // p замість P (і навпаки) — не помилка, якщо програма працює
       Object.keys(G).filter(k => k.length === 1).forEach(k => { const o = k === k.toLowerCase() ? k.toUpperCase() : k.toLowerCase(); if (!(o in G)) Object.defineProperty(G, o, { value: G[k], enumerable: false }); });
@@ -495,18 +496,18 @@ function buildTask(task) {
         m.className = 'bad';
         const first = task.req[marks.findIndex(x => !x)];
         m.innerHTML = 'Майже! Програма працює, але ще не все з умов виконано: <b>' + first.replace(/<[^>]+>/g, '') + '</b>. Порівняй результат на екрані з умовою ліворуч.';
-        out.appendChild(m);
+        out.appendChild(m); nope_('Не виконано умову: ' + first.replace(/<[^>]+>/g, ''));
       } else {
         m.className = 'good'; m.textContent = '✓ Усе правильно!'; out.appendChild(m);
         const stats = { len: code.replace(/\s/g, '').length, typed: st.typed, pastes: st.pastes, ms: st.ms, runs: st.runs, tries: st.tries };
         task._push();
-        if (doneSet.has(task.id)) toast('Це завдання вже зараховано раніше ✓');
+        if (doneSet.has(task.id)) yes_(), toast('Це завдання вже зараховано раніше ✓');
         else {
-          try { const { r, before } = await claim(task, stats); hud(); if (r.awarded) celebrate(task, r, before); else toast('Це завдання вже зараховано раніше ✓'); }
+          try { const { r, before } = await claim(task, stats); hud(); yes_(); if (r.awarded) celebrate(task, r, before); else toast('Це завдання вже зараховано раніше ✓'); }
           catch (e) {
             if (e.hint === 'net') { addPending(task.id, stats); doneSet.add(task.id); hud(); const b = document.createElement('span'); b.className = 'bad'; b.textContent = 'Немає інтернету — завдання виконано й запам’ятовано. Нагорода прийде, щойно з’явиться зв’язок.'; out.appendChild(b); setTimeout(claimPending, 15000); }
             else if (e.hint === 'auth') { addPending(task.id, stats); openLogin('Сесія завершилась — увійди ще раз, і нагорода за це завдання зарахується.'); }
-            else { const b = document.createElement('span'); b.className = 'bad'; b.textContent = e.message; out.appendChild(b); if (e.hint === 'closed') loadMe(); }
+            else { const b = document.createElement('span'); b.className = 'bad'; b.textContent = e.message; out.appendChild(b); if (e.hint === 'closed') loadMe(); else if (e.hint !== 'rate') nope_('Код правильний, але сайт не зарахував: ' + e.message, 2); }
           }
         }
       }

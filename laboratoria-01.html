@@ -66,10 +66,11 @@
   if (!ok) try { const r = await fetch('https://fdsqpjgaeczjvuyhtczk.supabase.co/rest/v1/rpc/lessons_state', { method: 'POST', headers: { apikey: 'sb_publishable_eh4-relklduaxmz7EkGOSg_9MH_6-2p', 'Content-Type': 'application/json' }, body: '{}' }); ok = (await r.json()).some(l => l.id === 'lab1' && l.open); } catch (e) { return location.replace('./'); }
   if (!ok) return;                                   // урок закрито: заставку показує practice/state.js
   document.getElementById('lab').hidden = false;
-  for (const u of ['app/assets/robot.js?v=21', 'app/assets/badges.js?v=18', 'lab/lab.js?v=5']) await new Promise((r, j) => { const s = document.createElement('script'); s.src = u; s.onload = r; s.onerror = j; document.body.append(s); });
+  for (const u of ['app/assets/robot.js?v=21', 'app/assets/badges.js?v=18', 'lab/lab.js?v=6']) await new Promise((r, j) => { const s = document.createElement('script'); s.src = u; s.onload = r; s.onerror = j; document.body.append(s); });
 })();
 </script>
 <script src="practice/state.js?v=23"></script>
 <script src="practice/track.js" data-kind="practice" data-page="lab1"></script>
+<script src="site/help.js?v=1"></script>
 </body>
 </html>

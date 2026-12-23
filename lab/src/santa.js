@@ -107,7 +107,7 @@ export class Santa {
   }
   /* слід минулого пострілу лишається на екрані */
   ghost(pts) { const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .75 }), ge = new THREE.SphereGeometry(.13, 8, 6); pts.forEach(([x, y]) => { const d = new THREE.Mesh(ge, m); d.position.set(x, y, 0); g.add(d); }); const last = pts[pts.length - 1]; if (last) { const t = textSprite(`${this.kut}° · ${this.syla}`, .95, { font: '800 48px "Manrope", sans-serif', bg: 'rgba(22,22,27,.8)', pad: 18 }); const top = pts.reduce((a, b) => b[1] > a[1] ? b : a); t.position.set(top[0], top[1] + 1, 0); g.add(t); } this.scene.add(g); this.ghosts.push(g); if (this.ghosts.length > 2) this.scene.remove(this.ghosts.shift()); this.ghosts.slice(0, -1).forEach(q => { q.children[0].material.opacity = .25; q.children[q.children.length - 1].visible = false; }); }
-  success() {
+  success() { this.ui.solved && this.ui.solved();
     const L = this.L; this.state = 'in'; this.panel.lock(true); sfx('whoosh'); const x = L.x + L.cx, T = this.chT, sx = this.b.x, sy = this.b.y;
     this.stage.tween(.55, k => { this.body.position.set(lerp(sx, x, Math.min(1, k * 2)), lerp(sy, T - 2.4, k), 0); this.body.rotation.z = lerp(this.body.rotation.z, 0, .3); this.body.scale.setScalar(1 - k * .25); }, { ease: k => k * k, done: () => {
       this.bot.root.visible = false; this.win.color.set('#ffc861').multiplyScalar(2.1); this.beam.visible = false; this.stage.shake(.25); sfx('win'); this.parts.burst(x, T + .3, 0, 60, ['#8c8c96', '#5c5c66', '#ffc861'], { v: 6, up: 4, s: .4, g: 3, dr: 1 }); this.ui.flash('Влучно!', 'ok');

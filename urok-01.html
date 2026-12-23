@@ -924,6 +924,7 @@ $('#gRun').addEventListener('click',async()=>{
   else{log.insertAdjacentHTML('beforeend','<br><span class="ok">Смачного! Це і є алгоритм: чіткі кроки в правильному порядку.</span>');
    const st=gTries===1?3:gTries<=3?2:1;setTimeout(()=>window.in4lesson&&in4lesson.finish('g1-burger',st,gTries),900)}
  }
+ if(window.In4Help){if(ok&&done.size===SW.length)In4Help.ok('g1-burger');else In4Help.fail('g1-burger',{title:'Урок 1 · «Робот-бутерброд»',hash:'#game',why:ok?'Програма скінчилась, а кроків бракує':log.querySelector('.er')?.textContent,code:prog.map((x,i)=>(i+1)+'. '+byId(x).t).join('\n')})}
  log.scrollTop=1e6;lis.forEach(l=>l.classList.remove('run'));gRunning=false;
 });
 drawGame();
@@ -1164,7 +1165,7 @@ else{
   }
   await tween(430,t=>{const e=ease(t);R.position.x=x0+(ni-x0)*e;R.position.z=z0+(nj-z0)*e;wheels.forEach(w=>w.rotation.x=e*Math.PI*2*sign);rig.rotation.x=sign*Math.sin(t*Math.PI)*.08});
   st.i=ni;st.j=nj;hud();
-  if(st.i===st.si&&st.j===st.sj&&star.visible){st.score++;hud();out(`<span class="ok">★ Зірку зібрано! Усього: ${st.score}</span><br>`);
+  if(st.i===st.si&&st.j===st.sj&&star.visible){st.score++;hud();window.In4Help&&In4Help.ok('g1-robot');out(`<span class="ok">★ Зірку зібрано! Усього: ${st.score}</span><br>`);
    say('Є зірка!',1100);{const sc=st.score,rs=sc>=5?3:sc>=3?2:sc>=1?1:0;if(rs&&rs>(window.__bestBot||0)){window.__bestBot=rs;setTimeout(()=>window.in4lesson&&in4lesson.finish('g1-robot',rs,sc),1400)}}await tween(380,t=>{star.scale.setScalar(1+t*.8);star.position.y=.65+t*1.2});star.visible=false;ring.visible=false;setTimeout(placeStar,900)}
  }
  async function turn(s){const a=st.ry;st.ry+=s*Math.PI/2;st.dir=(st.dir+(s>0?3:1))%4;await tween(360,t=>{R.rotation.y=a+(st.ry-a)*ease(t)})}
@@ -1207,11 +1208,12 @@ else{
   return {cmds};
  }
  let running=false;
+ const botFail=why=>window.In4Help&&In4Help.fail('g1-robot',{title:'Урок 1 · «Робот Байт»',why,code:ta.value});
  async function runProg(){
   if(running)return;
   const r=parse(ta.value);
   out(`<br><span class="dim">=== RESTART: robot.py ===</span><br>`);
-  if(r.err){out(`<span class="er">${esc(r.err)}</span><br>&gt;&gt;&gt; `);say('Не розумію…',1400);return}
+  if(r.err){botFail(r.err);out(`<span class="er">${esc(r.err)}</span><br>&gt;&gt;&gt; `);say('Не розумію…',1400);return}
   if(!r.cmds.length){out('<span class="dim">Програма порожня</span><br>&gt;&gt;&gt; ');return}
   running=true;abort=false;$('#run').disabled=true;
   try{
@@ -1231,7 +1233,7 @@ else{
    }
    out('<span class="ok">Програму виконано ✓</span><br>&gt;&gt;&gt; ');
   }catch(e){
-   if(e instanceof Stop&&e.message==='wall')out('<span class="er">Стоп: Байт доїхав до краю поля. Перевір кількість кроків!</span><br>&gt;&gt;&gt; ');
+   if(e instanceof Stop&&e.message==='wall')botFail('Байт доїхав до краю поля'),out('<span class="er">Стоп: Байт доїхав до краю поля. Перевір кількість кроків!</span><br>&gt;&gt;&gt; ');
    else if(e instanceof Stop)out('<span class="er">KeyboardInterrupt: програму зупинено</span><br>&gt;&gt;&gt; ');
    else{out(`<span class="er">${esc(e.message)}</span><br>`)}
   }
@@ -1271,7 +1273,7 @@ else{
 }
 }
 </script>
-<script src="lesson/lesson.js?v=24"></script>
+<script src="lesson/lesson.js?v=25"></script>
 <script>
 In4Lesson.init({ lesson: 'urok1', deck: false, games: [
   { id: 'g1-burger', title: 'Робот-бутерброд', xp: 10, coins: 5, bonus3: 5 },
@@ -1280,5 +1282,6 @@ In4Lesson.init({ lesson: 'urok1', deck: false, games: [
 </script>
 <script src="practice/state.js?v=23"></script>
 <script src="practice/track.js" data-kind="lesson" data-page="urok1"></script>
+<script src="site/help.js?v=1"></script>
 </body>
 </html>

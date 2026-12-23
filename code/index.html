@@ -454,7 +454,7 @@ async function run() {
     await Sk.misceval.asyncToPromise(() => Sk.importMainWithBody('<stdin>', false, code, true), {
       '*': () => { if (stopReq) throw new Sk.builtin.KeyboardInterrupt('зупинено'); }
     });
-    print(`\n✓ Готово за ${((performance.now() - t0) / 1000).toFixed(2)} с\n`, 'ok');
+    print(`\n✓ Готово за ${((performance.now() - t0) / 1000).toFixed(2)} с\n`, 'ok'); window.In4Help && In4Help.ok('code');
   } catch (err) {
     if (pendingInput) { pendingInput.row.remove(); pendingInput = null; }
     const e = explain(err);
@@ -463,6 +463,7 @@ async function run() {
       const box = document.createElement('span'); box.className = 'hint';
       box.textContent = (e.line ? `Рядок ${e.line}: ` : '') + (e.hint || '');
       const sm = document.createElement('small'); sm.textContent = e.raw; box.appendChild(sm); out.appendChild(box);
+      window.In4Help && In4Help.fail('code', { title: 'Редактор Python', why: box.firstChild.textContent + ' · ' + (e.raw || ''), code });
       if (e.line) { const ln = e.line - 1; cm.addLineClass(ln, 'background', 'errline'); cm.scrollIntoView({ line: ln, ch: 0 }, 80); }
       if (mobile() && cur() !== 'cop') { $('#dotC').classList.add('on'); show('cop'); }
       if (land()) showR('cop');
@@ -478,5 +479,6 @@ window.in4run = run; // для тестів
 })();
 </script>
 <script src="../practice/track.js" data-kind="editor" data-page="code"></script>
+<script src="../site/help.js?v=1"></script>
 </body>
 </html>
