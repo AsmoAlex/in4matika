@@ -121,11 +121,13 @@ async function runPy(code, out, askInput, modules) {
   let text = '', outOnly = '';
   const print = (s, cls) => { const e = document.createElement('span'); if (cls) e.className = cls; e.textContent = s; out.appendChild(e); out.scrollTop = out.scrollHeight; };
   const pre = window.In4Hints && In4Hints.precheck(code); if (pre) return { ok: false, text, outOnly, err: pre };
+  // ліміт часу стосується роботи програми, а не того, скільки учень набирає відповідь
+  const typed = t0 => { Sk.execStart = new Date(+(Sk.execStart || Date.now()) + (Date.now() - t0)); };
   Sk.configure({
     output: s => { text += s; outOnly += s; print(s); }, __future__: Sk.python3,
     read: x => { const m = modules && Object.keys(modules).find(k => x === `./${k}.py` || x === `${k}.py` || x.endsWith(`/${k}.py`)); if (m) return modules[m];
       if (!Sk.builtinFiles || !Sk.builtinFiles.files[x]) throw "Модуль не знайдено: '" + x + "'"; return Sk.builtinFiles.files[x]; },
-    inputfun: p => askInput(p, s => { text += (p || '') + s + '\n'; }), inputfunTakesPrompt: true,
+    inputfun: p => { const t0 = Date.now(); return Promise.resolve(askInput(p, s => { text += (p || '') + s + '\n'; })).then(v => { typed(t0); return v; }); }, inputfunTakesPrompt: true,
     execLimit: 8000, yieldLimit: 100, killableWhile: true, killableFor: true
   });
   try {
@@ -370,7 +372,7 @@ function buildTask(task) {
       <div class="keys" role="toolbar" aria-label="Символи"></div>
       ${task.module ? `<div class="modf"><span>📄 ${esc(task.module.name)}.py — файл-модуль поруч (його можна змінювати)</span><textarea spellcheck="false" rows="${task.module.src.split('\n').length}" aria-label="Файл-модуль ${esc(task.module.name)}.py">${esc(task.module.src)}</textarea></div>` : ''}
       <div class="ed"><div class="ph">${esc(task.placeholder || '# Набери код тут')}</div></div>
-      <div class="act"><button class="pill run" type="button">▶ Запустити й перевірити</button></div>
+      <div class="act"><button class="pill run" type="button">▶︎ Запустити й перевірити</button></div>
       <div class="out" aria-live="polite"><span class="sys">Тут з'явиться результат програми.</span></div>
       <div class="shut"><div><b>⏸</b><p class="s1">Урок поки що закритий вчителем. Код, який ти вже набрав, збережено.</p><p class="s2">Це завдання поки що вимкнене вчителем.</p></div></div>
       <div class="lock"><div><b>🔒</b><p>Увійди своїм кодом, щоб почати. Прогрес зберігається після кожного завдання.</p><button class="pill p-lime lg" type="button">Увійти</button></div></div>
@@ -508,7 +510,7 @@ function buildTask(task) {
         }
       }
     }
-    btn.disabled = false; btn.textContent = '▶ Запустити й перевірити'; busy = false;
+    btn.disabled = false; btn.textContent = '▶︎ Запустити й перевірити'; busy = false;
   }
   $('.run', el).onclick = run;
   return el;

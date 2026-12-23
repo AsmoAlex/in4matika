@@ -51,7 +51,7 @@ In4Lesson.game('g3-boxes', (body, api) => {
   body.innerHTML = `<p class="rules">Значення падають згори. Натискай на коробку з правильним типом, поки картка не впала! 3 життя, 20 карток — і швидкість росте. Хитрі картки — вирази: визнач тип <b>результату</b>.</p>
     <div class="boxes"><div class="sky"><div class="card3"></div><div class="hudb"><span class="lv">❤❤❤</span><span class="sc">0 / 20</span></div></div>
     <div class="bins">${BINS.map(([t, n, c]) => `<button type="button" data-t="${t}" style="--c:${c}"><b>${t}</b><small>${n}</small></button>`).join('')}</div></div>
-    <div class="row3"><button class="gbtn" type="button" id="bxGo">▶ Почати</button></div><p class="ex" hidden></p>`;
+    <div class="row3"><button class="gbtn" type="button" id="bxGo">▶︎ Почати</button></div><p class="ex" hidden></p>`;
   const card = $('.card3', body), sky = $('.sky', body);
   let deck, n, lives, right, y, speed, raf, cur, running = false, last;
   const show = () => {

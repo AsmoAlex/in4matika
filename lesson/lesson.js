@@ -44,6 +44,7 @@ function explain(err, code) {
   else if (type === 'ValueError' && /int\(\)|float/.test(raw)) hint = 'Це не схоже на число — int() і float() перетворюють лише цифри.';
   else if (type === 'ZeroDivisionError') hint = 'Ділення на нуль — так не можна.';
   else if (type === 'TypeError') hint = 'Неправильний тип даних.';
+  else if (/time limit/i.test(raw)) hint = 'Програма працює надто довго. Можливо, цикл не закінчується.';
   return { raw, line, hint };
 }
 const pyJs = v => { try {
@@ -57,12 +58,14 @@ async function runPy(code, o = {}) {
   let text = '';
   const pre = window.In4Hints && In4Hints.precheck(code); if (pre) return { ok: false, text, err: pre };
   if (o.turtle) { (Sk.TurtleGraphics || (Sk.TurtleGraphics = {})).target = o.turtle; Sk.TurtleGraphics.width = o.tw || 400; Sk.TurtleGraphics.height = o.th || 400; }
+  // ліміт часу стосується роботи програми, а не того, скільки учень набирає відповідь
+  const typed = t0 => { Sk.execStart = new Date(+(Sk.execStart || Date.now()) + (Date.now() - t0)); };
   Sk.configure({
     output: s => { text += s; o.print && o.print(s); }, __future__: Sk.python3,
     read: x => { const m = o.modules && Object.keys(o.modules).find(k => x === `./${k}.py` || x === `${k}.py` || x.endsWith(`/${k}.py`));
       if (m) return o.modules[m];
       if (!Sk.builtinFiles || !Sk.builtinFiles.files[x]) throw "Модуль не знайдено: '" + x + "'"; return Sk.builtinFiles.files[x]; },
-    inputfun: p => { const r = o.input ? o.input(p) : ''; if (p) text += p; return Promise.resolve(r).then(v => { text += v + '\n'; return v; }); },
+    inputfun: p => { const t0 = Date.now(), r = o.input ? o.input(p) : ''; if (p) text += p; return Promise.resolve(r).then(v => { typed(t0); text += v + '\n'; return v; }); },
     inputfunTakesPrompt: true, execLimit: o.limit || 6000, yieldLimit: 100, killableWhile: true, killableFor: true
   });
   try {
@@ -79,7 +82,7 @@ function mountTry(el) {
   const modules = {}; Object.keys(el.dataset).filter(k => /^mod[A-Z]/.test(k)).forEach(k => modules[k[3].toLowerCase() + k.slice(4)] = el.dataset[k].replace(/\\n/g, '\n'));
   el.innerHTML = `<div class="th"><i></i><i></i><i></i><span>&nbsp;${esc(el.dataset.title || 'спробуй сам — зміни код і запусти')}</span><span class="sp"></span></div>
     ${Object.keys(modules).map(m => `<div class="modf"><span>📄 ${esc(m)}.py — сусідній файл-модуль</span><textarea data-m="${esc(m)}" spellcheck="false" rows="${modules[m].split('\n').length}">${esc(modules[m])}</textarea></div>`).join('')}
-    <div class="ed"></div><div class="act"><button class="pill run" type="button">▶ Запустити</button><button class="pill rs" type="button">↺ Як було</button></div>
+    <div class="ed"></div><div class="act"><button class="pill run" type="button">▶︎ Запустити</button><button class="pill rs" type="button">↺ Як було</button></div>
     <div class="out" aria-live="polite"><span class="sys">Тут буде результат</span></div>`;
   const cm = CodeMirror($('.ed', el), { value: src.replace(/^\n+|\s+$/g, ''), mode: { name: 'python', version: 3 }, lineNumbers: true, indentUnit: 4, tabSize: 4,
     viewportMargin: Infinity, lineWrapping: true, inputStyle: 'contenteditable', autoCloseBrackets: true, matchBrackets: true, extraKeys: { Tab: c => c.replaceSelection('    ') } });

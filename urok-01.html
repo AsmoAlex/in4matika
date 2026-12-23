@@ -206,7 +206,7 @@ section{position:relative}
         <div class="pool" id="pool"></div>
         <div class="lbl">Твоя програма (клацни крок, щоб прибрати)</div>
         <ol class="prog" id="prog"></ol>
-        <div class="row"><button class="pill p-lime" id="gRun">Виконати ▶</button><button class="pill" id="gReset">Почати знову</button></div>
+        <div class="row"><button class="pill p-lime" id="gRun">Виконати ▶︎</button><button class="pill" id="gReset">Почати знову</button></div>
       </div>
       <div>
         <div class="plate"><div class="sand"><div class="br" id="sBr"></div><div class="bu" id="sBu"></div><div class="ch" id="sCh"></div></div></div>
@@ -501,7 +501,7 @@ section{position:relative}
     </h2>
     <p class="lead rv" style="color:#fff;margin-top:12px;font-size:clamp(15px,1.7vw,22px)">Редактор <u>розфарбовує код</u>, щоб його легше було читати. Наведи або натисни на колір — і побачиш ці слова в програмі</p>
     <div class="idle" id="idle">
-      <div class="win"><div class="tb"><i></i><i></i><i></i>&nbsp; main.py — Редактор in4</div><div class="menu"><button class="run" id="again" title="Запустити ще раз">▶ Запустити</button><span>Приклади</span><span>■ Стоп</span><span>🔗 Поділитися</span><span class="lang">Python 3</span></div><pre id="typed"></pre></div>
+      <div class="win"><div class="tb"><i></i><i></i><i></i>&nbsp; main.py — Редактор in4</div><div class="menu"><button class="run" id="again" title="Запустити ще раз">▶︎ Запустити</button><span>Приклади</span><span>■ Стоп</span><span>🔗 Поділитися</span><span class="lang">Python 3</span></div><pre id="typed"></pre></div>
       <div class="win sh" style="background:var(--ink)"><div class="tb" style="background:#26262e;color:#fff"><i></i><i></i><i></i>&nbsp; Консоль</div><pre id="shell"></pre></div>
     </div>
     <div class="colors" id="colors">
@@ -534,7 +534,7 @@ section{position:relative}
         <ol class="gsteps">
           <li><span>Відкрий <b>in4matika.org.ua/code</b> або кнопку <b>🐍 Редактор</b> на головній</span></li>
           <li><span>Напиши код у полі <b>main.py</b>. На телефоні над клавіатурою є панель символів <b>: ( ) " =</b></span></li>
-          <li><span>Натисни салатову кнопку <span class="runb">▶ Запустити</span></span></li>
+          <li><span>Натисни салатову кнопку <span class="runb">▶︎ Запустити</span></span></li>
           <li><span>Текст з’явиться в <b>Консолі</b>, малюнок черепашки — у вкладці <b>Малюнок</b></span></li>
           <li><span>Помилка? Рядок підсвітиться червоним, а підказка українською скаже, що виправити</span></li>
         </ol>
@@ -642,7 +642,7 @@ robot.right()
 robot.forward(1)
 robot.jump()</textarea>
         <div class="chips" id="chips"></div>
-        <div class="row" style="margin:0"><button class="pill p-lime" id="run">Запустити ▶</button><button class="pill" id="stop">Стоп</button><button class="pill p-vio" id="rst">Скинути поле</button></div>
+        <div class="row" style="margin:0"><button class="pill p-lime" id="run">Запустити ▶︎</button><button class="pill" id="stop">Стоп</button><button class="pill p-vio" id="rst">Скинути поле</button></div>
         <div class="rlog" id="rlog"><span class="dim">Python 3 · робот Байт готовий<br>&gt;&gt;&gt; </span></div>
       </div>
     </div>
@@ -838,7 +838,7 @@ $('#mq1').innerHTML=mqRow(langs,0);$('#mq2').innerHTML=mqRow(langs.slice().rever
 const steps=[['print()','p-pink'],['змінні','p-blue'],['типи даних','p-vio'],['input()','p-red'],['умови if','p-ink'],['цикли for','p-blue'],['графіка','p-pink'],['власна гра','p-red']];
 $('#steps').innerHTML=steps.map((s,i)=>`${i?'<svg class="a"><use href="#i-arrow"/></svg>':''}<span class="pill rv ${s[1]}" style="--d:${i*0.07}s;--r:${i%2?2:-2}deg">${s[0]}</span>`).join('');
 
-const route=[['Ідея','що має робити програма','p-pink',12,18],['Алгоритм','чіткі кроки','p-vio',37,36],['Код','пишемо мовою Python','p-blue',63,18],['Збереження','файл .py','p-lime',87,36],['Запуск','кнопка ▶ Run','p-red',78,74],['Помилка?','читаємо й виправляємо','',48,84],['Результат!','програма працює','p-ink',18,72]];
+const route=[['Ідея','що має робити програма','p-pink',12,18],['Алгоритм','чіткі кроки','p-vio',37,36],['Код','пишемо мовою Python','p-blue',63,18],['Збереження','файл .py','p-lime',87,36],['Запуск','кнопка ▶︎ Run','p-red',78,74],['Помилка?','читаємо й виправляємо','',48,84],['Результат!','програма працює','p-ink',18,72]];
 $('#route').insertAdjacentHTML('beforeend',route.map((r,i)=>`<span class="pill st ${r[2]}" style="--x:${r[3]}%;--y:${r[4]}%;--i:${i}"><span class="no">0${i+1}</span><b>${r[0]}</b><small>${r[1]}</small></span>`).join(''));
 const routeEl=$('#route'),rsvg=$('#rsvg'),rpath=$('#rp');
 function drawRoute(){const w=routeEl.clientWidth,h=routeEl.clientHeight;if(!w||!h)return;rsvg.setAttribute('viewBox',`0 0 ${w} ${h}`);const P=route.map(r=>[r[3]/100*w,r[4]/100*h]),f=v=>v.toFixed(1);let d=`M${f(P[0][0])} ${f(P[0][1])}`;for(let i=0;i<P.length-1;i++){const p0=P[i-1]||P[i],p1=P[i],p2=P[i+1],p3=P[i+2]||p2;d+=` C${f(p1[0]+(p2[0]-p0[0])/6)} ${f(p1[1]+(p2[1]-p0[1])/6)} ${f(p2[0]-(p3[0]-p1[0])/6)} ${f(p2[1]-(p3[1]-p1[1])/6)} ${f(p2[0])} ${f(p2[1])}`}rpath.setAttribute('d',d)}
@@ -984,7 +984,7 @@ async function typeProg(){
   html+=line+'\n';pre.innerHTML=html+'<span class="tcur"></span>';await sleep(120);
  }
  await sleep(500);
- sh.innerHTML+='<span style="color:#9aa3c8">▶ Запуск · main.py</span>\n';
+ sh.innerHTML+='<span style="color:#9aa3c8">▶︎ Запуск · main.py</span>\n';
  for(const o of OUT){await sleep(380);sh.innerHTML+=`<span style="color:#d3f75b">${esc(o)}</span>\n`}
  sh.innerHTML+='\n<span style="color:#9aa3c8">...Program finished with exit code 0</span>\n<span class="tcur" style="background:#fff"></span>';
  typing=false;
@@ -1271,14 +1271,14 @@ else{
 }
 }
 </script>
-<script src="lesson/lesson.js?v=18"></script>
+<script src="lesson/lesson.js?v=23"></script>
 <script>
 In4Lesson.init({ lesson: 'urok1', deck: false, games: [
   { id: 'g1-burger', title: 'Робот-бутерброд', xp: 10, coins: 5, bonus3: 5 },
   { id: 'g1-robot', title: 'Робот Байт', xp: 15, coins: 5, bonus3: 5 }
 ]});
 </script>
-<script src="practice/state.js?v=22"></script>
+<script src="practice/state.js?v=23"></script>
 <script src="practice/track.js" data-kind="lesson" data-page="urok1"></script>
 </body>
 </html>

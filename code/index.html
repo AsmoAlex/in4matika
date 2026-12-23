@@ -161,7 +161,7 @@ select.pill{appearance:none;padding-right:30px;background:#fff url("data:image/s
   <button class="pill ic hide-m" id="fsp" title="Більший шрифт" aria-label="Більший шрифт">A+</button>
   <button class="pill ic" id="share" title="Поділитися посиланням на код" aria-label="Поділитися">🔗</button>
   <button class="pill p-red" id="stop" disabled>■ Стоп</button>
-  <button class="pill p-lime run" id="run">▶ Запустити</button>
+  <button class="pill p-lime run" id="run">▶︎ Запустити</button>
 </header>
 <nav class="tabs" role="tablist" aria-label="Панелі">
   <button role="tab" data-p="edp" aria-selected="true">Код</button>
@@ -432,7 +432,7 @@ async function run() {
   const code = cm.getValue();
   clearErr(); running = true; stopReq = false; document.body.classList.add('busy');
   $('#run').disabled = true; $('#stop').disabled = false;
-  out.innerHTML = ''; print('▶ Запуск…\n', 'sys');
+  out.innerHTML = ''; print('▶︎ Запуск…\n', 'sys');
   const usesTurtle = /\bimport\s+turtle|\bfrom\s+turtle\b/.test(code);
   $('#turtle').innerHTML = ''; $('#emptyD').style.display = usesTurtle ? 'none' : '';
   if (mobile()) show(usesTurtle ? 'drp' : 'cop');

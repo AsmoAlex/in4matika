@@ -22,7 +22,7 @@ In4Lesson.game('g4-math', (body, api) => {
     body.innerHTML = `<p class="rules">Замовлення ${i + 1}/${R.length} · <b>${r.t}</b>: отримай число <b class="goal">${r.goal}</b> ${r.from}. Напиши <b>один вираз</b> з модулем math — його виведе <code>print()</code>.</p>
       <div class="mw"><pre class="pre">import math
 print(</pre><input class="expr-in" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="math.___(…)" aria-label="Вираз"><pre class="pre">)</pre></div>
-      <div class="row3" style="gap:8px"><button class="gbtn" type="button" id="mgo">▶ Перевірити</button><button class="gbtn alt" type="button" id="mhint">💡 Підказка</button></div><p class="ex" hidden></p>`;
+      <div class="row3" style="gap:8px"><button class="gbtn" type="button" id="mgo">▶︎ Перевірити</button><button class="gbtn alt" type="button" id="mhint">💡 Підказка</button></div><p class="ex" hidden></p>`;
     const inp = $('.expr-in', body); setTimeout(() => inp.focus({ preventScroll: true }), 50);
     $('#mhint', body).onclick = () => { hints++; $('.ex', body).hidden = false; $('.ex', body).innerHTML = '💡 <code>' + esc(r.hint) + '</code>'; };
     const go = async () => {
@@ -183,7 +183,7 @@ print('Радіус:', radius, 'Супутників:', moons)`;
   ];
   const done = new Set(); const st = { runs: 0, code: '' };
   body.innerHTML = `<p class="rules">Ти — творець всесвіту. Код нижче генерує планету з випадкових чисел. Виконай місії — і отримаєш зірки!</p>
-    <div class="pg"><div><div class="try pt"><div class="th"><i></i><i></i><i></i><span>&nbsp;planet.py</span></div><div class="ed"></div><div class="act"><button class="pill run" type="button">▶ Створити планету</button><button class="pill rs" type="button">↺ Як було</button></div><div class="out"><span class="sys">Натисни «Створити планету»</span></div></div></div>
+    <div class="pg"><div><div class="try pt"><div class="th"><i></i><i></i><i></i><span>&nbsp;planet.py</span></div><div class="ed"></div><div class="act"><button class="pill run" type="button">▶︎ Створити планету</button><button class="pill rs" type="button">↺ Як було</button></div><div class="out"><span class="sys">Натисни «Створити планету»</span></div></div></div>
     <div><div class="pcw"><canvas class="pc" width="400" height="300" aria-label="Згенерована планета"></canvas><div class="plab"></div><span class="p3" hidden>3D · тягни, щоб покрутити</span></div><ol class="miss">${M.map((m, k) => `<li data-k="${k}">${m.t}</li>`).join('')}</ol></div></div>`;
   const cm = CodeMirror($('.ed', body), { value: START, mode: { name: 'python', version: 3 }, lineNumbers: true, indentUnit: 4, viewportMargin: Infinity, lineWrapping: true, inputStyle: 'contenteditable' });
   $('.rs', body).onclick = () => cm.setValue(START);
