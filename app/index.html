@@ -189,6 +189,8 @@ body{min-height:100vh}
 .qrt{font:900 20px var(--disp);color:var(--blue);margin:10px 0 4px}
 .ph{display:grid;place-items:center;min-height:300px;background:var(--soft);border-radius:18px;overflow:hidden}
 .ph img{width:100%;display:block}
+.phl{display:grid;gap:12px;justify-items:center;padding:60px 20px;width:100%}.phb{width:min(260px,80%);height:8px;border-radius:9px;background:rgba(0,0,0,.1);overflow:hidden}.phb i{display:block;height:100%;width:0;background:var(--blue,#3a5ff0);border-radius:9px;transition:width .2s}
+.st3{background-size:cover;background-position:center 85%}.st3.ld::after{content:"";position:absolute;inset:0;margin:auto;width:42px;height:42px;border-radius:50%;border:5px solid rgba(255,255,255,.5);border-top-color:#3a5ff0;animation:st3 1s linear infinite}@keyframes st3{to{transform:rotate(1turn)}}
 /* магазин: яскравіші картки рідкісних речей */
 .item .kd{position:absolute;top:20px;right:20px;font-size:11px;font-weight:800;border-radius:999px;padding:3px 9px;background:var(--ink);color:#fff}
 .item .pic.bp img{width:70%}
@@ -291,6 +293,7 @@ body{min-height:100vh}
 .idl .mt{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:13px;font-weight:800;margin-top:6px;color:#4d557a}
 .idl .s-plan{color:#1c46d6}.idl .s-done{color:#18743a}
 @media(max-width:480px){.tabs button{padding:9px 3px!important;font-size:13px!important}}
+.none.std{background:radial-gradient(circle at 50% 60%,#ff4d57,#b30f1d)!important}
 </style>
 <link rel="stylesheet" href="../site/shell.css?v=22">
 </head>
@@ -316,7 +319,7 @@ body{min-height:100vh}
 <script src="assets/robot.js?v=23"></script>
 <script src="assets/robot-new.js?v=23"></script>
 <script src="assets/badges.js?v=18"></script>
-<script src="assets/bg.js?v=18"></script>
+<script src="assets/bg.js?v=24"></script>
 <script src="assets/in4.js?v=18"></script>
 <script src="assets/news.js?v=18"></script>
 <script>
@@ -632,9 +635,21 @@ async function ideas() {
 let stage = null, bgL = null;
 const GY = .8; // де стоїть робот (частка висоти сцени)
 let champs = [], lbObs = null;
-function killStage() { champs.forEach(c => c.destroy()); champs = []; if (lbObs) { lbObs.disconnect(); lbObs = null; } if (stage) { stage.destroy(); stage = null; } if (bgL) { bgL.destroy(); bgL = null; } }
+function killStage() { stageN = null; champs.forEach(c => c.destroy()); champs = []; if (lbObs) { lbObs.disconnect(); lbObs = null; } if (stage) { stage.destroy(); stage = null; } if (bgL) { bgL.destroy(); bgL = null; } }
 function mountStage(el, av) {
   killStage();
+  // 3D-студія вантажиться один раз; до того видно кадр сцени, а якщо пристрій не тягне — старий режим
+  const id = stageN = {}, bg = (av || {}).bg; el.classList.add('st3', 'ld'); el.style.backgroundImage = In4Bg.has(bg) ? `url(${In4Bg.url(bg, 1, 1)})` : ''; let want = av || {};
+  stage = { set(o) { want = Object.assign({}, want, o); }, get: () => want, wave() {}, spin() {}, destroy() {} };
+  loadStudio().then(() => { if (stageN !== id || !el.isConnected) return; stage = In4Studio.mount(el, want); el.classList.remove('ld'); el.style.backgroundImage = ''; })
+    .catch(() => { if (stageN !== id || !el.isConnected) return; el.classList.remove('st3', 'ld'); el.style.backgroundImage = ''; stage = null; flatStage(el, want); });
+}
+let stageN = null, studioP = null;
+const loadStudio = () => studioP || (studioP = new Promise((ok, no) => {
+  const c = document.createElement('canvas'), gl = c.getContext('webgl2'); if (!gl) return no(new Error('WebGL2')); gl.getExtension('WEBGL_lose_context')?.loseContext();
+  const s = document.createElement('script'); s.src = 'assets/studio.js?v=1'; s.onload = () => window.In4Studio ? ok() : no(new Error('studio')); s.onerror = () => { studioP = null; no(new Error('studio')); }; document.body.append(s);
+}));
+function flatStage(el, av) {
   if (window.In4Bg) bgL = In4Bg.attach(el, (av || {}).bg, GY);
   if (!window.THREE || !window.In4Robot) { el.insertAdjacentHTML('beforeend', '<p class="empty" style="padding:40px;text-align:center">3D не завантажився</p>'); return; }
   try { stage = In4Robot.mount(el, av || {}); } catch (e) { el.insertAdjacentHTML('beforeend', `<p class="empty" style="padding:40px;text-align:center">Цей браузер не показує 3D</p>`); }
@@ -696,6 +711,29 @@ async function qr() {
 /* ---------- Фото-режим ---------- */
 const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+/* фото з 3D-студії: рендер сцени + напис, як на постері */
+async function poster(onprogress) {
+  await loadStudio(); try { await document.fonts.ready; } catch {}
+  const W = 1080, H = 1350, av = curAv(), D = getComputedStyle(document.body).getPropertyValue('--disp').trim() || 'Arial Black';
+  const c = await In4Studio.photo(av, W, H, { size: .47, feet: .85, onprogress }), g = c.getContext('2d'), X = 64;
+  let v = g.createLinearGradient(0, 0, 0, 460); v.addColorStop(0, 'rgba(8,8,16,.62)'); v.addColorStop(1, 'rgba(8,8,16,0)'); g.fillStyle = v; g.fillRect(0, 0, W, 460);
+  v = g.createLinearGradient(0, H - 260, 0, H); v.addColorStop(0, 'rgba(8,8,16,0)'); v.addColorStop(1, 'rgba(8,8,16,.6)'); g.fillStyle = v; g.fillRect(0, H - 260, W, 260);
+  const T = (s, x, y, px, col, font) => { g.font = `900 ${px}px ${font || D}`; g.fillStyle = col || '#fff'; g.fillText(s, x, y); return g.measureText(s).width; };
+  g.textBaseline = 'alphabetic';
+  // нік: зменшуємо, доки не влізе
+  const nick = (me.nickname || 'in4').toUpperCase(); let px = 104; g.font = `900 ${px}px ${D}`; while (g.measureText(nick).width > W - X * 2 - 190 && px > 40) { px -= 4; g.font = `900 ${px}px ${D}`; }
+  T(nick, X - 4, 74 + px * .78, px); const y = 74 + px * .78 + 34; g.fillStyle = '#fff'; g.fillRect(X, y, 250, 6);
+  T(`${me.level} РІВЕНЬ`, X, y + 66, 44, '#d3f75b'); const sub = [av.costume && In4Robot.COSTUMES[av.costume] ? In4Robot.COSTUMES[av.costume].name : '', me.rank ? `#${me.rank} у рейтингу` : ''].filter(Boolean).join('  ·  ');
+  if (sub) T(sub, X, y + 112, 28, '#fff', 'Manrope, sans-serif');
+  // знак in4
+  g.font = `900 54px ${D}`; const w1 = g.measureText('in').width, w4 = g.measureText('4').width, bw = w1 + w4 + 44, bx = W - X - bw; g.fillStyle = '#16161b'; rr(g, bx, 66, bw, 82, 22); g.fill(); T('in', bx + 22, 126, 54); T('4', bx + 22 + w1, 126, 54, '#d3f75b');
+  // Байтси й адреса
+  const yb = H - 76, cg = g.createLinearGradient(0, yb - 26, 0, yb + 26); cg.addColorStop(0, '#ffe27a'); cg.addColorStop(1, '#e9a514'); g.fillStyle = cg; g.beginPath(); g.arc(X + 28, yb, 28, 0, 7); g.fill(); g.strokeStyle = '#b37400'; g.lineWidth = 4; g.stroke(); g.textAlign = 'center'; T('Б', X + 28, yb + 12, 32, '#7a4a00'); g.textAlign = 'left'; T(fmt(me.coins), X + 72, yb + 15, 42);
+  g.globalAlpha = .75; T('in4matika.org.ua', X, H - 26, 22, '#fff', 'Manrope, sans-serif'); g.globalAlpha = 1;
+  const st = [...(me.rank && me.rank <= 10 ? [{ top: me.rank }] : []), ...stickers(me)].slice(0, 4);
+  for (let i = 0; i < st.length; i++) { const b = st[i], im = await loadImg(svgUrl(b.top ? In4Badges.top(b.top, 300) : In4Badges.svg(b, 300))).catch(() => null); if (!im) continue; const s = 138; g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 18; g.shadowOffsetY = 8; g.translate(W - X - s / 2 - i * (s - 12), H - 112 + (i % 2) * 14); g.rotate((i % 2 ? 1 : -1) * .1); g.drawImage(im, -s / 2, -s / 2, s, s); g.restore(); }
+  return c;
+}
 async function shot(ang) {
   try { await document.fonts.ready; } catch {}
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -749,20 +787,21 @@ async function shot(ang) {
   return c;
 }
 async function photo() {
-  const m = $('#buyModal'), box = $('#buyBox'), angs = [.62, -.55, 0, 1.2];
-  let ai = 0, url = null;
-  box.innerHTML = `<h3>📸 Фото-режим</h3><div class="ph" id="ph"><span class="spin"></span></div>
-    <div class="row" style="margin-top:14px"><a class="pill p-lime" id="pD" download="in4-${esc(me.nickname || 'robot')}.png">⬇️ Зберегти</a>
-    ${navigator.share ? '<button class="pill p-blue" id="pS">Поділитися</button>' : ''}<button class="pill" id="pA">🔄 Ракурс</button><button class="pill" id="pX">Закрити</button></div>`;
+  const m = $('#buyModal'), box = $('#buyBox'), PH = {};
+  photo.n = PH; let url = null;
+  box.innerHTML = `<h3>📸 Фото-режим</h3><div class="ph" id="ph"><div class="phl"><span class="spin"></span><b id="phT">Готуємо студію…</b><div class="phb"><i id="phB"></i></div></div></div>
+    <div class="row" style="margin-top:14px"><a class="pill p-lime" id="pD" download="in4-${esc(me.nickname || 'robot')}.jpg">⬇️ Зберегти</a>
+    ${navigator.share ? '<button class="pill p-blue" id="pS">Поділитися</button>' : ''}<button class="pill" id="pX">Закрити</button></div>`;
   m.classList.add('on');
   const draw = async () => {
-    const c = await shot(angs[ai]); url = c.toDataURL('image/png');
+    const T = $('#phT'), B = $('#phB'); let c;
+    try { c = await poster(p => { if (T && T.isConnected) { T.textContent = `Рендеримо фото… ${Math.round(p * 100)}%`; B.style.width = p * 100 + '%'; } }); } catch (e) { c = await shot(.62); }
+    if (photo.n !== PH || !$('#ph')) return; url = c.toDataURL('image/jpeg', .94);
     $('#ph').innerHTML = `<img alt="Фото робота" src="${url}">`; $('#pD').href = url;
   };
-  $('#pX').onclick = () => m.classList.remove('on');
-  $('#pA').onclick = () => { ai = (ai + 1) % angs.length; draw(); };
+  $('#pX').onclick = () => { photo.n = null; m.classList.remove('on'); };
   const sh = $('#pS'); if (sh) sh.onclick = async () => {
-    try { const blob = await (await fetch(url)).blob(), f = new File([blob], 'in4.png', { type: 'image/png' });
+    try { const blob = await (await fetch(url)).blob(), f = new File([blob], 'in4.jpg', { type: 'image/jpeg' });
       if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: 'Мій робот в in4матиці' }); else toast('Тут поділитися не вийде — збережи фото'); } catch {}
   };
   try { await draw(); } catch (e) { $('#ph').innerHTML = `<p class="err">Не вдалося зробити фото: ${esc(e.message)}</p>`; }

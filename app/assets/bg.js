@@ -189,7 +189,11 @@
   function paint(g, w, h, t, id, gy) { const b = LIST[id]; if (b) b.paint(g, w, h, t, gy == null ? h * .8 : gy); }
   function fg(g, w, h, t, id, gy) { const b = LIST[id]; if (b && b.fg) b.fg(g, w, h, t, gy == null ? h * .8 : gy); }
   const cache = new Map();
-  function url(id, w, h, layer, gy) {
+  /* Картинки фонів — кадри 3D-студії (studio/, studio/bake.py): квадрат для магазину, -lb для рейтингу */
+  const DIR = ((document.currentScript || {}).src || 'assets/bg.js').replace(/bg\.js.*$/, 'bg/');
+  function url(id, w, h, layer) { return !LIST[id] || layer === 'fg' ? '' : DIR + id + (w === h ? '' : '-lb') + '.webp?v=1'; }
+  /* запасний варіант: плаский малюнок на canvas */
+  function flatUrl(id, w, h, layer, gy) {
     const b = LIST[id]; if (!b || (layer === 'fg' && !b.fg)) return '';
     const key = [id, w, h, layer || 'bg', gy || ''].join('|');
     if (cache.has(key)) return cache.get(key);
@@ -224,5 +228,5 @@
     return { set, destroy() { dead = true; cancelAnimationFrame(raf); ro.disconnect(); back.remove(); front.remove(); el.classList.remove('hasbg'); } };
   }
 
-  window.In4Bg = { LIST, has, paint, fg, url, attach };
+  window.In4Bg = { LIST, has, paint, fg, url, flatUrl, attach };
 })();

@@ -895,6 +895,7 @@ let itSel = null; // обрані товари для знижки (режим �
 const saleOn = it => it.discount_pct > 0 && (!it.discount_until || new Date(it.discount_until) > new Date());
 const salePrice = (p, pct) => Math.max(0, Math.round(p * (100 - pct) / 100));
 const itemPic = (it, n) => { const bd = it.badge_id && data.badges.find(b => b.id === it.badge_id);
+  if (it.kind === 'bg') return `<img alt="" style="border-radius:14px" src="assets/bg/${esc(it.id)}.webp?v=1">`;
   return bd ? `<span class="ibadge">${In4Badges.svg(bd, n)}</span>` : `<img alt="" src="${window.In4Robot ? In4Robot.snapshot({ costume: it.id, emotion: 'happy' }, 220) : ''}">`; };
 const saleChip = it => saleOn(it) ? `<span class="chip sale">🏷 −${it.discount_pct}% · ${salePrice(it.price, it.discount_pct)} Б${it.discount_until ? ' · до ' + new Date(it.discount_until).toLocaleDateString('uk-UA', { day: 'numeric', month: 'short' }) : ''}</span>` : '';
 /* вкладки магазину: товари та бібліотека «В розробці» (assets/robot-new.js) */
