@@ -48,8 +48,7 @@
   /* ---------- дані меню ---------- */
   const BASE = [
     { id: 'urok1', title: 'Урок 1 · Привіт, Python!', kind: 'lesson', url: 'urok-01.html', open: true },
-    { id: 'pr17', title: 'Практична №17 · Перші програми', kind: 'practice', url: 'praktychna-17.html', open: true }];
-  const KIND = [['lesson', 'Уроки', '#3a5ff0'], ['practice', 'Практичні', '#f2559b'], ['lab', 'Лабораторія', '#9b7bf0']];
+    { id: 'pr17', title: 'Урок 2 · Практична №17', kind: 'practice', url: 'praktychna-17.html', open: true }];
   let lessons = json(LS); if (!Array.isArray(lessons) || !lessons.length || !lessons[0].url) lessons = BASE;
   let me = json(ME); if (!get(TK)) me = null;
   const admin = () => !!get('in4.admin');
@@ -74,12 +73,12 @@
   const cur = id => id === page ? ' aria-current="page"' : '';
   const isLesson = () => lessons.some(l => l.id === page);
   const safe = u => /^[\w./#-]+$/.test(u || '') ? u : '';
+  const kind = l => /^(practice|lab|boss)$/.test(l.kind) ? l.kind : 'lesson';   // колір рамки в меню
   const item = l => {
     const [t, ...s] = l.title.split(' · '), sub = s.join(' · '), can = l.open || admin();
     const inner = `<b>${l.open ? '' : '🔒 '}${esc(t)}</b><small>${esc(sub || (l.open ? '' : 'незабаром'))}</small>`;
-    return can && safe(l.url) ? `<a class="sh-ls${l.open ? '' : ' off'}" href="${ROOT + safe(l.url)}"${cur(l.id)}>${inner}</a>` : `<span class="sh-ls off" title="Вчитель відкриє пізніше">${inner}</span>`;
+    return can && safe(l.url) ? `<a class="sh-ls k-${kind(l)}${l.open ? '' : ' off'}" href="${ROOT + safe(l.url)}"${cur(l.id)}>${inner}</a>` : `<span class="sh-ls k-${kind(l)} off" title="Вчитель відкриє пізніше">${inner}</span>`;
   };
-  const byKind = k => lessons.filter(l => l.kind === k);
 
   /* ---------- обличчя робота: знімок з кабінету або проста іконка ---------- */
   const HOOD = { blue: '#3a5ff0', orange: '#ff7a1a', lime: '#b9e83a', white: '#eef0f4', black: '#1c1e23', red: '#ff4632', pink: '#f2559b', teal: '#18b8b0', yellow: '#ffc928', sky: '#6ec6ff', violet: '#9b7bf0', mint: '#7fe3b8' };
@@ -98,7 +97,7 @@
   function draw() {
     const opened = bar.classList.contains('open'), exp = [...bar.querySelectorAll('.sh-mob [aria-expanded=true]')].map(b => b.dataset.k);
     const nav = TOP.map(([id, t, u, c]) => id === '*'
-      ? `<div class="sh-it" data-h><button class="sh-l" style="--ic:${c}" type="button" aria-expanded="false" ${isLesson() ? 'aria-current="page"' : ''}>${ic(id)}${t}</button><div class="sh-drop sh-mega">${KIND.map(([k, n, c]) => `<div><div class="sh-gt"><i style="background:${c}"></i>${n}</div>${byKind(k).map(item).join('') || '<span class="sh-ls off"><small>Незабаром</small></span>'}</div>`).join('')}</div></div>`
+      ? `<div class="sh-it" data-h><button class="sh-l" style="--ic:${c}" type="button" aria-expanded="false" ${isLesson() ? 'aria-current="page"' : ''}>${ic(id)}${t}</button><div class="sh-drop sh-mega"><div class="sh-ol">${lessons.map(item).join('')}</div></div></div>`
       : `<a class="sh-l" style="--ic:${c}" href="${ROOT + u}"${cur(id)}>${ic(id)}${t}</a>`).join('');
     const pl = [['me', 'Профіль', 'app/#me'], ['bot', 'Мій робот', 'app/#bot'], ['ideas', 'Запропонувати ідею', 'app/#ideas']];
     const right = me
@@ -109,7 +108,7 @@
     const mob = `${me ? `<div class="sh-mcard"><div class="r"><span class="sh-av">${face()}</span><span class="sh-n"><b>${esc(me.nickname || 'Без нікнейму')}</b><small>${me.level} рівень</small></span><span class="sh-c">${coin}<span data-cn>${fmt(me.coins)}</span></span></div>${xp()}
         <div class="g"><a href="${ROOT}app/#me">${ic('me')}&nbsp;Профіль</a><a href="${ROOT}app/#bot">${ic('bot')}&nbsp;Робот</a><a href="${ROOT}app/#ideas">${ic('ideas')}&nbsp;Ідея</a><button type="button" data-out>${ic('out')}&nbsp;Вийти</button></div></div>` : ''}
       ${ALL.map(([id, t, u]) => id === '*'
-        ? `<button class="m" type="button" data-k="all" aria-expanded="${exp.includes('all') || (!opened && isLesson())}"><span class="t">${ic(id)}${t}</span> ${CH}</button><div class="sub">${KIND.map(([k, n]) => `<button class="m" type="button" data-k="${k}" aria-expanded="${exp.includes(k) || (!opened && (lessons.find(l => l.id === page) || {}).kind === k)}">${n} ${CH}</button><div class="sub">${byKind(k).map(item).join('') || '<span class="sh-ls off"><small>Незабаром</small></span>'}</div>`).join('')}</div>`
+        ? `<button class="m" type="button" data-k="all" aria-expanded="${exp.includes('all') || (!opened && isLesson())}"><span class="t">${ic(id)}${t}</span> ${CH}</button><div class="sub">${lessons.map(item).join('')}</div>`
         : `<a class="m" href="${ROOT + u}"${cur(id)}><span class="t">${ic(id)}${t}</span></a>`).join('')}`;
     bar.innerHTML = `<div class="sh-in"><a class="sh-logo" href="${ROOT}" aria-label="in4матика — на головну">in<b>4</b></a><nav class="sh-nav" aria-label="Головне меню">${nav}</nav><div class="sh-r">${right}
       <button class="sh-bg" type="button" aria-label="Меню" aria-expanded="${opened}"><i></i><i></i><i></i></button></div></div><nav class="sh-mob" aria-label="Меню">${mob}</nav>`;
@@ -145,7 +144,7 @@
     foot.innerHTML = `<div class="sh-fi"><div><a class="sh-logo" href="${ROOT}" aria-label="in4матика — на головну">in<b>4</b></a>
         <p>Розробив Смотріч Олександр, вчитель інформатики Чорноморського Ліцею №2. Створено на основі підручника інформатики для 7 класу авторів Інни Тріщук та Олександра Лазарця.</p>
         <a class="sh-yt" href="https://www.youtube.com/@Smotrich_Computer_Science" target="_blank" rel="noopener"><svg viewBox="0 0 30 22" aria-hidden="true"><rect width="30" height="22" rx="6" fill="#fff"/><path d="M12 6.5v9l8-4.5z" fill="#e3002d"/></svg>YouTube-канал вчителя</a></div>
-      <div><h2>Навчання</h2><ul>${lessons.filter(l => l.open && safe(l.url)).map(l => li(esc(l.title.split(' · ')[0]), safe(l.url))).join('')}${li('Редактор Python', 'code/')}</ul></div>
+      <div><h2>Навчання</h2><ul>${lessons.filter(l => l.open && safe(l.url)).map(l => li(esc(l.title), safe(l.url))).join('')}${li('Редактор Python', 'code/')}</ul></div>
       <div><h2>Гра</h2><ul>${li('Мій кабінет', 'app/#me')}${li('Рейтинг', 'app/#lb')}${li('Магазин', 'app/#shop')}${li('Запропонувати ідею', 'app/#ideas')}</ul></div>
       <div><h2>Платформа</h2><ul>${li('Головна', '')}${li('Новини', 'novyny.html')}${li('Про in4матику', 'oznaiomlennia.html')}${li('Для вчителя', 'app/admin.html')}</ul></div></div>
       <div class="sh-lt"><button type="button" id="shLight" role="switch" aria-checked="${light()}"><i aria-hidden="true"></i><b>Light-версія</b></button><span>${light() ? 'Увімкнено: прості фони й менше анімацій. Вимкни, щоб повернути повну 3D-графіку.' : 'Сайт гальмує? Увімкни полегшену графіку на цьому пристрої.'}</span></div>
@@ -154,7 +153,7 @@
   function note(t) { const n = document.createElement('div'); n.className = 'sh-note'; n.setAttribute('role', 'status'); n.textContent = t; document.body.append(n); setTimeout(() => n.remove(), 7000); }
 
   document.documentElement.classList.add('has-sh');
-  if (/^(home|about|urok|lab)/.test(PAGE)) document.documentElement.classList.add('sh-over');
+  if (/^(home|about|urok|lab|boss)/.test(PAGE)) document.documentElement.classList.add('sh-over');
   draw(); el.after(bar); drawFoot();
   const ready = () => {
     document.body.append(foot);

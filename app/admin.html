@@ -57,7 +57,7 @@ td.num,th.num{text-align:right;white-space:nowrap}
 .lcard b{font:900 16px/1.15 var(--disp);text-transform:uppercase}
 .lcard .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .kd{align-self:flex-start;font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;background:var(--lime)}
-.kd.practice{background:var(--pink);color:#fff}.kd.lab{background:var(--vio);color:var(--ink)}
+.kd.practice{background:var(--pink);color:#fff}.kd.lab{background:var(--vio);color:var(--ink)}.kd.boss{background:#c81e2b;color:#fff}
 .tgl{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:14px;cursor:pointer;margin-right:auto}
 .tgl input{position:absolute;opacity:0;width:0;height:0}
 .tgl i{width:46px;height:26px;border-radius:99px;background:#cfd5ea;position:relative;transition:.2s;flex:none}
@@ -1078,7 +1078,7 @@ async function tasksTab() {
   const visLog = log.filter(x => !tst.has(x.student_id) && x.lesson === tkLesson && (!tkCls || x.class === tkCls));
   $('#v').innerHTML = `
   <div class="lgrid">${Ls.map(l => `<div class="lcard ${l.open ? '' : 'off'} ${l.id === tkLesson ? 'cur' : ''}" data-l="${esc(l.id)}">
-      <span class="kd ${l.kind}">${{ practice: 'Практична', lab: 'Лабораторія' }[l.kind] || 'Урок'}</span>
+      <span class="kd ${l.kind}">${{ practice: 'Практична', lab: 'Лабораторія', boss: 'Бос' }[l.kind] || 'Урок'}</span>
       <b>${esc(l.title)}</b>
       <span class="muted" style="font-size:13px;font-weight:800">${l.tasks.length ? `${l.tasks.length} завдань · виконань: ${l.tasks.reduce((s, t) => s + t.done, 0)}` : 'без завдань'}</span>
       <div class="row" style="margin-top:auto"><label class="tgl" title="Відкрити/закрити для учнів"><input type="checkbox" data-open="${esc(l.id)}" ${l.open ? 'checked' : ''}><i></i><span>${l.open ? 'Відкрито' : 'Закрито'}</span></label>

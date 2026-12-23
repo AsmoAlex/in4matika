@@ -31,6 +31,7 @@
 .chat{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:700px){.chat{grid-template-columns:1fr}}
 .cc{margin:0;background:#f6f7ff;border-radius:16px;padding:14px 16px;font:500 15px/1.6 var(--mono);white-space:pre-wrap;color:var(--ink)}
+.next [data-lesson].closed{display:none}
 .sh{background:var(--ink);color:#e8ebff;border-radius:16px;padding:14px 16px;font:500 15px/1.7 var(--mono);min-height:120px}
 .sh .ty{color:var(--lime)}.sh .ty::after{content:"▍";animation:bl 1s steps(1) infinite}
 .sh .q{color:var(--gold);font-weight:700}
@@ -79,10 +80,10 @@
 .ops code{background:none;padding:0;font-size:15px}
 .ops small{display:block;font-weight:700;color:#5b6385;margin-top:4px}
 </style>
-<link rel="stylesheet" href="site/shell.css?v=23">
+<link rel="stylesheet" href="site/shell.css?v=24">
 </head>
 <body data-lesson="urok3">
-<script src="site/shell.js?v=23" data-page="urok3"></script>
+<script src="site/shell.js?v=24" data-page="urok3"></script>
 <header class="hud hud-l">
   <a class="logo" href="index.html" aria-label="in4матика — на головну">in<b>4</b></a>
   <span class="ttl">Урок 4 · input() і арифметика</span>
@@ -239,7 +240,7 @@ print('Рахунок:', score)</textarea></div></div>
 <section class="end">
   <div class="wrap">
     <h2 class="h2">Далі — модулі <span style="color:var(--lime)">math</span> і <span style="color:var(--pink)">random</span></h2>
-    <div class="next"><a class="pill p-lime" href="urok-04.html">Урок 5 →</a><a class="pill" href="code/">🐍 Вільний редактор</a><a class="pill p-ink" style="border:2px solid #fff" href="index.html">← На головну</a></div>
+    <div class="next"><a class="pill p-pink" data-lesson="boss1" href="boss-01.html">Урок 5 · Бос №1 →</a><a class="pill p-lime" href="urok-04.html">Урок 6 →</a><a class="pill" href="code/">🐍 Вільний редактор</a><a class="pill p-ink" style="border:2px solid #fff" href="index.html">← На головну</a></div>
     <p class="foot">За підручником «Інформатика. 7 клас» (І. Тріщук, О. Лазарець), тема 18.</p>
   </div>
 </section>

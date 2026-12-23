@@ -82,6 +82,7 @@ a.les.intro-c{background:var(--pink);color:#fff;box-shadow:10px 10px 0 var(--ink
 a.les:hover{transform:translate(-4px,-6px) rotate(-1deg);box-shadow:16px 16px 0 var(--blue)}
 a.les.prac{background:var(--pink);box-shadow:10px 10px 0 var(--ink)}a.les.prac:hover{box-shadow:16px 16px 0 var(--ink)}
 a.les.lab{background:var(--vio);box-shadow:10px 10px 0 var(--lime)}a.les.lab:hover{box-shadow:16px 16px 0 var(--lime)}
+a.les.boss{background:#c81e2b;color:#fff;box-shadow:10px 10px 0 var(--ink)}a.les.boss:hover{box-shadow:16px 16px 0 var(--ink)}
 .les.prac .num{background:var(--lime);color:var(--ink)}
 a.les.closed{padding-bottom:70px;background:#e9ecf7!important;box-shadow:10px 10px 0 #c9cfe6!important;color:#6b7280}
 a.les.closed h3{color:#9aa3c8}a.les.closed .go{display:none}
@@ -123,10 +124,10 @@ a.les.closed::after{content:"⏸ Поки що закрито";position:absolute
 .nw p{font-size:15px;font-weight:600;opacity:.8}
 .nw .go{margin-top:auto;align-self:flex-start}
 </style>
-<link rel="stylesheet" href="site/shell.css?v=23">
+<link rel="stylesheet" href="site/shell.css?v=24">
 </head>
 <body>
-<script src="site/shell.js?v=23" data-page="home"></script>
+<script src="site/shell.js?v=24" data-page="home"></script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-burst" viewBox="0 0 100 100"><path id="burstp" fill="currentColor"/></symbol>
 <symbol id="i-flower" viewBox="0 0 100 100"><g fill="currentColor"><circle cx="50" cy="27" r="23"/><circle cx="73" cy="50" r="23"/><circle cx="50" cy="73" r="23"/><circle cx="27" cy="50" r="23"/><circle cx="50" cy="50" r="20"/></g></symbol>
@@ -182,7 +183,7 @@ a.les.closed::after{content:"⏸ Поки що закрито";position:absolute
         <span class="pill p-ink go">Відкрити урок <svg><use href="#i-arrow"/></svg></span>
       </a>
       <a class="les prac rv" data-lesson="pr17" href="praktychna-17.html" style="--r:1deg;--d:.04s">
-        <span class="num">Практична №17 · + ДЗ</span>
+        <span class="num">Урок 2 · Практична №17 + ДЗ</span>
         <h3>Перші програми</h3>
         <p>9 завдань з автоперевіркою: набирай код сам, запускай — і отримуй XP та Байтси за кожне.</p>
         <span class="pill p-ink go">До завдань <svg><use href="#i-arrow"/></svg></span>
@@ -199,20 +200,26 @@ a.les.closed::after{content:"⏸ Поки що закрито";position:absolute
         <p>input(), int і float, арифметика, // і %, порядок дій. Ігри «Коробки-змінні» і «Піцерія».</p>
         <span class="pill p-ink go">Відкрити урок <svg><use href="#i-arrow"/></svg></span>
       </a>
-      <a class="les rv" data-lesson="urok4" href="urok-04.html" style="--r:-1deg;--d:.12s">
-        <span class="num">Урок 5 · Тема 18</span>
+      <a class="les boss rv" data-lesson="boss1" href="boss-01.html" style="--r:-1deg;--d:.11s">
+        <span class="num">Урок 5 · Боссфайт</span>
+        <h3>Бос №1: Краб-404</h3>
+        <p>П'ять хвиль проти велетенського робота-краба. Його броню пробиває лише правильний код.</p>
+        <span class="pill p-ink go">До бою <svg><use href="#i-arrow"/></svg></span>
+      </a>
+      <a class="les rv" data-lesson="urok4" href="urok-04.html" style="--r:1deg;--d:.12s">
+        <span class="num">Урок 6 · Тема 18</span>
         <h3>Модулі math і random</h3>
         <p>Корінь, степінь, π і випадкові числа. Генератор планет і чесний кубик.</p>
         <span class="pill p-ink go">Відкрити урок <svg><use href="#i-arrow"/></svg></span>
       </a>
-      <a class="les prac rv" data-lesson="pr18" href="praktychna-18.html" style="--r:1deg;--d:.14s">
-        <span class="num">Практична №18 · + ДЗ</span>
+      <a class="les prac rv" data-lesson="pr18" href="praktychna-18.html" style="--r:-1deg;--d:.14s">
+        <span class="num">Урок 7 · Практична №18 + ДЗ</span>
         <h3>Команди і змінні</h3>
         <p>9 завдань, перевірка на прихованих тестах: вирази, сума цифр, модулі.</p>
         <span class="pill p-ink go">До завдань <svg><use href="#i-arrow"/></svg></span>
       </a>
       <div class="les soon rv" style="--d:.18s" aria-disabled="true">
-        <span class="num">Урок 7 · Тема 19</span>
+        <span class="num">Урок 8 · Тема 19</span>
         <h3>Черепашача графіка</h3>
         <p>Turtle, координати й перші малюнки кодом.</p>
         <span class="tag">незабаром</span>
