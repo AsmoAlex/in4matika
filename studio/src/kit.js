@@ -33,16 +33,17 @@ export function relief(sd) { const r = seed(sd), n = 64, a = Array.from({ length
   return (x, y, o = 4) => { let s = 0, k = .5; while (o--) { s += k * v(x, y); x = x * 2.03 + 5; y = y * 2.03 + 9; k *= .5; } return s; }; }
 
 /* ---------- робот: та сама модель з robot.js, але зі скругленими гранями й «пластиком» ---------- */
-class RBox { constructor(w, h, d) { return min(w, h, d) < .16 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 2, min(.3, min(w, h, d) * .24)); } }
+let LITE = false; // полегшений робот для рейтингу: менше граней, без шару лаку
+class RBox { constructor(w, h, d) { return min(w, h, d) < (LITE ? .5 : .16) ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, LITE ? 1 : 2, min(.3, min(w, h, d) * .24)); } }
 class RCone { constructor(...a) { const g = new THREE.ConeGeometry(...a); if ((a[2] || 32) > 6) return g; const n = g.toNonIndexed(); n.computeVertexNormals(); return n; } }
 const T = { BoxGeometry: RBox, ConeGeometry: RCone };
 ['CanvasTexture', 'CircleGeometry', 'CylinderGeometry', 'DoubleSide', 'Group', 'LinearFilter', 'Mesh', 'MeshBasicMaterial', 'OctahedronGeometry', 'PlaneGeometry', 'RepeatWrapping', 'RingGeometry', 'SphereGeometry', 'TorusGeometry'].forEach(k => T[k] = THREE[k]);
-T.MeshStandardMaterial = class { constructor(p) { const m = new THREE.MeshPhysicalMaterial({ ...p, flatShading: false }), metal = (p.metalness || 0) > .3; m.roughness = metal ? .24 : min(.46, (p.roughness ?? .6) * .75); if (metal) m.metalness = .9; else { m.clearcoat = .55; m.clearcoatRoughness = .22; } return m; } };
-export function robot(av) {
-  const b = window.In4Robot.build(T, av); b.tex.colorSpace = THREE.SRGBColorSpace; b.tex.anisotropy = 8;
+T.MeshStandardMaterial = class { constructor(p) { const m = new THREE[LITE ? 'MeshStandardMaterial' : 'MeshPhysicalMaterial']({ ...p, flatShading: false }), metal = (p.metalness || 0) > .3; m.roughness = metal ? .24 : min(.46, (p.roughness ?? .6) * .75); if (metal) m.metalness = .9; else if (LITE) m.roughness = min(.38, m.roughness); else { m.clearcoat = .55; m.clearcoatRoughness = .22; } return m; } };
+export function robot(av, lite) {
+  LITE = !!lite; let b; try { b = window.In4Robot.build(T, av); } finally { LITE = false; } b.tex.colorSpace = THREE.SRGBColorSpace; b.tex.anisotropy = 8;
   b.screen.material.color.setScalar(1.5); b.screen.castShadow = false;
   // скло екрана: справжній відблиск софтбоксів
-  const gl = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 5.6), new THREE.MeshPhysicalMaterial({ color: '#000', roughness: .12, metalness: 0, transparent: true, opacity: .12, clearcoat: 1, clearcoatRoughness: .05, depthWrite: false, envMapIntensity: 1.6 })); gl.position.copy(b.screen.position); gl.position.z += .03; b.head.add(gl);
+  if (!lite) { const gl = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 5.6), new THREE.MeshPhysicalMaterial({ color: '#000', roughness: .12, metalness: 0, transparent: true, opacity: .12, clearcoat: 1, clearcoatRoughness: .05, depthWrite: false, envMapIntensity: 1.6 })); gl.position.copy(b.screen.position); gl.position.z += .03; b.head.add(gl); }
   b.root.traverse(o => { if (o.isMesh && o.geometry.type === 'RingGeometry') { o.geometry = new THREE.RingGeometry(7.5, 7.75, 96); o.material.color.multiplyScalar(1.6); } else if (o.isMesh && o.parent.parent === b.root && o.material.transparent && o.geometry.type === 'BufferGeometry') o.geometry.scale(.6, .6, .6);
     if (o.isMesh && o.material.isMeshBasicMaterial) { o.castShadow = false; if (o !== b.screen && !o.material.map) { o.material.toneMapped = true; } } });
   return b;

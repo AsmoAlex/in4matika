@@ -41,7 +41,7 @@ function keycap(par, txt, color, ink, x, z, ry, s = 1, tilt = 0) {
   add(g, geo, phys(color, { roughness: .38 }), 0, 1.1, 0); add(g, plane(2.2, 2.2), std(ink, { transparent: true, polygonOffset: true, polygonOffsetFactor: -2, map: canvasTex(128, 128, (q, w) => { q.fillStyle = '#fff'; q.font = `800 ${txt.length > 2 ? 46 : 74}px ${MONO}`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(txt, w / 2, w / 2 + 4); }) }), 0, 2.215, 0, -PI / 2); return g;
 }
 function studio(c) {
-  const col = cycColor(c.av), k = new THREE.Color(col), geo = plane(400, 1, 1, 60), p = geo.attributes.position, Z = -30, R = 20;
+  const col = c.av.cyc || cycColor(c.av), geo = plane(400, 1, 1, 60), p = geo.attributes.position, Z = -30, R = 20;
   for (let i = 0; i < p.count; i++) { const v = .5 - p.getY(i); let y = 0, z; if (v < .3) z = 60 - v / .3 * (60 - Z); else if (v < .7) { const a = (v - .3) / .4 * PI / 2; z = Z - sin(a) * R; y = R - cos(a) * R; } else { z = Z - R; y = R + (v - .7) / .3 * 90; } p.setXYZ(i, -p.getX(i), y, z); }
   geo.computeVertexNormals();
   const m = std(col, { roughness: .5 }), f = add(c.g, geo, c.mir.apply(m, { k: .55, rough: .34, f0: .3, bump: .006, mask: 'smoothstep(3.,0.,vWp.y)' })); f.castShadow = false; c.mir.add(f);
@@ -49,8 +49,7 @@ function studio(c) {
   const gem = (color, x, z, s, rx, rz) => { const o = add(c.g, flat(new THREE.OctahedronGeometry(1, 0)), new THREE.MeshPhysicalMaterial({ color, roughness: .06, metalness: .15, clearcoat: 1, emissive: color, emissiveIntensity: .22, envMapIntensity: 1.7, flatShading: true }), x, s * .62, z, rx, x, rz); o.scale.set(s * .8, s * 1.35, s * .8); return o; };
   gem('#b9f53c', -11.5, 4.5, 1.25, .2, 1.2); gem('#a63cff', 10.6, 8.6, 1.35, .3, 1.35); gem('#a63cff', -7.2, 10.2, .8, .1, 1.1); gem('#38d6ff', 15.5, -5, 1.2, .2, -1.2); gem('#ffffff', 5.4, 11.6, .55, .2, 1.3);
   keycap(c.g, '{ }', '#f4f4f6', '#17181c', -14.6, -5.5, .5, 1.05); keycap(c.g, 'if', '#17181c', '#d3f75b', 13.4, 1.6, -.45, .9); coin(c.g, -9.4, .24, 8.2, 0, .6, 0, .8); coin(c.g, 9.3, 1.35, -5.6, PI / 2 - .18, 0, .5, .95); coin(c.g, -17.5, .24, 1.5, 0, 2, 0, .85);
-  const L = k.clone().lerp(new THREE.Color('#fff'), .55);
-  return { bg: k.clone().multiplyScalar(.55), env: { base: k.clone().multiplyScalar(.32), k: 1 }, key: ['#fff6ec', 4.2, -22, 38, 26], rim: [L, 2.6, 26, 26, -24], amb: [L, col, 1.5], expo: 1.12, bloom: [0.09, .6, 1.15] };
+  return LOOK['std'](c.av);
 }
 
 /* ==================== На уроці ==================== */
@@ -81,7 +80,7 @@ function lesson(c) {
   const pc = grp(g, -36, 0, wallZ + 4); [0, 9, 18].forEach(y => box(pc, 13, .6, 5.5, wd, 0, y + .5, 0, .1)); [-6.5, 6.5].forEach(x => box(pc, .6, 27, 5.5, wd, x, 0, 0, .1)); for (let y = 0; y < 3; y++) { let x = -5.6; while (x < 5) { const w = .7 + r() * .7, h = 4.5 + r() * 2.6; box(pc, w, h, 3.8, std(['#e2553d', '#3a5ff0', '#ffc928', '#2f9e6e', '#9b7bf0', '#f3efe6'][floor(r() * 6)]), x + w / 2, y * 9 + 1.1, .2, .1); x += w + .08; } }
   swarm(c, 46, sphere(.07, 6, 5), emi('#ffe9b8', 1.4), (i, t, o) => { const q = seed(i + 3), a = q(), b = q(), d = q(); o.position.set((a - .3) * 60 + sin(t * .2 + i) * 2, ((b + t * .008) % 1) * 34, -28 + d * 30 + cos(t * .17 + i) * 2); o.scale.setScalar(.6 + a); });
   const sh = grp(g, wx - 2, 36, wallZ + 3); sh.rotation.z = -.72; sh.rotation.x = -.42; const b1 = beam(sh, 5, 9, 60, '#ffdf9e', .07);
-  return { bg: new THREE.Color('#d9a861'), env: { base: '#b98a55', k: .9, tint: '#ffe6c4' }, key: ['#ffe2b0', 3.9, 30, 40, 22], rim: ['#bfe0ff', 1.7, 24, 26, -22], amb: ['#fff3e0', '#a9682f', .95], expo: 1.18, bloom: [0.08, .5, 1.15], dof: 1.1 };
+  return LOOK['bg-lesson'](c.av);
 }
 
 /* ==================== Зимовий ==================== */
@@ -110,7 +109,7 @@ function winter(c) {
   const gift = (x, z, s, a, b, ry) => { const q = grp(g, x, H(x, z), z, ry); q.scale.setScalar(s); box(q, 3, 2.6, 3, phys(a), 0, 0, 0, .15); box(q, 3.3, .8, 3.3, phys(a), 0, 2.4, 0, .15); box(q, .7, 3.3, 3.36, phys(b), 0, -.05, 0, .05); box(q, 3.36, 3.3, .7, phys(b), 0, -.05, 0, .05);[-1, 1].forEach(k => add(q, new THREE.TorusGeometry(.65, .2, 8, 18), phys(b), k * .62, 3.7, 0, 0, 0, k * .4)); }; gift(-10.6, 5.6, .95, '#d3202a', '#ffd23f', .4); gift(-13.6, 3.4, .8, '#2b50ec', '#ffffff', -.3);
   // сніг
   swarm(c, 420, sphere(.13, 6, 5), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.1, 1.15, 1.3) }), (i, t, o) => { const q = seed(i), a = q(), b = q(), d = q(), e = q(); o.position.set((a - .5) * 90 + sin(t * .5 + i) * 1.6, 44 - ((b + t * (.03 + e * .03)) % 1) * 46, -46 + d * 78); o.scale.setScalar(.5 + e * 1.1); });
-  return { bg: new THREE.Color('#2a3c78'), fog: ['#43589c', 60, 260], env: { base: '#24376f', k: .8, tint: '#bcd2ff', side: '#ffb870' }, key: ['#c9dcff', 2.5, -24, 40, 26], rim: ['#ffb264', 3, 24, 16, -18], amb: ['#8fb0ff', '#3b4f8f', .95], expo: 1.08, bloom: [0.18, .7, 1.15], dof: 1 };
+  return LOOK['bg-winter'](c.av);
 }
 
 /* ==================== Космічний ==================== */
@@ -141,7 +140,7 @@ function space(c) {
   for (let i = 0; i < 9; i++) { const q = seed(i + 50), o = add(g, rk(.7 + q() * 2), rock, 0, 0, 0), a = q() * TAU, R = 26 + q() * 26, y = 22 + q() * 14, s = .03 + q() * .04; o.castShadow = false; c.tick(t => { o.position.set(cos(a + t * s) * R, y + sin(t * .4 + i) * .8, -26 + sin(a + t * s) * R * .4); o.rotation.set(t * .2 + i, t * .15, 0); }); }
   swarm(c, 70, sphere(.09, 6, 5), emi('#8ff0ff', 2), (i, t, o) => { const q = seed(i + 9), a = q(), b = q(), d = q(); o.position.set((a - .5) * 54, ((b + t * .012 * (1 + d)) % 1) * 30, -22 + d * 32); o.scale.setScalar(.5 + sin(t * 2 + i) * .35 + d * .4); });
   const pl = new THREE.PointLight('#35d8ff', 110, 34, 2); pl.position.set(-9, 2.5, 9); g.add(pl); const p2 = new THREE.PointLight('#ff6fb8', 170, 44, 2); p2.position.set(15, 5, -4); g.add(p2);
-  return { bg: new THREE.Color('#0a0620'), env: { base: '#1a1040', k: .85, tint: '#dfe6ff', side: '#ff5fc0' }, key: ['#fff2e2', 3.4, -26, 32, 24], rim: ['#dcc4ff', 4.4, 24, 22, -22], amb: ['#a79dff', '#4a3a86', 1.1], expo: 1.08, bloom: [0.19, .7, 1.15], dof: 1 };
+  return LOOK['bg-space'](c.av);
 }
 
 /* ==================== Пекельний ==================== */
@@ -173,7 +172,7 @@ function hell(c) {
   [[-24, -3, 7, 9], [-32, -10, 8, 13], [25, -2, 7, 9], [35, -9, 9, 14], [-20, 8, 4.5, 5.5], [21, 9, 4.5, 5.5], [-46, -6, 9, 14], [49, -6, 9, 13], [0, -40, 10, 10]].forEach(([x, z, w, h]) => flame(x, -5, z, w, h));
   swarm(c, 190, rb(.17, .17, .17, 0), emi('#ff8a2a', 3), (i, t, o) => { const q = seed(i + 1), a = q(), b = q(), d = q(), e = q(), k = (b + t * (.05 + e * .06)) % 1; o.position.set((a - .5) * 74 + sin(t * 1.2 + i) * 1.8, -4 + k * 44, -34 + d * 52); o.rotation.set(t * 2 + i, t, 0); o.scale.setScalar((1 - k) * (.5 + e * 1.3)); });
   const l1 = new THREE.PointLight('#ff6a1c', 1500, 70, 2), l3 = new THREE.PointLight('#ff4a14', 1500, 70, 2); l1.position.set(-15, 11, -4); l3.position.set(16, 11, -5); g.add(l1, l3); c.tick(t => { l1.intensity = 480 + sin(t * 9) * 50 + sin(t * 23) * 30; l3.intensity = 480 + sin(t * 8 + 2) * 50 + sin(t * 21) * 30; });
-  return { bg: new THREE.Color('#5c1408'), fog: ['#3a0d10', 45, 250], env: { base: '#5a1a0c', k: .8, tint: '#ffd9b8', side: '#ff6a1c' }, key: ['#ffe0c4', 2.7, -18, 36, 30], rim: ['#ff5a1c', 4.6, 22, 18, -22], amb: ['#ff8a5c', '#ff3a08', .75], expo: 1.02, bloom: [0.18, .6, 1.15], dof: 1 };
+  return LOOK['bg-hell'](c.av);
 }
 
 /* ==================== Disco ==================== */
@@ -200,7 +199,17 @@ function disco(c) {
   for (let i = 0; i < 6; i++) { const l = add(g, cyl(.05, .05, 130, 5), emi(i % 2 ? '#3cff8a' : '#ff3b6b', 2.2), i % 2 ? -34 : 34, 24, -28); l.castShadow = false; c.tick(t => { l.rotation.z = (i % 2 ? -1 : 1) * (1.15 + sin(t * .8 + i) * .3); l.visible = sin(t * 1.3 + i * 1.9) > -.35; }); }
   swarm(c, 110, plane(.42, .26), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, metalness: .6, roughness: .25 }), (i, t, o) => { const u = seed(i + 2), a = u(), b = u(), d = u(), e = u(); o.position.set((a - .5) * 58 + sin(t + i) * 1.2, 36 - ((b + t * (.035 + e * .03)) % 1) * 37, -20 + d * 32); o.rotation.set(t * (1 + e * 3) + i, t * 1.4 + i, 0); o.scale.setScalar(.8 + e * .7); }); const cf = c.g.children[c.g.children.length - 1]; for (let i = 0; i < 110; i++) cf.setColorAt(i, hs(HUE[i % 5], 1.1, .6));
   const a1 = new THREE.PointLight('#ff2fa0', 1500, 80, 2), a2 = new THREE.PointLight('#17b8ff', 1500, 80, 2); a1.position.set(-17, 13, 6); a2.position.set(18, 11, 4); g.add(a1, a2); c.tick(t => { const b = max(0, sin(t * 6.6)) ** 4; a1.intensity = 330 + b * 260; a2.intensity = 330 + (1 - b) * 220; });
-  return { bg: new THREE.Color('#140c2a'), fog: ['#22123f', 60, 190], env: { base: '#2a1656', k: .9, tint: '#ffffff', side: '#ff4fb0', side2: '#2fc8ff', dots: 1 }, key: ['#fff0fa', 2.2, -14, 36, 30], rim: ['#7a5cff', 4, 20, 24, -22], amb: ['#b07aff', '#ff4fb0', .6], expo: 1.04, bloom: [0.19, .65, 1.15], dof: 1 };
+  return LOOK['bg-disco'](c.av);
 }
 
+/* світло, повітря й відблиски кожної сцени */
+export const LOOK = {
+  std: av => { const col = av.cyc || cycColor(av), k = new THREE.Color(col), L = k.clone().lerp(new THREE.Color('#fff'), .55); return { bg: k.clone().multiplyScalar(.55), env: { base: k.clone().multiplyScalar(.32), k: 1 }, key: ['#fff6ec', 4.2, -22, 38, 26], rim: [L, 2.6, 26, 26, -24], amb: [L, col, 1.5], expo: 1.12, bloom: [0.09, .6, 1.15] }; },
+  'bg-lesson': () => ({ bg: new THREE.Color('#d9a861'), env: { base: '#b98a55', k: .9, tint: '#ffe6c4' }, key: ['#ffe2b0', 3.9, 30, 40, 22], rim: ['#bfe0ff', 1.7, 24, 26, -22], amb: ['#fff3e0', '#a9682f', .95], expo: 1.18, bloom: [0.08, .5, 1.15], dof: 1.1 }),
+  'bg-winter': () => ({ bg: new THREE.Color('#2a3c78'), fog: ['#43589c', 60, 260], env: { base: '#24376f', k: .8, tint: '#bcd2ff', side: '#ffb870' }, key: ['#c9dcff', 2.5, -24, 40, 26], rim: ['#ffb264', 3, 24, 16, -18], amb: ['#8fb0ff', '#3b4f8f', .95], expo: 1.08, bloom: [0.18, .7, 1.15], dof: 1 }),
+  'bg-space': () => ({ bg: new THREE.Color('#0a0620'), env: { base: '#1a1040', k: .85, tint: '#dfe6ff', side: '#ff5fc0' }, key: ['#fff2e2', 3.4, -26, 32, 24], rim: ['#dcc4ff', 4.4, 24, 22, -22], amb: ['#a79dff', '#4a3a86', 1.1], expo: 1.08, bloom: [0.19, .7, 1.15], dof: 1 }),
+  'bg-hell': () => ({ bg: new THREE.Color('#5c1408'), fog: ['#3a0d10', 45, 250], env: { base: '#5a1a0c', k: .8, tint: '#ffd9b8', side: '#ff6a1c' }, key: ['#ffe0c4', 2.7, -18, 36, 30], rim: ['#ff5a1c', 4.6, 22, 18, -22], amb: ['#ff8a5c', '#ff3a08', .75], expo: 1.02, bloom: [0.18, .6, 1.15], dof: 1 }),
+  'bg-disco': () => ({ bg: new THREE.Color('#140c2a'), fog: ['#22123f', 60, 190], env: { base: '#2a1656', k: .9, tint: '#ffffff', side: '#ff4fb0', side2: '#2fc8ff', dots: 1 }, key: ['#fff0fa', 2.2, -14, 36, 30], rim: ['#7a5cff', 4, 20, 24, -22], amb: ['#b07aff', '#ff4fb0', .6], expo: 1.04, bloom: [0.19, .65, 1.15], dof: 1 })
+};
+export { CYC };
 export const SCENES = { std: studio, 'bg-lesson': lesson, 'bg-winter': winter, 'bg-space': space, 'bg-hell': hell, 'bg-disco': disco };
