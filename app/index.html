@@ -296,10 +296,10 @@ body{min-height:100vh}
 @media(max-width:480px){.tabs button{padding:9px 3px!important;font-size:13px!important}}
 .none.std{background:radial-gradient(circle at 50% 60%,#ff4d57,#b30f1d)!important}
 </style>
-<link rel="stylesheet" href="../site/shell.css?v=22">
+<link rel="stylesheet" href="../site/shell.css?v=23">
 </head>
 <body class="gridbg">
-<script src="../site/shell.js?v=22" data-page="me"></script>
+<script src="../site/shell.js?v=23" data-page="me"></script>
 <main id="app"><div id="loading"><span class="spin"></span></div></main>
 
 <div class="modal" id="nickModal" role="dialog" aria-modal="true" aria-labelledby="nickT">
@@ -317,7 +317,7 @@ body{min-height:100vh}
 <div class="modal" id="buyModal" role="dialog" aria-modal="true"><div class="box" id="buyBox"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="assets/robot.js?v=24"></script>
+<script src="assets/robot.js?v=25"></script>
 <script src="assets/robot-new.js?v=23"></script>
 <script src="assets/badges.js?v=18"></script>
 <script src="assets/bg.js?v=24"></script>
@@ -560,6 +560,7 @@ async function board() {
     top.forEach((el, i) => { try { const c = In4Robot.mount($('.bot', el), list[i].avatar || {}, { show: MOVES[i], delay: .6 + i * 1.1, zoom: LBZ, fps: 40 }); champs.push(c); tap(el, () => c.act(rnd(MOVES[i]))); } catch (e) { still(el); } });
     lazy(still);
   };
+  if (LIGHT()) { top.forEach(still); return lazy(still); }
   let pod = null;
   try {
     await loadStudio(); if (!here()) return;
@@ -645,11 +646,23 @@ let champs = [], lbObs = null;
 function killStage() { stageN = null; champs.forEach(c => c.destroy()); champs = []; if (lbObs) { lbObs.disconnect(); lbObs = null; } if (stage) { stage.destroy(); stage = null; } if (bgL) { bgL.destroy(); bgL = null; } }
 function mountStage(el, av) {
   killStage();
+  if (LIGHT() && window.THREE && window.In4Robot) { try { stage = lightStage(el, av); return; } catch (e) { stage = null; } }
   // 3D-студія вантажиться один раз; до того видно кадр сцени, а якщо пристрій не тягне — старий режим
   const id = stageN = {}, bg = (av || {}).bg; el.classList.add('st3', 'ld'); el.style.backgroundImage = In4Bg.has(bg) ? `url(${In4Bg.url(bg, 1, 1)})` : ''; let want = av || {};
   stage = { set(o) { want = Object.assign({}, want, o); }, get: () => want, wave() {}, spin() {}, destroy() {} };
   loadStudio().then(() => { if (stageN !== id || !el.isConnected) return; stage = In4Studio.mount(el, want); el.classList.remove('ld'); el.style.backgroundImage = ''; })
     .catch(() => { if (stageN !== id || !el.isConnected) return; el.classList.remove('st3', 'ld'); el.style.backgroundImage = ''; stage = null; flatStage(el, want); });
+}
+/* Light-версія (перемикач у підвалі): 3D-студія не вантажиться, фон — готова картинка, робот — спрощений */
+const LIGHT = () => { try { return localStorage.getItem('in4.light') === '1'; } catch { return false; } };
+addEventListener('in4light', () => { if (me && ['me', 'bot', 'lb'].includes(tab)) render(); });
+function lightStage(el, av) {
+  const pic = o => { const id = (o || {}).bg, w = el.clientWidth, h = el.clientHeight, on = In4Bg.has(id); el.classList.toggle('st3', on); el.style.backgroundImage = on ? `url(${In4Bg.url(id, 1, 1)})` : '';
+    // ноги робота ставимо на підлогу картинки (вона на 80% її висоти)
+    const S = Math.max(w, h), c = el.querySelector('canvas'), foot = h / 2 + Math.min(w, h) * .285, F = on && h > w ? h * .8 : foot; el.style.backgroundSize = S + 'px'; el.style.backgroundPosition = `50% ${Math.min(0, Math.max(h - S, F - S * .8))}px`; if (c) c.style.transform = on ? `translateY(${F - foot}px)` : ''; };
+  const m = In4Robot.mount(el, av || {}, { lite: true, fps: 24 }), set = m.set; pic(av);
+  const ro = new ResizeObserver(() => pic(m.get())); ro.observe(el);
+  return Object.assign(m, { set(o) { set(o); pic(m.get()); }, destroy: (d => () => { ro.disconnect(); el.style.cssText = el.style.cssText.replace(/background[^;]*;?/g, ''); d(); })(m.destroy) });
 }
 let stageN = null, studioP = null;
 const loadStudio = () => studioP || (studioP = new Promise((ok, no) => {
@@ -802,7 +815,7 @@ async function photo() {
   m.classList.add('on');
   const draw = async () => {
     const T = $('#phT'), B = $('#phB'); let c;
-    try { c = await poster(p => { if (T && T.isConnected) { T.textContent = `Рендеримо фото… ${Math.round(p * 100)}%`; B.style.width = p * 100 + '%'; } }); } catch (e) { c = await shot(.62); }
+    try { if (LIGHT()) throw 0; c = await poster(p => { if (T && T.isConnected) { T.textContent = `Рендеримо фото… ${Math.round(p * 100)}%`; B.style.width = p * 100 + '%'; } }); } catch (e) { c = await shot(.62); }
     if (photo.n !== PH || !$('#ph')) return; url = c.toDataURL('image/jpeg', .94);
     $('#ph').innerHTML = `<img alt="Фото робота" src="${url}">`; $('#pD').href = url;
   };

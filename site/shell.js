@@ -135,6 +135,11 @@
 
   /* ---------- підвал ---------- */
   const foot = document.createElement('div'); foot.className = 'sh-foot'; foot.setAttribute('role', 'contentinfo');
+  /* Light-версія: вибір зберігається на пристрої (in4.light). Сторінки слухають подію in4light, перезавантаження не потрібне */
+  const light = () => get('in4.light') === '1';
+  const lightCls = () => document.documentElement.classList.toggle('sh-light', light());
+  foot.addEventListener('click', e => { if (!e.target.closest('#shLight')) return; put('in4.light', light() ? null : '1'); put('in4.gfx', null); lightCls(); drawFoot(); foot.querySelector('#shLight').focus({ preventScroll: true }); dispatchEvent(new CustomEvent('in4light', { detail: light() })); note(light() ? '⚡ Light-версію увімкнено' : 'Повну графіку увімкнено'); });
+  lightCls();
   function drawFoot() {
     const li = (t, u) => `<li><a href="${ROOT + u}">${t}</a></li>`;
     foot.innerHTML = `<div class="sh-fi"><div><a class="sh-logo" href="${ROOT}" aria-label="in4матика — на головну">in<b>4</b></a>
@@ -143,6 +148,7 @@
       <div><h2>Навчання</h2><ul>${lessons.filter(l => l.open && safe(l.url)).map(l => li(esc(l.title.split(' · ')[0]), safe(l.url))).join('')}${li('Редактор Python', 'code/')}</ul></div>
       <div><h2>Гра</h2><ul>${li('Мій кабінет', 'app/#me')}${li('Рейтинг', 'app/#lb')}${li('Магазин', 'app/#shop')}${li('Запропонувати ідею', 'app/#ideas')}</ul></div>
       <div><h2>Платформа</h2><ul>${li('Головна', '')}${li('Новини', 'novyny.html')}${li('Про in4матику', 'oznaiomlennia.html')}${li('Для вчителя', 'app/admin.html')}</ul></div></div>
+      <div class="sh-lt"><button type="button" id="shLight" role="switch" aria-checked="${light()}"><i aria-hidden="true"></i><b>Light-версія</b></button><span>${light() ? 'Увімкнено: прості фони й менше анімацій. Вимкни, щоб повернути повну 3D-графіку.' : 'Сайт гальмує? Увімкни полегшену графіку на цьому пристрої.'}</span></div>
       <div class="sh-fb"><span>© In4matika 2027. All rights reserved.</span><a href="${ROOT}privacy.html">Політика конфіденційності</a></div>`;
   }
   function note(t) { const n = document.createElement('div'); n.className = 'sh-note'; n.setAttribute('role', 'status'); n.textContent = t; document.body.append(n); setTimeout(() => n.remove(), 7000); }

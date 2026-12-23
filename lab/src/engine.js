@@ -120,7 +120,9 @@ export class Stage {
     const pm = new THREE.PMREMGenerator(this.r); this.env = pm.fromScene(new RoomEnvironment(), .04).texture; pm.dispose();
     let t = null; try { t = localStorage.getItem('in4.labq'); } catch {}
     const q = new URLSearchParams(location.search).get('q');
-    this.tier = q != null ? +q : t != null ? +t : coarse || (navigator.hardwareConcurrency || 4) < 4 ? 1 : 2; this.fixedTier = q != null;   // 0 — легко, 1 — середньо, 2 — зі світінням
+    const lt = () => { try { return localStorage.getItem('in4.light') === '1'; } catch { return false; } }, auto = () => t != null ? +t : coarse || (navigator.hardwareConcurrency || 4) < 4 ? 1 : 2;
+    addEventListener('in4light', () => { if (!this.fixedTier) { this.tier = lt() ? 0 : auto(); this.ft = []; this.composer && this.applyTier(); } });
+    this.tier = q != null ? +q : lt() ? 0 : t != null ? +t : coarse || (navigator.hardwareConcurrency || 4) < 4 ? 1 : 2; this.fixedTier = q != null;   // 0 — легко, 1 — середньо, 2 — зі світінням
     this.ft = []; this.loop = this.loop.bind(this); this.onResize = this.onResize.bind(this); addEventListener('resize', this.onResize);
     document.addEventListener('visibilitychange', () => { this.last = 0; });
   }

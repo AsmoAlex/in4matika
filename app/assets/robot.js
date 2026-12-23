@@ -483,11 +483,11 @@
     };
   }
 
-  function scene(T, w, h, transparent) {
+  function scene(T, w, h, transparent, lite) {
     const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: !!transparent });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lite ? 1.25 : 2));
     renderer.setSize(w, h, false);
-    renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+    renderer.shadowMap.enabled = !lite; renderer.shadowMap.type = T.PCFSoftShadowMap;
     const sc = new T.Scene();
     const cam = new T.OrthographicCamera(-12, 12, 12, -12, -100, 200);
     sc.add(new T.HemisphereLight(0xffffff, 0x8892b0, .85));
@@ -518,7 +518,7 @@
     const T = window.THREE;
     if (!T) throw new Error('THREE не завантажено');
     const w = el.clientWidth || 300, h = el.clientHeight || 300;
-    const { renderer, sc, cam } = scene(T, w, h, false);
+    const { renderer, sc, cam } = scene(T, w, h, false, x.lite);
     renderer.domElement.style.cssText = 'width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab';
     el.appendChild(renderer.domElement);
     let bot = build(T, opts); sc.add(bot.root);
