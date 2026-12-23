@@ -1,0 +1,20 @@
+/* Перевірка набраного коду: справжній Python (Skulpt). Вимоги мʼякі до пробілів, виду лапок і одруківок у тексті */
+const load = u => new Promise((r, j) => { const s = document.createElement('script'); s.src = u; s.onload = r; s.onerror = j; document.body.append(s); });
+let P = null; export const ready = () => P || (P = (async () => { await load('code/lib/skulpt.min.js'); await load('code/lib/skulpt-stdlib.js'); await load('practice/hints.js'); let o = ''; const Sk = window.Sk; Sk.configure({ output: s => { o += s; }, __future__: Sk.python3, read: x => { const F = Sk.builtinFiles; if (F && F.files[x]) return F.files[x]; throw 'x'; } }); await Sk.misceval.asyncToPromise(() => Sk.importMainWithBody('<stdin>', false, 'print(2 + 2)', true)); return o.trim() === '4'; })().catch(() => false));
+export const tidy = s => s.replace(/[“”„«»]/g, '"').replace(/[‘’ʼ´`]/g, "'").replace(/[—–]/g, '-').replace(/\u00a0/g, ' ');
+const low = s => String(s).trim().toLowerCase().replace(/\s+/g, ' ');
+export function gap(t, v) { v = tidy(v).trim().replace(/\(\)?$/, ''); if (t.a.includes(v)) return { ok: true }; if (!v) return { ok: false, hint: 'Впиши відповідь' }; if (t.a.some(a => a === v.toLowerCase())) return { ok: false, hint: 'Майже! Малими літерами' }; if (/[а-яіїєґ]/i.test(v)) return { ok: false, hint: 'Українська розкладка. Перемкни на EN' }; return { ok: false, hint: 'Не те. Думай швидше!' }; }
+export async function code(t, src) {
+  src = tidy(src).replace(/\s+$/, ''); if (!src.trim() || src.trim() === (t.st || '').trim()) return { ok: false, hint: t.h }; if (!(await ready())) return plain(t, src);
+  const H = window.In4Hints, pre = H.precheck(src); if (pre) return { ok: false, line: pre.line, hint: pre.hint };
+  const names = Object.keys(t.vars || {}), Sk = window.Sk; let out = ''; const probe = names.map(n => `\ntry:\n    print("\\x01" + repr(${n}))\nexcept NameError:\n    print("\\x01?")`).join('');
+  Sk.configure({ output: s => { out += s; }, __future__: Sk.python3, read: x => { const F = Sk.builtinFiles; if (F && F.files[x]) return F.files[x]; throw 'Модуль не знайдено'; }, inputfun: () => '0', execLimit: 1200 });
+  try { await Sk.misceval.asyncToPromise(() => Sk.importMainWithBody('<stdin>', false, src + '\n' + probe, true)); }
+  catch (e) { const raw = String(e && e.toString ? e.toString() : e); let line = null; try { line = e.traceback[0].lineno; } catch {} const m = raw.match(/on line (\d+)/); if (!line && m) line = +m[1]; const nm = (raw.match(/name '([^']+)' is not defined/) || [])[1], n = src.split('\n').length; return { ok: false, line: line && line <= n ? line : null, hint: nm ? H.name(nm, src) || `Python не знає слова ${nm}. Може, бракує лапок?` : /^Syntax|EOF|parse/i.test(raw) ? 'Перевір дужки й лапки' : /indent/i.test(raw) ? 'Зайвий пробіл на початку рядка' : /concat|unsupported|can.t/i.test(raw) ? 'Текст і число не складаються' : 'Помилка в коді' }; }
+  const ls = out.split('\n'), vals = ls.filter(l => l[0] === '\x01').map(l => l.slice(1)), said = ls.filter(l => l[0] !== '\x01').join('\n').trim();
+  for (let i = 0; i < names.length; i++) { if (vals[i] === '?') return { ok: false, hint: `Немає змінної ${names[i]}` }; if (vals[i] !== String(t.vars[names[i]])) return { ok: false, hint: /^['"]/.test(vals[i]) ? 'Число пишемо без лапок' : `У змінній ${names[i]} зараз ${vals[i]}` }; }
+  if (t.out != null) { if (!said) return { ok: false, hint: 'Нічого не вивелось. Додай print()' }; const a = low(said.split('\n').pop()), b = low(t.out), num = /^[\d.]+$/.test(b); if (!(a === b || (!num && H.sim(a, b) >= .6) || (num && a.split(' ').pop() === b))) return { ok: false, hint: `Вивело ${said.slice(0, 24)}, а треба ${t.out}` }; }
+  for (const [re, h] of t.need || []) if (!re.test(src)) return { ok: false, hint: h }; return { ok: true };
+}
+/* якщо Skulpt не завантажився — порівнюємо із зразком без пробілів */
+function plain(t, src) { const n = s => s.replace(/'/g, '"').replace(/\s+/g, '').toLowerCase(), a = n(src), b = n((t.st && !/помилку/.test(t.q) ? t.st : '') + t.a); return a === b || a === n(t.a) ? { ok: true } : { ok: false, hint: t.h }; }
