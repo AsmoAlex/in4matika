@@ -1,10 +1,10 @@
 /* in4 — звук кіберскрині. Чотири файли прив'язані до подій анімації (chest/*.mp3):
    fly — приліт (удар рівно на 1,21 с), land — удар, open — натискання, засуви й розгін, burst — спалах і фанфари.
-   In4Box.load() — завантажити наперед, play(назва, зсув), stop(), on, toggle(). Вибір спільний зі звуком лабораторії (in4.labsnd). */
+   In4Box.load() — завантажити наперед, play(назва, зсув), stop(), on, toggle(). Звук увімкнено від початку; вибір учня — in4.boxsnd. */
 (() => {
-  const DIR = document.currentScript.src.replace(/[^/]*$/, 'chest/'), NAMES = ['fly', 'land', 'open', 'burst'], KEY = 'in4.labsnd';
+  const DIR = document.currentScript.src.replace(/[^/]*$/, 'chest/'), NAMES = ['fly', 'land', 'open', 'burst'], KEY = 'in4.boxsnd';
   let ac = null, out = null, buf = {}, wait = null, live = [];
-  let on = false; try { on = localStorage.getItem(KEY) === '1'; } catch {}
+  let on = true; try { on = localStorage.getItem(KEY) !== '0'; } catch {}   // звук увімкнено, поки учень сам не вимкне
   const ctx = () => {
     if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ac = new A(); out = ac.createDynamicsCompressor(); out.threshold.value = -3; out.knee.value = 2; out.ratio.value = 16; out.attack.value = .002; out.release.value = .12; out.connect(ac.destination); }
     if (ac.state !== 'running') ac.resume().catch(() => {}); return ac;
