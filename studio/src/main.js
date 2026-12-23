@@ -5,6 +5,7 @@ import { THREE, V, sin, cos, PI, max, min, Mirror, robot, dispose, seed } from '
 import { SCENES, CYC } from './scenes.js';
 import { environment, swiper, D, EL, TURN, C } from './common.js';
 import { podium } from './podium.js';
+import { chest } from './chest.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { TexturePass } from 'three/examples/jsm/postprocessing/TexturePass.js';
@@ -84,4 +85,4 @@ function depth(av, w, h, o) {
   W.scene.overrideMaterial = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: 'varying float z;void main(){\n#include <begin_vertex>\n#include <project_vertex>\nz=-mvPosition.z;}', fragmentShader: `varying float z;void main(){gl_FragColor=vec4(vec3(clamp(${D.toFixed(1)}/z*.5,0.,1.)),1.);}` });
   r.render(W.scene, W.cam); const u = r.domElement.toDataURL('image/png'); W.dispose(); r.dispose(); r.forceContextLoss(); return u;
 }
-window.In4Studio = { mount, photo, podium, depth, CYC, SCENES: Object.keys(SCENES) };
+window.In4Studio = { mount, photo, podium, chest, depth, CYC, SCENES: Object.keys(SCENES) };

@@ -144,24 +144,25 @@ body{min-height:100vh}
 .item .buy{width:100%}
 @media(max-width:520px){.shop{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.item{padding:8px 8px 12px;border-radius:20px}.item h3{font-size:13px}.item p{display:none}.item .buy{font-size:12px;padding:.65em .4em;white-space:normal}.rar{top:14px;left:14px;font-size:10px}}
 .price{display:inline-flex;align-items:center;gap:5px;font-weight:900}
-/* розпаковка */
-.unbox{display:grid;place-items:center;gap:10px;text-align:center;padding:10px 0}
-.unbox .crate{width:200px;height:200px;position:relative;display:grid;place-items:center;pointer-events:none}
-.unbox .lid,.unbox .bx{position:absolute;left:10px;right:10px;background:var(--ink);border:4px solid var(--lime);border-radius:18px}
-.unbox .bx{bottom:0;height:120px;display:grid;place-items:center;color:var(--lime);font:900 34px var(--disp)}
-.unbox .lid{bottom:116px;height:34px;transform-origin:0 100%}
-.unbox.open .lid{animation:lid .7s .9s forwards}
-.unbox .bx{animation:shake .9s}
-.unbox.open .bx{animation:shake .9s,drop .5s 1.2s forwards}
-.unbox .reveal{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transform:scale(.4)}
-.unbox.open .reveal{animation:rev .6s 1.4s cubic-bezier(.3,1.6,.5,1) forwards}
-.unbox .conf{position:absolute;font-size:22px;opacity:0}
-.unbox.open .conf{animation:conf 1.2s 1.5s ease-out forwards}
-@keyframes shake{0%,100%{transform:none}20%{transform:rotate(-6deg)}40%{transform:rotate(6deg)}60%{transform:rotate(-4deg)}80%{transform:rotate(3deg)}}
-@keyframes lid{to{transform:translateY(-40px) rotate(-35deg);opacity:0}}
-@keyframes drop{to{transform:translateY(60px);opacity:0}}
-@keyframes rev{to{opacity:1;transform:none}}
-@keyframes conf{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(200deg)}}
+/* розпаковка: кіберскриня на весь екран (3D — studio/src/chest.js; .lite — картинки для Light-версії) */
+.ub{--a:#c4f03a;--b:#6fe0ff;position:fixed;inset:0;z-index:210;background:#07080f;color:#fff;overflow:hidden;animation:ubin .25s;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.ub.rare{--a:#4d9dff;--b:#8ff0ff}.ub.epic{--a:#b77bff;--b:#ff62d0}.ub.legend{--a:#ffc13d;--b:#fff0a0}
+@keyframes ubin{from{opacity:0}}
+.ub-c{position:absolute;inset:0}.ub::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 50%,rgba(4,5,12,.75))}
+.ub-f{position:absolute;inset:0;z-index:2;background:radial-gradient(circle at 50% 55%,#fff,var(--a) 70%);opacity:0;pointer-events:none}.ub.fl .ub-f{animation:ubf .7s ease-out}@keyframes ubf{0%{opacity:0}9%{opacity:.85}100%{opacity:0}}
+.ub-t{position:absolute;left:50%;bottom:max(7vh,28px);z-index:3;transform:translate(-50%,16px);border:0;border-radius:999px;padding:18px 34px;background:var(--a);color:#101116;font:900 clamp(17px,2vw,22px)/1 var(--disp);white-space:nowrap;cursor:pointer;opacity:0;visibility:hidden;transition:opacity .2s,transform .3s cubic-bezier(.3,1.6,.5,1),visibility .2s}
+.ub.rd .ub-t{transition:opacity .2s,transform .3s cubic-bezier(.3,1.6,.5,1);opacity:1;visibility:visible;transform:translate(-50%,0)}
+.ub-p{position:absolute;inset:auto 0 0;z-index:3;display:grid;justify-items:center;gap:12px;text-align:center;padding:90px 16px max(26px,4.5vh);background:linear-gradient(transparent,rgba(7,8,15,.86) 45%);opacity:0;visibility:hidden;transform:translateY(24px);transition:opacity .35s,transform .5s cubic-bezier(.2,1.3,.4,1),visibility .35s}
+.ub.ok .ub-p{transition:opacity .35s,transform .5s cubic-bezier(.2,1.3,.4,1);opacity:1;visibility:visible;transform:none}
+.ub-p span{font-weight:800;font-size:15px;color:#101116;background:var(--a);border-radius:999px;padding:6px 14px}
+.ub-p h3{margin:0;font:900 clamp(24px,4.6vw,54px)/1.02 var(--disp);letter-spacing:-.03em;text-transform:uppercase;text-wrap:balance;overflow-wrap:anywhere;max-width:18ch;text-shadow:0 4px 30px rgba(0,0,0,.8)}
+.ub-p .row{justify-content:center;margin-top:4px}.ub-p .pill{font-size:17px}.ub-p .pill:not(.p-lime){background:#2b2e3d;color:#fff}
+.ub-s{position:absolute;right:14px;top:14px;z-index:4;width:48px;height:48px;border:0;border-radius:50%;background:#20232f;cursor:pointer}.ub-s svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block;margin:auto}.ub-s[aria-pressed=true] .x,.ub-s[aria-pressed=false] .w{display:none}
+.ub :focus-visible{outline:3px solid #fff;outline-offset:3px}
+.ub.lite .ub-c{display:grid;place-items:center;padding-bottom:20vh}.ub-c .cs{grid-area:1/1;width:min(88vw,62vh);aspect-ratio:1;object-fit:cover;-webkit-mask:radial-gradient(closest-side,#000 62%,transparent);mask:radial-gradient(closest-side,#000 62%,transparent)}
+.ub-c .c0{animation:ubd .5s cubic-bezier(.4,0,.9,.6)}.ub-c .c1{opacity:0}.ub.op .c0{opacity:0}.ub.op .c1{opacity:1}@keyframes ubd{from{transform:translateY(-70vh) rotate(-14deg)}}
+.ub-c .it{grid-area:1/1;z-index:1;width:min(48vw,34vh);aspect-ratio:1;object-fit:contain;opacity:0;transform:translateY(8vh) scale(.2)}.ub-c .it.rb{border-radius:20px;object-fit:cover;box-shadow:0 0 0 4px var(--a)}.ub.op .it{opacity:1;transform:translateY(-15vh);transition:transform .8s cubic-bezier(.2,1.3,.4,1),opacity .25s}
+@media(prefers-reduced-motion:reduce){.ub,.ub *{animation:none!important;transition:none!important}}
 /* вхід */
 .codein::placeholder{letter-spacing:.02em;font-size:16px;text-transform:none}
 .gate .pw{margin-top:10px}
@@ -214,7 +215,6 @@ body{min-height:100vh}
 .bgs .std{background:radial-gradient(circle at 50% 35%,#fff,#dfe5ff 70%);border-radius:12px}
 .item .pic.bgp{position:relative}
 .item .pic .lay{position:absolute;inset:0;width:100%;height:100%}
-.unbox .reveal.rb{border-radius:22px;inset:10px;width:calc(100% - 20px);height:calc(100% - 20px);object-fit:cover}
 /* фільтр магазину */
 .shopr{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end}
 .cats{display:inline-flex;background:rgba(0,0,0,.22);border-radius:999px;padding:4px;gap:2px;flex-wrap:wrap}
@@ -425,7 +425,7 @@ async function news() {
   if (a && !newsPopped) {
     newsPopped = true;
     setTimeout(() => {
-      if ($('.in4n-ov') || $('.modal.on')) return; // не перекриваємо інші вікна — покажемо наступного разу
+      if ($('.in4n-ov') || $('.modal.on') || $('.ub')) return; // не перекриваємо інші вікна — покажемо наступного разу
       In4News.popup(a, {
         onMore: () => newsSeen(a.id, true),
         onClose: () => { newsSeen(a.id, false); a.seen = true; const x = (NEWS.list || []).find(n => n.id === a.id); if (x) x.seen = true; newsBox(); }
@@ -667,7 +667,7 @@ function lightStage(el, av) {
 let stageN = null, studioP = null;
 const loadStudio = () => studioP || (studioP = new Promise((ok, no) => {
   const c = document.createElement('canvas'), gl = c.getContext('webgl2'); if (!gl) return no(new Error('WebGL2')); gl.getExtension('WEBGL_lose_context')?.loseContext();
-  const s = document.createElement('script'); s.src = 'assets/studio.js?v=2'; s.onload = () => window.In4Studio ? ok() : no(new Error('studio')); s.onerror = () => { studioP = null; no(new Error('studio')); }; document.body.append(s);
+  const s = document.createElement('script'); s.src = 'assets/studio.js?v=3'; s.onload = () => window.In4Studio ? ok() : no(new Error('studio')); s.onerror = () => { studioP = null; no(new Error('studio')); }; document.body.append(s);
 }));
 function flatStage(el, av) {
   if (window.In4Bg) bgL = In4Bg.attach(el, (av || {}).bg, GY);
@@ -945,25 +945,52 @@ function confirmBuy(it) {
     <div class="err" id="bE"></div>
     <div class="row"><button class="pill p-lime" id="bY">Купити</button><button class="pill" id="bN">Не зараз</button></div>`;
   m.classList.add('on');
-  ev('buy_open', it.id);
+  ev('buy_open', it.id); if (!LIGHT()) loadStudio().catch(() => {});   // скриня має бути готова ще до оплати
   $('#bN').onclick = () => { ev('buy_cancel', it.id); m.classList.remove('on'); };
   $('#bY').onclick = async () => {
     $('#bY').disabled = true;
     try {
       me = await rpc('shop_buy', { p_token: token, p_item: it.id });
-      topBar(); unbox(it);
+      topBar(); m.classList.remove('on'); unbox(it);
     } catch (e) { $('#bE').textContent = e.message; $('#bY').disabled = false; }
   };
 }
+/* розпаковка: скриня прилітає, учень відкриває її дотиком (або вона відкриється сама), предмет вилітає зі світла */
+let slow3d = false;   // пристрій не потягнув 3D-скриню: далі в цій вкладці показуємо легшу
 function unbox(it) {
-  const conf = ['✨', '⭐', '🎉', '💛', '✨', '🎊', '⭐', '💙'].map((e, i) => { const a = i / 8 * Math.PI * 2; return `<span class="conf" style="--x:${Math.round(Math.cos(a) * 130)}px;--y:${Math.round(Math.sin(a) * 110)}px;left:90px;top:80px">${e}</span>`; }).join('');
-  $('#buyBox').innerHTML = `<div class="unbox" id="ub"><div class="crate"><div class="bx">in4</div><div class="lid"></div>
-    <img class="reveal ${it.kind === 'bg' ? 'rb' : ''}" alt="" src="${itemPic(it, curAv(), 300, 'wow')}">${conf}</div>
-    <h3 style="margin:6px 0 0">${esc(it.name)} — твій!</h3>
-    <div class="row" style="justify-content:center">${it.kind === 'badge' ? '<button class="pill p-lime" id="uW">До бейджів</button>' : `<button class="pill p-lime" id="uW">${it.kind === 'bg' ? 'Поставити зараз' : 'Одягнути зараз'}</button>`}<button class="pill" id="uL">Пізніше</button></div></div>`;
-  requestAnimationFrame(() => $('#ub').classList.add('open'));
-  $('#uW').onclick = () => { $('#buyModal').classList.remove('on'); it.kind === 'badge' ? go('me') : wear(it.id); };
-  $('#uL').onclick = () => { $('#buyModal').classList.remove('on'); shop(); };
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, el = document.createElement('div'), R = RAR[it.rarity] ? it.rarity : 'common', av = curAv(), back = document.activeElement;
+  el.className = 'ub ' + R; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Твоя покупка: ' + it.name);
+  el.innerHTML = `<div class="ub-c"></div><i class="ub-f"></i><button class="ub-t" type="button">Відкрити скриню</button>
+    <div class="ub-p"><span>${RAR[R]} · тепер твоє!</span><h3>${esc(it.name)}</h3><div class="row"><button class="pill p-lime" id="uW">${it.kind === 'badge' ? 'До бейджів' : it.kind === 'bg' ? 'Поставити зараз' : 'Одягнути зараз'}</button><button class="pill" id="uL">Пізніше</button></div></div>
+    <button class="ub-s" type="button" aria-label="Звук" hidden><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z"/><path class="w" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="x" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>`;
+  document.body.append(el); document.documentElement.style.overflow = 'hidden';
+  const q = s => el.querySelector(s), host = q('.ub-c'); let ch = null, seen = false, done = false, gone = false, open = () => {}, T = [];
+  const later = (f, ms) => T.push(setTimeout(f, ms));
+  const reveal = () => { if (done || gone) return; done = true; el.classList.remove('rd'); el.classList.add('ok'); q('#uW').focus({ preventScroll: true }); };
+  const close = () => { gone = true; T.forEach(clearTimeout); removeEventListener('keydown', key, true); if (ch) ch.destroy(); el.remove(); document.documentElement.style.overflow = ''; if (back && back.isConnected) back.focus({ preventScroll: true }); };
+  const key = e => { if (e.key === 'Escape' && done) { e.preventDefault(); q('#uL').click(); } else if (e.key === 'Tab') { const b = [...el.querySelectorAll('button')].filter(x => x.offsetParent && getComputedStyle(x).visibility === 'visible'), i = b.indexOf(document.activeElement); e.preventDefault(); if (b.length) b[(i + (e.shiftKey ? -1 : 1) + b.length) % b.length].focus(); } };
+  const flash = () => { if (!calm) el.classList.add('fl'); el.classList.remove('rd'); };
+  addEventListener('keydown', key, true);
+  el.addEventListener('click', e => { if (!done && !e.target.closest('.ub-s')) open(); });
+  q('#uW').onclick = () => { close(); it.kind === 'badge' ? go('me') : wear(it.id); };
+  q('#uL').onclick = () => { close(); shop(); };
+  const ready = () => { if (done || gone) return; seen = true; el.classList.add('rd'); q('.ub-t').focus({ preventScroll: true }); };
+  const lite = () => {
+    if (gone || done || ch) return; el.classList.add('lite'); let on = false;
+    host.innerHTML = `<img class="cs c0" alt="" src="assets/chest/${R}-0.webp?v=1"><img class="cs c1" alt="" src="assets/chest/${R}-1.webp?v=1"><img class="it ${it.kind === 'bg' ? 'rb' : ''}" alt="" src="${itemPic(it, av, 420, 'wow')}">`;
+    open = () => { if (on) return; on = true; flash(); el.classList.add('op'); later(reveal, calm ? 0 : 750); };
+    later(ready, calm ? 0 : 600); later(open, 4500);
+  };
+  if (LIGHT() || calm || slow3d) return lite();
+  const slow = new Promise((_, no) => later(() => no(new Error('slow')), 5000));
+  Promise.race([loadStudio(), slow]).then(() => {
+    if (gone) return;
+    ch = In4Studio.chest(host, { rarity: R, item: it.kind === 'costume' ? { av: Object.assign({}, av, { costume: it.id, emotion: 'wow' }) } : { img: itemPic(it, av, 640), card: it.kind === 'bg' },
+      on: e => { if (e === 'ready') ready(); else if (e === 'open') el.classList.remove('rd'); else if (e === 'burst') flash(); else if (e === 'reveal') reveal(); } });
+    open = () => ch.open(); const s = q('.ub-s'), sync = () => s.setAttribute('aria-pressed', ch.sound.on); s.hidden = false; sync(); s.onclick = () => { ch.sound.toggle(); sync(); };
+    later(() => { if (!seen && !done) { slow3d = true; ch.destroy(); ch = null; s.hidden = true; lite(); } }, 5000);   // приліт мав зайняти ~2 с
+    later(reveal, 14000);   // дуже повільний пристрій: кнопки все одно з'являться
+  }).catch(() => { ch = null; lite(); });
 }
 
 function openNick() {
