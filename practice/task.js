@@ -99,6 +99,7 @@ function explain(err, code) {
   const nm = (raw.match(/name '([^']+)' is not defined/) || [])[1];
   let hint = 'Щось пішло не так. Перевір цей рядок.';
   if (type === 'SyntaxError' && /EOF|parenthes|bracket|string/i.test(raw)) hint = 'Не закрита дужка або лапка. Перевір, чи всі ( ) " " \' \' мають пару.';
+  else if (type === 'SyntaxError' && line && window.In4Hints && In4Hints.indent(code || '', line)) hint = In4Hints.indent(code || '', line);
   else if (type === 'SyntaxError') hint = 'Синтаксична помилка: зайва чи пропущена дужка, лапка, кома або двокрапка.';
   else if (type === 'IndentationError' || /indent/i.test(raw)) hint = 'Зайвий пробіл на початку рядка або неправильний відступ.';
   else if (type === 'NameError' && nm) hint = (window.In4Hints && In4Hints.name(nm, code || '')) || `Python не знає «${nm}». Перевір написання (великі й малі літери різні) або лапки навколо тексту.`;
