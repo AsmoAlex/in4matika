@@ -46,6 +46,7 @@
           const lay = map(w, LAY); const kw = KW.find(k => k.toLowerCase() === lay.toLowerCase());
           if (kw && !/\w/.test(w)) return { line, raw, hint: `Тут увімкнена українська розкладка: замість «${w}» має бути «${kw}». Перемкни клавіатуру на англійську (EN).` };
           const lk = map(w, LOOK);
+          if (!cyr.test(lk) && lk.length > 1 && !KW.some(k => k.toLowerCase() === lk.toLowerCase()) && !new RegExp(`\\b${lk}\\b`).test(code) && !/^[ \t]*=(?!=)/.test(code.slice(j))) return { line, raw, hint: `«${w}» стоїть без лапок. Якщо це текст, візьми весь текст у лапки: "…". Якщо це назва, набери її англійськими літерами: «${lk}».` };
           if (!cyr.test(lk)) { const bad = [...new Set([...w].filter(x => cyr.test(x)))]; return { line, raw, hint: `Літера «${bad.join('», «')}»${w.length > 1 ? ` у «${w}»` : ''} — українська, хоч і виглядає як англійська. Перемкни клавіатуру на англійську (EN) й набери «${lk}» заново.` }; }
           const rest = code.slice(j).match(/^[ \t]*(.?)/)[1], eq = rest === '=' && !/^[ \t]*==/.test(code.slice(j));
           return { line, raw, hint: eq ? `Назву змінної «${w}» напиши англійськими літерами, наприклад «${translit(w).toLowerCase()}».` : `«${w}» стоїть без лапок. Якщо це текст — візьми його в лапки. Якщо це назва змінної — напиши її англійськими літерами, наприклад «${translit(w).toLowerCase()}».` };
