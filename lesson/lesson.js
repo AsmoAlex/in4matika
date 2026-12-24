@@ -37,6 +37,7 @@ function explain(err, code) {
   const nm = (raw.match(/name '([^']+)' is not defined/) || [])[1];
   let hint = 'Щось пішло не так. Перевір цей рядок.';
   if (type === 'SyntaxError' && /EOF|parenthes|bracket|string/i.test(raw)) hint = 'Не закрита дужка або лапка.';
+  else if (type === 'SyntaxError' && line && window.In4Hints && In4Hints.indent(code || '', line)) hint = In4Hints.indent(code || '', line);
   else if (type === 'SyntaxError') hint = 'Синтаксична помилка: зайва чи пропущена дужка, лапка, кома або двокрапка.';
   else if (/indent/i.test(raw)) hint = 'Неправильний відступ на початку рядка.';
   else if (type === 'NameError' && nm) hint = (window.In4Hints && In4Hints.name(nm, code || '')) || `Python не знає «${nm}». Перевір написання або лапки навколо тексту.`;

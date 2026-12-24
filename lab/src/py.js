@@ -2,7 +2,7 @@
    а гра потім програє їх одну за одною. */
 const load = u => new Promise((r, j) => { const s = document.createElement('script'); s.src = u; s.onload = r; s.onerror = j; document.body.append(s); });
 let ready = null;
-export const pyReady = () => ready || (ready = (async () => { if (!window.CodeMirror) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'code/lib/codemirror.css'; document.head.prepend(l); await load('code/lib/codemirror.js'); await load('code/lib/python.js'); await load('code/lib/closebrackets.js'); } if (!window.Sk) { await load('code/lib/skulpt.min.js'); await load('code/lib/skulpt-stdlib.js'); } if (!window.In4Hints) await load('practice/hints.js'); })().catch(e => { ready = null; throw e; }));
+export const pyReady = () => ready || (ready = (async () => { if (!window.CodeMirror) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'code/lib/codemirror.css'; document.head.prepend(l); await load('code/lib/codemirror.js'); await load('code/lib/python.js'); await load('code/lib/closebrackets.js'); } if (!window.Sk) { await load('code/lib/skulpt.min.js'); await load('code/lib/skulpt-stdlib.js'); } if (!window.In4Hints) await load('practice/hints.js?v=25'); })().catch(e => { ready = null; throw e; }));
 const STR = /("""[\s\S]*?"""|'''[\s\S]*?'''|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|#[^\n]*)/;
 /* cmds: { move: ['x', 'y'], up: [] … } → { list: [{ name, args, line }] } або { err: { line, hint } } */
 export async function runPy(code, cmds) {
@@ -24,6 +24,7 @@ export async function runPy(code, cmds) {
     const nm = (raw.match(/name '([^']+)' is not defined/) || [])[1]; let hint = 'Щось не так. Перевір цей рядок';
     if (nm) { const low = names.concat('print').find(n => n.toLowerCase() === nm.toLowerCase()) || names.find(n => window.In4Hints.sim(n, nm) >= .6), vars = [...code.matchAll(/^\s*([A-Za-z_]\w*)\s*=/gm)].map(q => q[1]), v = vars.find(q => q !== nm && q.toLowerCase() === nm.toLowerCase());
       hint = v ? `Змінна створена як ${v}, а тут ${nm}. Для Python це різні імена` : low ? `Команди ${nm} немає. Є ${low}(): пиши малими літерами` : window.In4Hints.name(nm, code) || `Python не знає, що таке ${nm}. Спершу створи цю змінну: ${nm} = …`; }
+    else if (type === 'SyntaxError' && line && window.In4Hints.indent && window.In4Hints.indent(code, line)) hint = window.In4Hints.indent(code, line);
     else if (type === 'SyntaxError') hint = /EOF|parenthes|bracket|string/i.test(raw) ? 'Не закрита дужка або лапка' : 'Перевір дужки, лапки й коми в цьому рядку';
     else if (/indent/i.test(raw)) hint = 'Зайвий пробіл на початку рядка'; else if (/concaten|unsupported operand/i.test(raw)) hint = 'Не можна додавати текст і число'; else if (/time limit/i.test(raw)) hint = 'Програма працює надто довго';
     return { err: { line: line ? Math.min(line, lines.length) : null, hint } };

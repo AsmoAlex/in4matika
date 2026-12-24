@@ -1,6 +1,7 @@
 /* in4 — зрозумілі підказки до типових помилок учнів (спільні для редактора, практичних і уроків).
    In4Hints.precheck(code) → null | { line, hint, raw }   — українські літери й «неправильні» символи поза лапками
    In4Hints.name(nm, code) → '' | підказка для NameError (p / P, Print, одруківка)
+   In4Hints.indent(code, line) → '' | підказка, коли SyntaxError насправді через пробіли на початку рядка
    In4Hints.like(text, word, k) → чи є в тексті слово, схоже на word (одруківка не заважає)
    In4Hints.sim(a, b) → схожість рядків 0…1 */
 (() => {
@@ -45,6 +46,7 @@
           const lay = map(w, LAY); const kw = KW.find(k => k.toLowerCase() === lay.toLowerCase());
           if (kw && !/\w/.test(w)) return { line, raw, hint: `Тут увімкнена українська розкладка: замість «${w}» має бути «${kw}». Перемкни клавіатуру на англійську (EN).` };
           const lk = map(w, LOOK);
+          if (!cyr.test(lk) && lk.length > 1 && !KW.some(k => k.toLowerCase() === lk.toLowerCase()) && !new RegExp(`\\b${lk}\\b`).test(code) && !/^[ \t]*=(?!=)/.test(code.slice(j))) return { line, raw, hint: `«${w}» стоїть без лапок. Якщо це текст, візьми весь текст у лапки: "…". Якщо це назва, набери її англійськими літерами: «${lk}».` };
           if (!cyr.test(lk)) { const bad = [...new Set([...w].filter(x => cyr.test(x)))]; return { line, raw, hint: `Літера «${bad.join('», «')}»${w.length > 1 ? ` у «${w}»` : ''} — українська, хоч і виглядає як англійська. Перемкни клавіатуру на англійську (EN) й набери «${lk}» заново.` }; }
           const rest = code.slice(j).match(/^[ \t]*(.?)/)[1], eq = rest === '=' && !/^[ \t]*==/.test(code.slice(j));
           return { line, raw, hint: eq ? `Назву змінної «${w}» напиши англійськими літерами, наприклад «${translit(w).toLowerCase()}».` : `«${w}» стоїть без лапок. Якщо це текст — візьми його в лапки. Якщо це назва змінної — напиши її англійськими літерами, наприклад «${translit(w).toLowerCase()}».` };
@@ -66,6 +68,18 @@
     const near = [...vars.keys(), ...KW].find(x => nm.length > 2 && lev(x, nm) === 1); if (near) return `Python не знає «${nm}». Може, ти мав на увазі «${near}»?`;
     return '';
   }
+  function indent(code, line) {
+    const L = code.split('\n'), pad = l => l.match(/^[ \t]*/)[0].replace(/\t/g, '    ').length, live = l => l.trim() && !/^\s*#/.test(l), cur = L[line - 1];
+    if (!cur || !live(cur)) return '';
+    let j = line - 2; while (j >= 0 && !live(L[j])) j--;
+    const prev = j < 0 ? '' : L[j].replace(/#[^"']*$/, '').trimEnd(), was = j < 0 ? 0 : pad(L[j]), now = pad(cur), block = /:$/.test(prev);
+    if (block && now <= was) return `Після двокрапки в рядку ${j + 1} цей рядок треба зсунути вправо: 4 пробіли або Tab.`;
+    if (block || now <= was) return '';
+    // незакрита дужка чи кома вище: рядок зсунуто законно, причина інша
+    const bare = L.slice(0, line - 1).filter(live).join('\n').replace(/"[^"\n]*"|'[^'\n]*'|#.*/g, ''), cnt = r => (bare.match(r) || []).length; if (cnt(/[([{]/g) > cnt(/[)\]}]/g) || /[\\,]$/.test(prev)) return '';
+    const more = L.slice(line).filter(live), all = more.length && more.every(l => pad(l) >= now);
+    return all ? `Зайві пробіли на початку цього рядка і всіх рядків нижче. Прибери їх: кожна команда має починатися з самого краю.`.replace('з самого краю', was ? 'на одному рівні з рядком вище' : 'з самого краю') : `Зайві пробіли на початку рядка. Прибери їх, щоб він починався ${j < 0 ? 'з самого краю' : 'на одному рівні з рядком вище'}.`;
+  }
   /* телефон ставить «розумні» лапки “ ” ‘ ’, яких Python не розуміє. Поки учень набирає, міняємо їх на звичайні,
      але апостроф усередині тексту в подвійних лапках (ім’я) не чіпаємо */
   const plain = (cm, ch) => {
@@ -75,5 +89,5 @@
       if ((r === '"' || r === "'") && prev !== '\\') q = q === r ? '' : q || r; prev = r; return r; };
     [...cm.getLine(ch.from.line).slice(0, ch.from.ch)].forEach(step); ch.update(ch.from, ch.to, [[...ch.text[0]].map(step).join('')]);
   };
-  window.In4Hints = { precheck, name, like, sim, plain };
+  window.In4Hints = { precheck, name, indent, like, sim, plain };
 })();
