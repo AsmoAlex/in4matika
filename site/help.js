@@ -3,7 +3,8 @@
      In4Help.fail(id, { title, why, code, page, w })  — не вийшло (w — вага, типово 1)
      In4Help.step(id)                                — частину зроблено правильно (лічильник −1)
      In4Help.ok(id)                                  — усе вийшло (лічильник 0, кнопка зникає)
-   Після LIMIT невдач з'являється кнопка, а в журнал вчителя йде запис. Працює лише для учня, який увійшов. */
+   Після LIMIT невдач з'являється кнопка, а в журнал вчителя йде запис. Працює лише для учня, який увійшов.
+   Тут же облік для аналітики вчителя: чи учень почав гру, скільки разів не вийшло й скільки часу він грав. */
 (() => {
   const API = 'https://fdsqpjgaeczjvuyhtczk.supabase.co/rest/v1/rpc/', KEY = 'sb_publishable_eh4-relklduaxmz7EkGOSg_9MH_6-2p';
   const LIMIT = 5, SK = 'in4.help', ROOT = new URL(document.currentScript.src.replace(/site\/help\.js.*$/, '')).pathname;
@@ -90,9 +91,28 @@
     ta.focus({ preventScroll: true });
   }
 
+  /* ---------- облік для аналітики: початки, невдачі, активний час ---------- */
+  const P = {}; let play = null, lastAct = 0; const begun = new Set();
+  const put = (id, k, n) => { if (id && id !== 'code' && tok()) { const o = P[id] || (P[id] = { p_starts: 0, p_fails: 0, p_secs: 0 }); o[k] += n; } };
+  const flush = keep => { const t = tok(); for (const id of Object.keys(P)) { const o = P[id]; delete P[id];
+    if (t) fetch(API + 'student_item', { method: 'POST', keepalive: !!keep, headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: t, p_item: id, ...o }) }).catch(() => {}); } };
+  const LOCAL = document.getElementById('robot') && document.getElementById('game') ? [['#game', 'g1-burger'], ['#robot', 'g1-robot']] : [];
+  const gameOf = t => { if (!t || !t.closest) return null; if (t.closest('#lg')) return lab() && /^#[a-z]+$/.test(location.hash) ? 'lab-' + location.hash.slice(1) : null;
+    const g = t.closest('.game[data-game]'); if (g) return g.dataset.game; const l = LOCAL.find(([q]) => t.closest(q)); return l ? l[1] : null; };
+  const act = e => {
+    const id = gameOf(e.target); if (!id) { if (e.type === 'click') play = null; return; }
+    if (e.type === 'click' && !e.target.closest('button,input,select,textarea,label,canvas,[draggable],[role=button],.CodeMirror')) return;
+    if (e.target.closest('#lgX,#lgS,#lgP,[data-a=menu]')) return;
+    play = id; lastAct = Date.now(); const k = (tok() || '').slice(-10) + id; if (tok() && !begun.has(k)) { begun.add(k); put(id, 'p_starts', 1); setTimeout(flush, 1500); }
+  };
+  ['click', 'keydown', 'input', 'change', 'drop'].forEach(t => addEventListener(t, act, { capture: true, passive: true }));
+  addEventListener('pointermove', e => { if (play && gameOf(e.target) === play) lastAct = Date.now(); }, { passive: true });
+  setInterval(() => { if (play && /^lab-/.test(play) && !lab()) play = null; if (play && document.visibilityState === 'visible' && Date.now() - lastAct < 60e3) put(play, 'p_secs', 5); }, 5e3);
+  setInterval(flush, 30e3); addEventListener('pagehide', () => flush(true)); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(true); });
+
   window.In4Help = {
     fail(id, o = {}) {
-      if (!tok()) return; const m = mine(), s = m[id] || (m[id] = { n: 0, errs: [], logged: 0, hide: 0 });
+      if (!tok()) return; put(id, 'p_fails', 1); const m = mine(), s = m[id] || (m[id] = { n: 0, errs: [], logged: 0, hide: 0 });
       s.n += o.w || 1; s.title = o.title || s.title; s.hash = o.hash || ''; if (o.code != null) s.code = String(o.code).slice(0, 4000);
       const why = String(o.why || '').replace(/\s+/g, ' ').trim().slice(0, 300); if (why) s.errs = [why, ...s.errs.filter(x => x !== why)].slice(0, 5);
       if (s.n >= LIMIT && (!s.logged || s.n >= s.logged + LIMIT)) log(id, s);
@@ -100,7 +120,7 @@
       save();
     },
     step(id) { const s = mine()[id]; if (s && s.n > 0 && s.n < LIMIT) { s.n--; save(); } },
-    ok(id) { const m = mine(), s = m[id]; if (!s) return; if (s.logged && tok()) rpc('student_problem_solved', { p_token: tok(), p_item: id }).catch(() => {}); delete m[id]; save(); if (cur === id && !dlg) hide(); }
+    ok(id) { flush(); const m = mine(), s = m[id]; if (!s) return; if (s.logged && tok()) rpc('student_problem_solved', { p_token: tok(), p_item: id }).catch(() => {}); delete m[id]; save(); if (cur === id && !dlg) hide(); }
   };
   /* гру лабораторії відкрито чи закрито — кнопка переїжджає у вільний кут */
   addEventListener('hashchange', () => setTimeout(() => btn && btn.classList.toggle('hp-lg', lab()), 60));
