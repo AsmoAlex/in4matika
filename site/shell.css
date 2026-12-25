@@ -141,3 +141,5 @@ html.has-sh body{min-height:100vh}
 .sh-lt i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
 .sh-lt [aria-checked=true]{border-color:#d3f75b}.sh-lt [aria-checked=true] i{background:#d3f75b}.sh-lt [aria-checked=true] i::after{transform:translateX(18px);background:#16161b}
 html.sh-light *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+
+.sh-gift{display:flex;align-items:center;gap:6px;padding:7px 7px 7px 16px}.sh-gift a{color:#fff;text-decoration:none;display:flex;align-items:center;gap:12px;flex-wrap:wrap;text-align:left}.sh-gift b{background:#d3f75b;color:#16161b;border-radius:999px;padding:10px 16px}.sh-gift button{width:44px;height:44px;border:0;background:none;color:#fff;font:700 24px/1 "Manrope",sans-serif;cursor:pointer;flex:none}

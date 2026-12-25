@@ -150,6 +150,15 @@
       <div class="sh-lt"><button type="button" id="shLight" role="switch" aria-checked="${light()}"><i aria-hidden="true"></i><b>Light-версія</b></button><span>${light() ? 'Увімкнено: прості фони й менше анімацій. Вимкни, щоб повернути повну 3D-графіку.' : 'Сайт гальмує? Увімкни полегшену графіку на цьому пристрої.'}</span></div>
       <div class="sh-fb"><span>© In4matika 2027. All rights reserved.</span><a href="${ROOT}privacy.html">Політика конфіденційності</a></div>`;
   }
+  /* вчитель вручив бейдж: підказка на будь-якій сторінці, скриня чекає в кабінеті. Під час бою й 3D-ігор не заважаємо */
+  function giftNote(n) {
+    if (!n || PAGE === 'me' || /^(boss|lab)/.test(PAGE)) return;
+    try { if (sessionStorage.getItem('in4.giftx') === String(n)) return; } catch {}
+    const d = document.createElement('div'); d.className = 'sh-note sh-gift'; d.setAttribute('role', 'status');
+    d.innerHTML = `<a href="${ROOT}app/#me">🎁 ${n > 1 ? 'Тобі вручили бейджі: ' + (+n) : 'Тобі вручили бейдж!'} <b>Відкрити</b></a><button type="button" aria-label="Закрити">×</button>`;
+    d.querySelector('button').onclick = () => { try { sessionStorage.setItem('in4.giftx', String(n)); } catch {} d.remove(); };
+    document.body.append(d);
+  }
   function note(t) { const n = document.createElement('div'); n.className = 'sh-note'; n.setAttribute('role', 'status'); n.textContent = t; document.body.append(n); setTimeout(() => n.remove(), 7000); }
 
   document.documentElement.classList.add('has-sh');
@@ -180,5 +189,5 @@
   };
   rpc('lessons_state').then(l => { if (Array.isArray(l) && l.length && l[0].url) { const j = JSON.stringify(l); if (j !== JSON.stringify(lessons)) { lessons = l; put(LS, j); draw(); drawFoot(); } } }).catch(() => {});
   const tk = get(TK);
-  if (tk) rpc('student_brief', { p_token: tk }).then(m => { if (get(TK) === tk) set(m); }).catch(e => { if (e.hint === 'auth' || e.hint === 'blocked') { if (get(TK) === tk) put(TK, null); set(null); } });
+  if (tk) rpc('student_brief', { p_token: tk }).then(m => { if (get(TK) === tk) { set(m); giftNote(m.gifts); } }).catch(e => { if (e.hint === 'auth' || e.hint === 'blocked') { if (get(TK) === tk) put(TK, null); set(null); } });
 })();

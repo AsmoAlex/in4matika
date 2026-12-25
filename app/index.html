@@ -156,6 +156,8 @@ body{min-height:100vh}
 .ub.ok .ub-p{transition:opacity .35s,transform .5s cubic-bezier(.2,1.3,.4,1);opacity:1;visibility:visible;transform:none}
 .ub-p span{font-weight:800;font-size:15px;color:#101116;background:var(--a);border-radius:999px;padding:6px 14px}
 .ub-p h3{margin:0;font:900 clamp(24px,4.6vw,54px)/1.02 var(--disp);letter-spacing:-.03em;text-transform:uppercase;text-wrap:balance;overflow-wrap:anywhere;max-width:18ch;text-shadow:0 4px 30px rgba(0,0,0,.8)}
+.ub-h{position:absolute;inset:max(5vh,22px) 74px auto;z-index:3;text-align:center;pointer-events:none;text-shadow:0 2px 18px #000;transition:opacity .25s}.ub.fl .ub-h,.ub.op .ub-h,.ub.ok .ub-h{opacity:0}.ub-h b{display:block;font:900 clamp(20px,3.6vw,42px)/1.08 var(--disp);letter-spacing:-.03em;text-wrap:balance}.ub-h small{display:block;margin-top:8px;font-weight:800;font-size:16px;color:var(--a)}
+.ub-p .ub-w{margin:0;max-width:min(560px,100%);background:#fff;color:#101116;border-radius:18px;padding:12px 18px;font-weight:700;font-size:17px;line-height:1.35;overflow-wrap:anywhere}.ub-w small{display:block;font-size:13px;font-weight:700;color:#5b6385}
 .ub-p .row{justify-content:center;margin-top:4px}.ub-p .pill{font-size:17px}.ub-p .pill:not(.p-lime){background:#2b2e3d;color:#fff}
 .ub-s{position:absolute;right:14px;top:14px;z-index:4;width:48px;height:48px;border:0;border-radius:50%;background:#20232f;cursor:pointer}.ub-s svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block;margin:auto}.ub-s[aria-pressed=true] .x,.ub-s[aria-pressed=false] .w{display:none}
 .ub :focus-visible{outline:3px solid #fff;outline-offset:3px}
@@ -296,10 +298,10 @@ body{min-height:100vh}
 @media(max-width:480px){.tabs button{padding:9px 3px!important;font-size:13px!important}}
 .none.std{background:radial-gradient(circle at 50% 60%,#ff4d57,#b30f1d)!important}
 </style>
-<link rel="stylesheet" href="../site/shell.css?v=24">
+<link rel="stylesheet" href="../site/shell.css?v=25">
 </head>
 <body class="gridbg">
-<script src="../site/shell.js?v=24" data-page="me"></script>
+<script src="../site/shell.js?v=25" data-page="me"></script>
 <main id="app"><div id="loading"><span class="spin"></span></div></main>
 
 <div class="modal" id="nickModal" role="dialog" aria-modal="true" aria-labelledby="nickT">
@@ -318,7 +320,7 @@ body{min-height:100vh}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="assets/robot.js?v=25"></script>
-<script src="assets/chest-sound.js?v=2"></script>
+<script src="assets/chest-sound.js?v=3"></script>
 <script src="assets/robot-new.js?v=23"></script>
 <script src="assets/badges.js?v=18"></script>
 <script src="assets/bg.js?v=24"></script>
@@ -414,8 +416,39 @@ async function load() {
     return gate(e.hint === 'net' ? e.message : (e.hint === 'blocked' ? e.message : ''));
   }
   topBar(); render();
-  if (!me.nickname) openNick(); else news();
+  if (!me.nickname) openNick(); else gifts(true).then(news);
 }
+
+/* бейджі, вручені вчителем: скриня з бейджем і словами вчителя, по одному.
+   Перевіряємо при вході, при перемиканні вкладок і поверненні на сторінку; відкритим вважаємо, коли бейдж уже показано. */
+let giftBusy = false, giftAt = 0;
+const giftDone = new Set();
+async function gifts(force) {
+  if (giftBusy || !token || !me || !me.nickname || (!force && Date.now() - giftAt < 20000)) return;
+  giftBusy = true; giftAt = Date.now();
+  try {
+    const list = (await rpc('student_gifts', { p_token: token })).filter(g => !giftDone.has(g.badge_id));
+    if (!list.length || !me) return;
+    if (list.some(g => !me.badges.some(b => b.id === g.badge_id))) { me = await rpc('student_me', { p_token: token }); topBar(); if (tab === 'me' && !$('.modal.on')) render(); }
+    for (let i = 0; i < list.length; i++) {
+      if ($('.in4n-ov') || $('.modal.on') || $('.ub')) return;   // не перекриваємо інші вікна — покажемо наступного разу
+      await openGift(list[i], list.length - 1 - i);
+    }
+  } catch (e) {} finally { giftBusy = false; }
+}
+function openGift(g, left) {
+  return new Promise(ok => {
+    const full = show().length >= 3 || show().includes(g.badge_id);
+    unbox({ id: 'gift-' + g.badge_id, kind: 'badge', badge_id: g.badge_id, name: g.name, emoji: g.emoji, art: g.art, design: g.design, rarity: g.rarity }, { reason: g.reason, left, full,
+      onSeen: () => { giftDone.add(g.badge_id); rpc('student_gift_seen', { p_token: token, p_badge: g.badge_id }).catch(() => giftDone.delete(g.badge_id)); },
+      onNo: ok,
+      onYes: async () => {
+        if (!full) try { me = await rpc('student_set_showcase', { p_token: token, p_badges: [...show(), g.badge_id] }); toast('Бейдж на вітрині ⭐'); } catch (e) { toast('⚠️ ' + e.message); }
+        go('me'); ok();
+      } });
+  });
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') gifts(); });
 
 /* новини й дропи: поп-ап при першому вході після публікації + стрічка «Що нового» */
 let NEWS = null, newsPopped = false;
@@ -677,7 +710,7 @@ function flatStage(el, av) {
   const fr = el.querySelector('.bgl.front'); if (fr) el.append(fr);
 }
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (me && TABS.includes(h) && h !== tab) go(h); else if (TABS.includes(h)) tab = h; });
-function go(t) { tab = t; history.replaceState(null, '', '#' + t); topBar(); render(); scrollTo({ top: 0, behavior: 'smooth' }); }
+function go(t) { tab = t; history.replaceState(null, '', '#' + t); topBar(); render(); scrollTo({ top: 0, behavior: 'smooth' }); gifts(); }
 const DEF = { hoodie: 'blue', accent: 'lime', shoes: 'white', emotion: 'normal', costume: null, bg: null };
 const curAv = () => Object.assign({}, DEF, me.avatar || {});
 const RAR = { common: 'Звичайне', rare: 'Рідкісне', epic: 'Епічне', legend: 'Легендарне' };
@@ -689,7 +722,7 @@ function stickers(s) {
   return (sc.length ? sc : bs.slice(-3).reverse()).slice(0, 3);
 }
 function itemPic(it, av, size, emo) {
-  if (it.kind === 'badge') return svgUrl(In4Badges.svg({ id: it.badge_id, art: it.art, name: it.name, emoji: '🏅' }, size));
+  if (it.kind === 'badge') return svgUrl(In4Badges.svg({ id: it.badge_id, art: it.art, name: it.name, emoji: it.emoji || '🏅', design: it.design }, size));
   if (it.kind === 'bg') return In4Bg.url(it.id, size, size, 'bg', size * GY);
   return In4Robot.snapshot(Object.assign({}, av, { costume: it.id }, emo ? { emotion: emo } : {}), size);
 }
@@ -958,23 +991,24 @@ function confirmBuy(it) {
 }
 /* розпаковка: скриня прилітає, учень відкриває її дотиком (або вона відкриється сама), предмет вилітає зі світла */
 let slow3d = false;   // пристрій не потягнув 3D-скриню: далі в цій вкладці показуємо легшу
-function unbox(it) {
+/* gift — вручення від учителя: { reason, left, full, onSeen, onYes, onNo } */
+function unbox(it, gift) {
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, el = document.createElement('div'), R = RAR[it.rarity] ? it.rarity : 'common', av = curAv(), back = document.activeElement;
-  el.className = 'ub ' + R; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Твоя покупка: ' + it.name);
-  el.innerHTML = `<div class="ub-c"></div><i class="ub-f"></i><button class="ub-t" type="button">Відкрити скриню</button>
-    <div class="ub-p"><span>${RAR[R]} · тепер твоє!</span><h3>${esc(it.name)}</h3><div class="row"><button class="pill p-lime" id="uW">${it.kind === 'badge' ? 'До бейджів' : it.kind === 'bg' ? 'Поставити зараз' : 'Одягнути зараз'}</button><button class="pill" id="uL">Пізніше</button></div></div>
+  el.className = 'ub ' + R; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', (gift ? 'Тобі вручили бейдж: ' : 'Твоя покупка: ') + it.name);
+  el.innerHTML = `<div class="ub-c"></div><i class="ub-f"></i>${gift ? '<div class="ub-h"><b>Тобі вручили бейдж!</b><small>Подарунок від учителя</small></div>' : ''}<button class="ub-t" type="button">Відкрити скриню</button>
+    <div class="ub-p"><span>${gift ? 'Тобі вручили бейдж!' : RAR[R] + ' · тепер твоє!'}</span><h3>${esc(it.name)}</h3>${gift && gift.reason ? `<p class="ub-w"><small>Учитель пише:</small>${esc(gift.reason)}</p>` : ''}<div class="row"><button class="pill p-lime" id="uW">${gift && !gift.full ? 'Поставити на вітрину' : it.kind === 'badge' ? 'До бейджів' : it.kind === 'bg' ? 'Поставити зараз' : 'Одягнути зараз'}</button><button class="pill" id="uL">${!gift ? 'Пізніше' : gift.left ? 'Далі: ще ' + gift.left : 'Закрити'}</button></div></div>
     <button class="ub-s" type="button" aria-label="Звук" hidden><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z"/><path class="w" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="x" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>`;
   document.body.append(el); document.documentElement.style.overflow = 'hidden';
   const q = s => el.querySelector(s), host = q('.ub-c'); let ch = null, seen = false, done = false, gone = false, open = () => {}, T = [];
   const later = (f, ms) => T.push(setTimeout(f, ms));
-  const reveal = () => { if (done || gone) return; done = true; el.classList.remove('rd'); el.classList.add('ok'); q('#uW').focus({ preventScroll: true }); };
+  const reveal = () => { if (done || gone) return; done = true; el.classList.remove('rd'); el.classList.add('ok'); q('#uW').focus({ preventScroll: true }); if (gift) gift.onSeen(); };
   const close = () => { gone = true; T.forEach(clearTimeout); removeEventListener('keydown', key, true); In4Box.stop(); if (ch) ch.destroy(); el.remove(); document.documentElement.style.overflow = ''; if (back && back.isConnected) back.focus({ preventScroll: true }); };
   const key = e => { if (e.key === 'Escape' && done) { e.preventDefault(); q('#uL').click(); } else if (e.key === 'Tab') { const b = [...el.querySelectorAll('button')].filter(x => x.offsetParent && getComputedStyle(x).visibility === 'visible'), i = b.indexOf(document.activeElement); e.preventDefault(); if (b.length) b[(i + (e.shiftKey ? -1 : 1) + b.length) % b.length].focus(); } };
   const flash = () => { if (!calm) el.classList.add('fl'); el.classList.remove('rd'); };
   addEventListener('keydown', key, true);
   el.addEventListener('click', e => { if (!done && !e.target.closest('.ub-s')) open(); });
-  q('#uW').onclick = () => { close(); it.kind === 'badge' ? go('me') : wear(it.id); };
-  q('#uL').onclick = () => { close(); shop(); };
+  q('#uW').onclick = () => { close(); if (gift) return gift.onYes(); it.kind === 'badge' ? go('me') : wear(it.id); };
+  q('#uL').onclick = () => { close(); gift ? gift.onNo() : shop(); };
   const ready = () => { if (done || gone) return; seen = true; el.classList.add('rd'); q('.ub-t').focus({ preventScroll: true }); };
   const lite = () => {
     if (gone || done || ch) return; el.classList.add('lite'); let on = false;
@@ -1002,7 +1036,7 @@ function openNick() {
     e.preventDefault(); $('#nickE').textContent = '';
     try {
       me = await rpc('student_set_nickname', { p_token: token, p_nickname: $('#nickI').value });
-      $('#nickModal').classList.remove('on'); render(); toast('Чудовий нікнейм!'); news();
+      $('#nickModal').classList.remove('on'); render(); toast('Чудовий нікнейм!'); gifts(true).then(news);
     } catch (err) { $('#nickE').textContent = err.message; }
   };
 }

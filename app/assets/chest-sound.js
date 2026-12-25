@@ -14,6 +14,7 @@
     return wait || (wait = Promise.all(NAMES.map(n => fetch(DIR + n + '.mp3?v=1').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(b => { buf[n] = b; }))).catch(() => { wait = null; }));
   }
   function play(n, at = 0, dur) {
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;   // до першого дотику браузер мовчить, інакше все зазвучало б разом
     if (!on || !buf[n] || !ctx() || at >= buf[n].duration) return;
     const s = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime; s.buffer = buf[n]; s.connect(g).connect(out); g.gain.value = .9; s.start(t, Math.max(0, at));
     if (dur) { g.gain.setValueAtTime(.9, t + dur * .6); g.gain.linearRampToValueAtTime(0, t + dur); s.stop(t + dur); }
