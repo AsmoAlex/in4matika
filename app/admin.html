@@ -80,6 +80,10 @@ td.num,th.num{text-align:right;white-space:nowrap}
 .lvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}.lvc{font:inherit;text-align:left;color:inherit;background:#f7f8fd;border:1px solid var(--bd);border-radius:12px;padding:11px 13px;cursor:pointer;display:flex;flex-direction:column;gap:5px;min-width:0}.lvc.on{background:#effaf3;border-color:#9fd9b7}.lvc:hover{border-color:var(--blue)}.lvc:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .lv-n{display:flex;align-items:center;gap:8px}.lv-n b{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lv-n small{font-weight:600;color:#5b6385}.lv-n time{margin-left:auto;font-size:12px;font-weight:700;color:#5b6385;white-space:nowrap}.lvc.on .lv-n time{color:#14713c}
 .lv-p{font-size:13px;font-weight:600;color:#424a68;margin:0}.lvc ul,.lv-f{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:13px;font-weight:600}.lvc li,.lv-f li{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:6px;align-items:baseline}.lvc li span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lvc li time,.lv-f time{font-size:12px;color:#5b6385;white-space:nowrap}
+.chl{height:min(44vh,380px);overflow-y:auto;display:flex;flex-direction:column;gap:8px;background:var(--soft);border-radius:16px;padding:12px;margin:10px 0}.chl p{margin:0;max-width:84%;align-self:flex-start;background:#fff;border-radius:16px;border-bottom-left-radius:4px;padding:9px 13px;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere}.chl p.me{align-self:flex-end;background:#2b50ec;color:#fff;border-radius:16px;border-bottom-right-radius:4px}.chl p small{display:block;font-size:12px;margin-top:3px;color:#5b6385}.chl p.me small{color:#e3e9ff}.chl i{font-style:normal;font-weight:700;font-size:13px;color:#5b6385;text-align:center;margin:6px auto;max-width:34ch}
+.chf{display:flex;gap:8px;align-items:flex-end}.chf textarea{flex:1;min-width:0;border:2px solid #c9cfe6;border-radius:14px;padding:10px 12px;font:600 16px/1.4 inherit;font-family:inherit;resize:none}
+.chp{position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom));z-index:55;border:0;border-radius:999px;background:#16161b;color:#fff;font:800 15px/1 inherit;font-family:inherit;padding:16px 20px;cursor:pointer;box-shadow:0 10px 28px rgba(0,0,0,.3);max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chp.new{background:#d3f75b;color:#16161b}
+.chs{display:grid;gap:8px;margin-top:10px}.chs button{border:0;background:var(--soft);border-radius:14px;padding:12px 14px;text-align:left;font:inherit;cursor:pointer}.chs span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:#5b6385}.chs em{float:right;font-style:normal;font-weight:800;background:#d3f75b;border-radius:99px;padding:2px 10px}
 .who+.lv-p{margin-top:10px}.lv-s{font-weight:800;font-size:14px;margin:14px 0 8px}.lv-s small{font-weight:600;color:#5b6385}.lv-f{gap:7px;max-height:34vh;overflow:auto}.lv-code{margin:0;background:#16161b;color:#eef0ff;border-radius:12px;padding:12px 14px;font:500 14px/1.5 ui-monospace,Menlo,Consolas,monospace;max-height:32vh;overflow:auto;white-space:pre}
 .ov-d{margin-bottom:12px}.dch{margin-top:16px;display:grid;grid-template-columns:52px minmax(0,1fr)}.dy{position:relative;height:210px}.dy span{position:absolute;right:8px;transform:translateY(50%);font-size:12px;font-weight:600;color:#5b6385;white-space:nowrap}.dp{position:relative;height:210px;display:flex}.dp hr{position:absolute;left:0;right:0;margin:0;border:0;border-top:1px solid #e6e9f5}.dp svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.dp path{fill:none;stroke:#16161b;stroke-width:3;vector-effect:non-scaling-stroke;stroke-linecap:round}.dp path.h{stroke:#fff;stroke-width:7}
 .db{flex:1;min-width:0;display:flex;align-items:flex-end;justify-content:center;position:relative}.db>div{width:62%;max-width:52px;display:flex;flex-direction:column;border-radius:7px 7px 0 0;overflow:hidden}.db i,.hrs2 i{display:block}.db .il,.hrs2 .il{background:var(--blue)}.db .ou,.hrs2 .ou{background:var(--pink)}.db:hover{background:#3a5ff00f}
@@ -490,7 +494,7 @@ function shell() {
   $('#scrim').onclick = () => nav(false);
   $('#nav').onclick = e => { const a = e.target.closest('[data-t]'); if (!a) return; e.preventDefault(); nav(false); go(a.dataset.t); };
   $('#lo').onclick = async () => { try { await rpc('admin_logout', { p_token: token }); } catch {} token = null; store.set(TK, null); gate(false); };
-  view(); ideasCount(); problemsCount(); clearInterval(window._pbT); window._pbT = setInterval(() => { if (token && document.visibilityState === 'visible') problemsCount(); }, 60000);
+  view(); ideasCount(); problemsCount(); clearInterval(window._pbT); window._pbT = setInterval(() => { if (token && document.visibilityState === 'visible') problemsCount(); }, 60000); chatPoll();
 }
 function go(t) { if (!MODULES.find(m => m.id === t)) return; tab = t; store.set('in4.admin.tab', t); history.replaceState(null, '', '#' + t); scrollTo(0, 0); view(); }
 function view() {
@@ -755,7 +759,7 @@ async function studentCard(id) {
       <button class="pill p-soft" id="cG" style="padding:.45em .9em;font-size:13px">🎁 Подарувати</button></div>
     <p class="sect">Історія</p><ul class="hist" id="ch"><li><span class="spin"></span></li></ul>
     <p class="sect">Доступ</p>
-    <div class="row"><button class="pill p-soft" id="cR">🔑 Видати новий код</button><button class="pill" id="cD"><span class="danger">Видалити учня</span></button><button class="pill p-ink" onclick="closeM()">Закрити</button></div>`);
+    <div class="row"><button class="pill p-lime" onclick="chatOpen('${esc(id)}')">💬 Написати повідомлення</button><button class="pill p-soft" id="cR">🔑 Видати новий код</button><button class="pill" id="cD"><span class="danger">Видалити учня</span></button><button class="pill p-ink" onclick="closeM()">Закрити</button></div>`);
   noteUI(id);
   $('#cA').onclick = () => award([id]);
   $('#cB').onclick = () => giveBadge([id]);
@@ -1597,12 +1601,76 @@ function liveOpen(id) {
           <p class="lv-p">${s.online ? 'Зараз: ' : 'Остання сторінка: '}<b>${esc(pageT(s.page))}</b> · ${esc(devName(s.dev))} · сьогодні ${s.today < 60 ? 'менше хвилини' : hm(s.today)}</p>
           ${s.code ? `<p class="lv-s">Код: «${esc(s.code.title)}»${s.code.done ? ', уже здано' : ''} <small>збережено ${agoL(s.code.at, now)}</small></p><pre class="lv-code" tabindex="0">${esc(s.code.code)}</pre>` : ''}
           <p class="lv-s">Дії</p><ul class="lv-f">${s.acts.map(a => actRow(a, now)).join('') || '<li>Поки порожньо.</li>'}</ul>
-          <p class="ov-n">Оновлюється кожні 8 секунд, сам сайт надсилає дані із запізненням до пів хвилини.</p><div class="row" style="margin-top:12px"><button class="pill p-ink" onclick="closeM()">Закрити</button></div>`;
+          <p class="ov-n">Оновлюється кожні 8 секунд, сам сайт надсилає дані із запізненням до пів хвилини.</p><div class="row" style="margin-top:12px"><button class="pill p-lime" onclick="chatOpen('${esc(s.id)}')">💬 Написати повідомлення</button><button class="pill p-ink" onclick="closeM()">Закрити</button></div>`;
         if (sc && $('.lv-code', el)) { $('.lv-code', el).scrollTop = sc[0]; $('.lv-code', el).scrollLeft = sc[1]; } $('.lv-f', el).scrollTop = ut;
       } else if ($('.spin', el)) el.innerHTML = `<p style="font-weight:700">${er ? 'Не вдалося завантажити: ' + esc(er) : 'Даних про цього учня ще немає.'}</p>`; }
     tm = setTimeout(go, 8000); };
   go();
 }
+/* ---------- чат з учнем: починає й закриває вчитель (учень бачить Магістра Бамбалейо) ---------- */
+let chId = null, chT = 0, chPT = 0, chL = null; const chDraft = {}, chSaw = {};
+async function chatPoll() {
+  clearTimeout(chPT); if (!token) return chatPill([]);
+  if (document.visibilityState === 'visible') {
+    try {
+      const L = await rpc('admin_chats', { p_token: token }), first = !chL; chL = L;
+      L.forEach(c => { const cur = chId === c.id && $('#chM') && $('#m').classList.contains('on'); if (c.unread && !cur && !first && c.last_id !== chSaw[c.id]) toast(`💬 ${c.student}: ${c.last.slice(0, 80)}`, 6000); chSaw[c.id] = c.last_id; });
+      chatPill(L);
+    } catch {}
+  }
+  chPT = setTimeout(chatPoll, 8000);
+}
+function chatPill(L) {
+  let b = $('#chP'); if (!L.length) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('button'); b.id = 'chP'; b.type = 'button'; b.className = 'chp'; b.onclick = () => chL.length === 1 ? chatOpen(chL[0].id) : chatList(); document.body.append(b); }
+  const n = L.reduce((s, c) => s + c.unread, 0); b.classList.toggle('new', n > 0);
+  b.textContent = n ? `💬 Нові відповіді: ${n}` : L.length === 1 ? `💬 Чат: ${L[0].student}` : `💬 Відкриті чати: ${L.length}`;
+}
+function chatList() {
+  chId = null;
+  openM(`<h3>Відкриті чати</h3><div class="chs">${chL.map(c => `<button type="button" data-ch="${esc(c.id)}"><b>${esc(c.student)}</b> <small>${esc(c.class)}</small>${c.unread ? `<em>${c.unread}</em>` : ''}<span>${c.last_me ? 'Ви: ' : ''}${esc(c.last)}</span></button>`).join('')}</div>
+    <div class="row" style="margin-top:14px"><button class="pill p-ink" onclick="closeM()">Закрити</button></div>`);
+  $$('[data-ch]').forEach(b => b.onclick = () => chatOpen(b.dataset.ch));
+}
+function chatOpen(id) {
+  liveId = null; chId = id; clearTimeout(chT);
+  openM(`<div id="chM"><h3 id="chN">Чат</h3><p class="who" id="chW">Завантажую…</p><div class="chl" id="chL" role="log" aria-live="polite"></div><p class="err" id="chE"></p>
+    <form class="chf" id="chF"><textarea id="chI" rows="2" maxlength="500" aria-label="Повідомлення учню" placeholder="Повідомлення учню"></textarea><button class="pill p-lime">Надіслати</button></form>
+    <div class="row" style="margin-top:12px"><button class="pill p-pink" id="chX" hidden>Закрити чат для учня</button><button class="pill p-soft" id="chC">Дії та код учня</button><button class="pill p-ink" id="chH">Згорнути</button></div></div>`);
+  const root = $('#chM'), inp = $('#chI'), L = $('#chL'); let J = null, sig = ''; inp.value = chDraft[id] || '';
+  const alive = () => root.isConnected && chId === id && $('#m').classList.contains('on') && token;
+  const load = async () => {
+    clearTimeout(chT); if (!alive()) return;
+    if (document.visibilityState === 'visible') {
+      try {
+        const j = await rpc('admin_chat', { p_token: token, p_student: id }); if (!alive()) return; J = j;
+        $('#chN').textContent = j.student; $('#chW').textContent = `${j.class} · ${j.online ? 'зараз на сайті' : 'зараз не на сайті'} · ${j.open ? 'чат відкрито' : 'чат закрито, нове повідомлення відкриє його знову'}`; $('#chX').hidden = !j.open;
+        const g = JSON.stringify([j.open, j.messages]); if (g !== sig) {
+          const low = !sig || L.scrollHeight - L.scrollTop - L.clientHeight < 90; sig = g; let c = null;
+          L.innerHTML = j.messages.map((m, i) => { const sep = c && c !== m.chat ? '<i>Попередню розмову завершено</i>' : ''; c = m.chat; return `${sep}<p class="${m.me ? 'me' : ''}">${esc(m.body)}<small>${esc(when(m.at))}${m.me ? m.seen ? ' · прочитано' : ' · ще не прочитано' : ''}</small></p>`; }).join('') + (!j.open && j.messages.length ? '<i>Розмову завершено</i>' : '') || '<i>Учень побачить повідомлення від Магістра Бамбалейо і зможе відповісти, доки ви не закриєте чат.</i>';
+          if (low) L.scrollTop = 1e6;
+        }
+      } catch (e) { if (alive() && !J) $('#chW').textContent = 'Не вдалося завантажити: ' + e.message; }
+    }
+    clearTimeout(chT); chT = setTimeout(load, 3500);
+  };
+  inp.oninput = () => { chDraft[id] = inp.value; };
+  inp.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#chF').requestSubmit(); } };
+  $('#chF').onsubmit = async e => {
+    e.preventDefault(); const v = inp.value.trim(), b = $('#chF button'); if (!v || b.disabled) return; b.disabled = true; $('#chE').textContent = '';
+    try { await rpc('admin_chat_send', { p_token: token, p_student: id, p_body: v }); chDraft[id] = ''; if (alive()) { inp.value = ''; sig = ''; } await load(); chatPoll(); }
+    catch (x) { if (alive()) $('#chE').textContent = x.message; } finally { b.disabled = false; if (alive()) inp.focus(); }
+  };
+  $('#chX').onclick = async () => {
+    const un = J && J.messages.some(m => m.me && !m.seen && m.chat === J.messages[J.messages.length - 1].chat);
+    if (un && !confirm('Учень ще не прочитав ваше останнє повідомлення. Якщо закрити чат, він його не побачить. Закрити?')) return;
+    try { await act('admin_chat_close', { p_student: id }, 'Чат закрито для учня'); chatPoll(); if (alive()) closeM(); } catch {}
+  };
+  $('#chC').onclick = () => { chId = null; liveOpen(id); };
+  $('#chH').onclick = closeM;
+  load();
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && token) chatPoll(); });
 /* — стовпчики по днях і плавна лінія тренду (згладжене середнє сусідніх днів) — */
 function daysHTML(daily, days) {
   if (!days.length) return '<p class="muted" style="font-weight:700">За цей період даних немає.</p>';
