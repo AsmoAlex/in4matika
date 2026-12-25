@@ -21,8 +21,9 @@ body:has(.dock) .ct,.has-dock .ct{bottom:84px}body:has(.hp) .ct{bottom:78px}body
 .ct-b img{width:60px;height:60px;border-radius:50%;flex:none;display:block}.ct-b b{display:block;font-weight:800;font-size:15px;line-height:1.25}.ct-b span span{font-size:14px;font-weight:600;color:#d5d9ea}
 .ct-b.ct-sm{padding:5px;position:relative}.ct-b.ct-sm>span{display:none}
 .ct>em{pointer-events:none;font-style:normal;z-index:1;position:absolute;right:-3px;top:-3px;min-width:24px;height:24px;border-radius:99px;background:#d3f75b;color:#16161b;font:800 14px/24px Manrope,sans-serif;text-align:center;padding:0 6px}
+.ct .ct-w,.ct .ct-h,.ct .ct-l,.ct .ct-f{margin:0;border:0;max-width:none}.ct .ct-w{padding:0;gap:0}
 .ct-w{width:min(370px,calc(100vw - 28px));height:min(500px,calc(100dvh - 190px));min-height:250px;display:flex;flex-direction:column;background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 18px 60px rgba(14,16,40,.45);animation:ctin .3s ease-out}
-.ct-h{display:flex;align-items:center;gap:11px;background:#16161b;color:#fff;padding:10px 8px 10px 12px;flex:none}.ct-h img{width:46px;height:46px;border-radius:50%}.ct-h div{flex:1;min-width:0}.ct-h b{display:block;font-weight:800;line-height:1.2}.ct-h small{font-size:13px;color:#c9cee2}
+.ct-h{display:flex;align-items:center;gap:11px;background:#16161b;color:#fff;padding:10px 8px 10px 12px;flex:none}.ct-h img{width:46px;height:46px;border-radius:50%}.ct-h>div{flex:1;min-width:0}.ct-h b{display:block;font-weight:800;line-height:1.2}.ct-h small{font-size:13px;color:#c9cee2}
 .ct-h button{width:44px;height:44px;background:none;color:#fff;border-radius:50%;display:grid;place-items:center}.ct-h svg{width:22px;height:22px}
 .ct-l{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px;display:flex;flex-direction:column;gap:8px;background:#eef1ff}
 .ct-l p{margin:0;max-width:84%;padding:10px 14px;border-radius:18px;background:#fff;color:#16161b;white-space:pre-wrap;overflow-wrap:anywhere;align-self:flex-start;border-bottom-left-radius:5px;font-size:16px}
@@ -61,8 +62,8 @@ body:has(.dock) .ct,.has-dock .ct{bottom:84px}body:has(.hp) .ct{bottom:78px}body
   }
   function win() {
     host();
-    el.innerHTML = `<section class="ct-w" role="dialog" aria-label="Чат: ${NAME}"><header class="ct-h">${face}<div><b>${NAME}</b><small>твій учитель інформатики</small></div><button type="button" aria-label="Згорнути чат">${SVG('M6 9l6 6 6-6')}</button></header>
-      <div class="ct-l" role="log" aria-live="polite"></div><p class="ct-e" role="alert"></p><form class="ct-f"><textarea rows="1" maxlength="${MAX}" aria-label="Твоя відповідь" placeholder="Напиши відповідь"></textarea><button aria-label="Надіслати">${SVG('M4 12h15M13 6l6 6-6 6')}</button></form></section>`;
+    el.innerHTML = `<div class="ct-w" role="dialog" aria-label="Чат: ${NAME}"><div class="ct-h">${face}<div><b>${NAME}</b><small>твій учитель інформатики</small></div><button type="button" aria-label="Згорнути чат">${SVG('M6 9l6 6 6-6')}</button></div>
+      <div class="ct-l" role="log" aria-live="polite"></div><p class="ct-e" role="alert"></p><form class="ct-f"><textarea rows="1" maxlength="${MAX}" aria-label="Твоя відповідь" placeholder="Напиши відповідь"></textarea><button aria-label="Надіслати">${SVG('M4 12h15M13 6l6 6-6 6')}</button></form></div>`;
     const L = el.querySelector('.ct-l'), f = el.querySelector('form'), t = f.querySelector('textarea');
     L.append(...msgs.map(bubble)); L.scrollTop = 1e6; t.value = draft;
     el.querySelector('.ct-h button').onclick = () => { isOpen = false; quiet = false; icon(); };

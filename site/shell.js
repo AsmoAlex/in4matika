@@ -190,7 +190,7 @@
   rpc('lessons_state').then(l => { if (Array.isArray(l) && l.length && l[0].url) { const j = JSON.stringify(l); if (j !== JSON.stringify(lessons)) { lessons = l; put(LS, j); draw(); drawFoot(); } } }).catch(() => {});
   /* чат з учителем: модуль потрібен лише учневі, який увійшов */
   let chatOn = false;
-  const chat = () => { if (chatOn || !get(TK)) return; chatOn = true; const s = document.createElement('script'); s.src = ROOT + 'site/chat.js?v=1'; s.async = true; document.head.append(s); };
+  const chat = () => { if (chatOn || !get(TK)) return; chatOn = true; const s = document.createElement('script'); s.src = ROOT + 'site/chat.js?v=2'; s.async = true; document.head.append(s); };
   chat(); setInterval(chat, 5000);
   const tk = get(TK);
   if (tk) rpc('student_brief', { p_token: tk }).then(m => { if (get(TK) === tk) { set(m); giftNote(m.gifts); } }).catch(e => { if (e.hint === 'auth' || e.hint === 'blocked') { if (get(TK) === tk) put(TK, null); set(null); } });
