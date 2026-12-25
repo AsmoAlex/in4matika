@@ -1522,11 +1522,11 @@ function itemM(id, S) {
 }
 /* ---------- огляд: рейтинг, час, наживо, діаграми ---------- */
 const PAGE_T = { home: 'Головна сторінка', app: 'Кабінет', code: 'Редактор Python', intro: 'Заставка' };
-const pageT = p => PAGE_T[p] || ((anItems && anItems.items || []).find(i => i.lesson === p) || {}).lesson_title || (anLes || []).find(l => l.id === p)?.title || p || 'сайт';
+const pageT = p => /^closed:/.test(p || '') ? pageT(p.slice(7)) + ' (закрито, вміст не видно)' : PAGE_T[p] || ((anItems && anItems.items || []).find(i => i.lesson === p) || {}).lesson_title || (anLes || []).find(l => l.id === p)?.title || p || 'сайт';
 let anLes = null, liveT = 0, liveJ = null, liveId = null, liveErr = '';
 const people = n => n + (n % 10 === 1 && n % 100 !== 11 ? ' учень' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? ' учні' : ' учнів');
 const agoL = (t, now) => { const s = Math.max(0, (now - Date.parse(t)) / 1000); return s < 60 ? 'щойно' : s < 3600 ? Math.floor(s / 60) + ' хв тому' : s < 43200 ? Math.floor(s / 3600) + ' год тому' : when(t); };
-const ACT = { page: a => ['📖', `Сторінка «${pageT(a.x)}»`], done: a => ['✅', `Виконано «${a.x}»${a.n ? `, +${a.n} XP` : ''}`], code: a => ['⌨️', `Пише код «${a.x}»${a.n ? `, запусків: ${a.n}` : ''}`],
+const ACT = { page: a => /^closed:/.test(a.x || '') ? ['🔒', `Закрита сторінка «${pageT(a.x.slice(7))}»`] : ['📖', `Сторінка «${pageT(a.x)}»`], done: a => ['✅', `Виконано «${a.x}»${a.n ? `, +${a.n} XP` : ''}`], code: a => ['⌨️', `Пише код «${a.x}»${a.n ? `, запусків: ${a.n}` : ''}`],
   win: a => ['🏆', `Пройдено гру «${a.x}» на ${'★'.repeat(a.n)}`], play: a => ['🎮', `Грає в «${a.x}»${a.n ? `, помилок: ${a.n}` : ''}`], badge: a => ['🏅', `Новий бейдж «${a.x}»`], buy: a => ['🛍️', `Куплено «${a.x}» за ${a.n} Б`],
   stuck: a => ['🆘', `Не виходить: ${a.x}${a.n ? `, невдач: ${a.n}` : ''}`], shop_open: () => ['🛒', 'Перегляд магазину'], lb_view: () => ['📊', 'Перегляд рейтингу'], item_tap: a => ['👀', `Цікавить товар «${a.x}»`], item_want: a => ['💭', `Не вистачило на «${a.x}»`], wear: a => ['👕', a.x ? `Одягнуто «${a.x}»` : 'Новий вигляд робота'] };
 const actRow = (a, now) => { const [i, t] = (ACT[a.t] || (() => ['•', a.x]))(a); return `<li class="a-${a.t}"><span aria-hidden="true">${i}</span><span>${esc(t)}</span><time>${agoL(a.at, now)}</time></li>`; };

@@ -85,7 +85,7 @@ a.les.lab{background:var(--vio);box-shadow:10px 10px 0 var(--lime)}a.les.lab:hov
 a.les.boss{background:#c81e2b;color:#fff;box-shadow:10px 10px 0 var(--ink)}a.les.boss:hover{box-shadow:16px 16px 0 var(--ink)}
 .les.prac .num{background:var(--lime);color:var(--ink)}
 a.les.closed{padding-bottom:70px;background:#e9ecf7!important;box-shadow:10px 10px 0 #c9cfe6!important;color:#6b7280}
-a.les.closed h3{color:#9aa3c8}a.les.closed .go{display:none}
+a.les.closed,a.les.closed:hover{cursor:not-allowed;transform:rotate(var(--r,0deg))}a.les.closed h3{color:#9aa3c8}a.les.closed .go{display:none}
 a.les.closed::after{content:"⏸ Поки що закрито";position:absolute;left:clamp(20px,2.6vw,30px);bottom:clamp(20px,2.6vw,30px);background:var(--ink);color:#fff;font-weight:800;font-size:13px;border-radius:999px;padding:6px 12px}
 .les .num{font:700 14px var(--mono);background:var(--ink);color:#fff;border-radius:999px;padding:4px 12px;align-self:flex-start}
 .les h3{font-family:var(--disp);font-weight:900;text-transform:uppercase;font-size:clamp(23px,2vw,29px);line-height:1.05;letter-spacing:-.02em}
@@ -250,7 +250,7 @@ document.querySelectorAll('.rv').forEach(el=>io.observe(el));
   box.querySelectorAll('.rv').forEach(x=>io.observe(x));
 }catch(x){}})();
 </script>
-<script src="practice/state.js?v=23"></script>
-<script src="practice/track.js" data-kind="home" data-page="home"></script>
+<script src="practice/state.js?v=24"></script>
+<script src="practice/track.js?v=2" data-kind="home" data-page="home"></script>
 </body>
 </html>

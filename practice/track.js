@@ -20,14 +20,18 @@
     const n = Date.now(), dt = Math.min(n - lastTick, 35e3); lastTick = n;
     if (document.visibilityState === 'visible' && n - lastAct < IDLE) acc += dt;
   }
+  let shut = false;   // закритий урок: одна позначка «closed:…» на 1 с, час на заставці не рахується
   function send(keep) {
     tick();
+    const g = window.In4Gate && window.In4Gate.state;
+    if (g === 'wait') { acc = 0; return; }
+    if (g === 'closed') { if (shut) { acc = 0; return; } if (acc >= 1000) { shut = true; acc = 1000; } }
     const t = tok(), s = Math.round(acc / 1000);
     if (!t || s < 1) { if (!t) acc = 0; return; }
     acc = 0;
     try {
       fetch(API, { method: 'POST', keepalive: !!keep, headers: { apikey: KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ p_token: t, p_kind: KIND, p_page: PAGE, p_secs: Math.min(s, 35), p_dev: DEV }) }).catch(() => {});
+        body: JSON.stringify({ p_token: t, p_kind: g === 'closed' ? 'other' : KIND, p_page: (g === 'closed' ? 'closed:' : '') + PAGE, p_secs: Math.min(s, 35), p_dev: DEV }) }).catch(() => {});
     } catch {}
   }
   setInterval(() => send(false), 30e3);
