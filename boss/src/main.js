@@ -138,14 +138,16 @@ async function win() {
    Пропуск з'являється, коли цей учень уже додивився її до кінця. На одному ПК грають кілька учнів, тому позначка в кожного своя. */
 const cutKey = () => { let w = 'guest'; try { const m = JSON.parse(localStorage.getItem('in4.me') || 'null'); w = m && (m.id || m.code || m.nickname) || (localStorage.getItem('in4.admin') ? 'admin' : (localStorage.getItem('in4.student') || 'guest').slice(0, 12)); } catch {} return 'in4.cut.boss1.' + w; };
 const cutSeen = () => { try { return localStorage.getItem(cutKey()) === '1'; } catch { return false; } };
-let cutV = null; function preCut() { if (cutV) return cutV; const v = cutV = document.createElement('video'); v.playsInline = true; v.preload = 'auto'; v.src = 'boss/' + (max(innerWidth, innerHeight) * (devicePixelRatio || 1) < 1500 || navigator.connection && navigator.connection.saveData ? 'cut-720' : 'cut-1080') + '.mp4'; v.setAttribute('aria-label', 'Катсцена: пригоди продовжаться після канікул, 19.01.2027'); v.load(); return v; }
+/* файл за екраном: телефон вертикально — кадр 9:16; still — кадр з датою, на якому з'являються кнопки. */
+const cutFile = () => { const small = max(innerWidth, innerHeight) * (devicePixelRatio || 1) < 1500 || navigator.connection && navigator.connection.saveData; return [innerHeight > innerWidth * 1.15 ? 'cut2-v' : small ? 'cut2-720' : 'cut2-1080', 29.6]; };
+let cutV = null; function preCut() { const [f, still] = cutFile(); if (cutV && cutV.dataset.f === f) return cutV; if (cutV) { cutV.pause(); cutV.remove(); } const v = cutV = document.createElement('video'); v.dataset.f = f; v.dataset.still = still; v.playsInline = true; v.preload = 'auto'; v.src = 'boss/' + f + '.mp4'; v.setAttribute('aria-label', 'Катсцена: пригоди чекають після канікул, 19.01.2027'); v.load(); return v; }
 function cutscene() {
   audio.cutMusic(); audio.stop(); stage && stage.stop(); const v = preCut(), id = run; let over = false, stall = 0;
   panel('<div class="cv"></div><div class="ce" hidden><button type="button" class="go" data-a="again">Ще один бій</button><button type="button" data-a="home">На головну</button></div><button type="button" class="sk" hidden>Пропустити</button>', 'cut');
   const box = $('#bfPanel .cv'), ends = $('#bfPanel .ce'), sk = $('#bfPanel .sk'); box.append(v); sk.hidden = !cutSeen(); v.muted = !audio.on; v.currentTime = 0; el.focus({ preventScroll: true });
   const quit = () => { clearInterval(tick); removeEventListener('keydown', key, true); v.onended = v.onerror = null; };
   /* кінець: чорний кадр змінюється завмерлою датою, поверх неї — кнопки */
-  const end = full => { if (over) return; over = true; quit(); if (full) try { localStorage.setItem(cutKey(), '1'); } catch {} sk.hidden = true; v.pause(); v.classList.add('off'); if (v.readyState) { v.onseeked = () => { v.onseeked = null; v.classList.remove('off'); }; v.currentTime = 36.5; } ends.hidden = false; $('.go', ends).focus({ preventScroll: true }); };
+  const end = full => { if (over) return; over = true; quit(); if (full) try { localStorage.setItem(cutKey(), '1'); } catch {} sk.hidden = true; v.pause(); v.classList.add('off'); if (v.readyState) { v.onseeked = () => { v.onseeked = null; v.classList.remove('off'); }; v.currentTime = +v.dataset.still; } ends.hidden = false; $('.go', ends).focus({ preventScroll: true }); };
   const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (!sk.hidden) end(); } };
   /* якщо відео не вантажиться, учень не має застрягнути */
   let was = 0; const tick = setInterval(() => { if (id !== run || !box.isConnected) { quit(); v.pause(); return; } if (v.currentTime > was + .01) { was = v.currentTime; stall = 0; } else if (!document.hidden && ++stall > 16) sk.hidden = false; }, 500);
