@@ -2,7 +2,7 @@
 import { Stage, THREE, rnd, clamp, damp, lerp, ease } from '../../lab/src/engine.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Crab } from './crab.js'; import { Arena, Fx } from './arena.js'; import { audio } from './audio.js';
-import { PICK, GAP, COMBO, CODE, FINAL } from './tasks.js'; import * as check from './check.js';
+import { PICK, GAP, COMBO, CODE, FINAL } from './tasks.js'; import * as check from './check.js'; import { net, claim, stat, token, uuid, load } from './net.js';
 const $ = (s, r = document) => r.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { sin, cos, PI, max, min } = Math;
 const touch = matchMedia('(pointer:coarse)').matches, HEARTS = 5;
 const WAVES = [
@@ -121,7 +121,7 @@ async function wave(n) {
   c.pose = 'daze'; F.fx.boom(c.at('core'), 1); audio.fx('boom'); audio.crab('daze', { p: 2.5, at: .15 }); F.stage.shake(.9); await wait(.5); if (n < 4) { if (S.lost === S.mark && S.hp < HEARTS) { S.hp++; hud(); $('#bfHurt').className = ''; audio.sfx('coin'); say('Хвиля без втрат: +1 серце', 'ok', 1700); } S.mark = S.lost; const a = VIEW[n][0], b = VIEW[n + 1][0]; F.near(a + (b - a) * .3, 17, 2.2, 6.6, 1.5); await wait(1.35); F.near(a + (b - a) * .75, 22, n % 2 ? 13 : 4, 6.8, 1.7); await wait(.75); F.view = n + 1; F.home(1.6); c.pose = 'idle'; await wait(.9); }
 }
 async function finale() {
-  const c = F.crab; $('#bfSay').className = ''; c.onland = () => { F.fx.smoke(V(0, .5, -11), 10, 6, '#4a4450', 3); F.fx.ring(V(0, .2, -13), '#ffd27a', 20, .8, true); audio.fx('landing', { v: .8 }); F.stage.shake(1.4); }; audio.cutMusic(); $('#bfHud').classList.remove('on'); c.pose = 'daze'; F.near(VIEW[4][0] - .6, 23, 4, 6.8, 1); F.slowT = .45; for (let i = 0; i < 12; i++) { const p = c.at('core').add(V(rnd(-4, 4), rnd(-2, 3), rnd(-3, 1))); F.fx.boom(p, rnd(.5, 1)); audio.fx(i % 3 ? 'boom' : 'break', { v: .4 + i * .03, r: 1.15 - i * .02 }); F.stage.shake(.5 + i * .08); c.hit(rnd(-1, 1), .5); c.hurt(1); await wait(.26 - i * .012); }
+  send(); const c = F.crab; $('#bfSay').className = ''; c.onland = () => { F.fx.smoke(V(0, .5, -11), 10, 6, '#4a4450', 3); F.fx.ring(V(0, .2, -13), '#ffd27a', 20, .8, true); audio.fx('landing', { v: .8 }); F.stage.shake(1.4); }; audio.cutMusic(); $('#bfHud').classList.remove('on'); c.pose = 'daze'; F.near(VIEW[4][0] - .6, 23, 4, 6.8, 1); F.slowT = .45; for (let i = 0; i < 12; i++) { const p = c.at('core').add(V(rnd(-4, 4), rnd(-2, 3), rnd(-3, 1))); F.fx.boom(p, rnd(.5, 1)); audio.fx(i % 3 ? 'boom' : 'break', { v: .4 + i * .03, r: 1.15 - i * .02 }); F.stage.shake(.5 + i * .08); c.hit(rnd(-1, 1), .5); c.hurt(1); await wait(.26 - i * .012); }
   c.eyeK = 1; c.coreK = 1.6; audio.crab('death', { p: 4, j: 0 }); audio.charge('all'); F.near(VIEW[4][0], 29, 6, 7.4, 1.6); const o = c.body.getWorldPosition(V()); for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2 + .3; F.fx.beam(o, o.clone().add(V(cos(a) * 60, sin(a) * 60, rnd(-10, 25))), '#ffd27a', .7, 1.2); } await wait(1); $('#bfFlash').className = 'on'; F.slowT = .3; c.explode(); audio.calm(); audio.fx('explode', { v: 1.15, j: 0, duck: .15 }); F.stage.shake(3); F.fx.boom(o, 2.6); F.fx.boom(o.clone().add(V(-5, 1, 2)), 1.6); F.fx.boom(o.clone().add(V(5, -1, 2)), 1.6); for (let i = 0; i < 4; i++) F.fx.ring(o, i % 2 ? '#ffd27a' : '#ffffff', 20 + i * 14, .9 + i * .25); F.fx.smoke(o, 14, 8, '#3a3438', 6);
   stage.tween(3, k => { F.arena.rage.value = 1 - k; }); el.classList.remove('rage'); await wait(1.1); $('#bfFlash').className = ''; F.slowT = 1; await wait(2); const cols = ['#ffc928', '#ffe27a', '#d3f75b', '#f2559b', '#5a82ff']; for (let i = 0; i < 5; i++) { F.fx.parts.burst(rnd(-9, 9), rnd(10, 15), rnd(-10, 0), 46, cols, { v: 10, g: 7, l: 2.4, s: .3, k: 1.5, floor: .1 }); audio.sfx('coin'); await wait(.24); }
 }
@@ -130,9 +130,35 @@ export const BADGE = n => `<svg viewBox="0 0 200 200" width="${n}" height="${n}"
 function panel(h, cls = '') { const p = $('#bfPanel'); p.className = cls; p.innerHTML = `<div class="in" role="dialog" aria-modal="true">${h}</div>`; p.hidden = false; const g = $('.go', p); g && g.focus({ preventScroll: true }); p.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { audio.wake(); ACT[b.dataset.a](); }); }
 const hidePanel = () => { $('#bfPanel').hidden = true; };
 function reward() { const acc = S.total ? S.right / S.total : 0, k = clamp(S.hp / HEARTS * .6 + max(0, acc - .4) / .6 * .4 - S.cont * .25, 0, 1); return { b: 100 + Math.round(k * 10) * 5, xp: 200 + Math.round(k * 10) * 10, acc, rank: k > .85 ? 'Легенда' : k > .55 ? 'Герой' : 'Боєць' }; }
+/* заявка на нагороду йде ще під час фіналу, тож до появи панелі відповідь зазвичай уже є */
+let paid = null, act = 0;
+const spent = () => { let n = Math.round(act); act = 0; if (S.test) return; while (n > 0) { stat({ p_secs: min(n, 300) }); n -= 300; } };
+const mayClaim = () => !S.test && !!token();
+function send() {
+  paid = !mayClaim() ? Promise.resolve({ why: S.test ? 'test' : 'guest' })
+    : claim({ run: S.run, hearts: S.hp, hits: S.right, tries: S.total, conts: S.cont, secs: Math.round((performance.now() - S.t0) / 1000) });
+}
+const NOTE = {
+  test: 'Бій почато з середини, тому нагорода лише показана.',
+  guest: 'Нагороду не зараховано: увійди в кабінет перед боєм.',
+  closed: 'Урок зараз закритий. Нагорода збережена на цьому пристрої й зарахується, коли вчитель відкриє урок.',
+  later: 'Немає зв’язку. Нагорода збережена на цьому пристрої й зарахується, щойно з’явиться інтернет і ти відкриєш цю сторінку.',
+  err: 'Не вдалося зарахувати нагороду. Скажи про це вчителю.'
+};
 async function win() {
-  audio.reward(); preCut(); const r = reward(), t = Math.round((performance.now() - S.t0) / 1000); panel(`<small>Краба-404 знищено</small><h2>Перемога!</h2><div class="bdg">${BADGE(150)}<b>Бейдж «Жарений краб»</b></div><div class="rw"><span><img src="app/assets/baitsy.svg" alt="" width="30" height="30"><b data-n="${r.b}">0</b>Байтсів</span><span><i class="xp">XP</i><b data-n="${r.xp}">0</b>досвіду</span></div><dl><div><dt>Ранг</dt><dd>${r.rank}</dd></div><div><dt>Влучність</dt><dd>${Math.round(r.acc * 100)}%</dd></div><div><dt>Серця</dt><dd>${S.hp} з ${HEARTS}</dd></div><div><dt>Час</dt><dd>${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}</dd></div></dl><p class="nt">Це прототип: нагорода показана, але не нараховується.</p><div class="bt"><button type="button" class="go" data-a="cut">Продовжити</button></div>`, 'win');
-  document.querySelectorAll('#bfPanel [data-n]').forEach(e => { const n = +e.dataset.n, t0 = performance.now(); (function f() { const k = min(1, (performance.now() - t0) / 1400); e.textContent = '+' + Math.round(n * (1 - (1 - k) ** 3)); if (k < 1 && e.isConnected) requestAnimationFrame(f); })(); });
+  audio.reward(); preCut(); const r = reward(), t = Math.round((performance.now() - S.t0) / 1000), id = run, had = net.best;
+  panel(`<small>Краба-404 знищено</small><h2>Перемога!</h2><div class="bdg">${BADGE(150)}<b>Бейдж «Жарений краб»</b></div><div class="rw"><span><img src="app/assets/baitsy.svg" alt="" width="30" height="30"><b data-n="b">+0</b>Байтсів</span><span><i class="xp">XP</i><b data-n="x">+0</b>досвіду</span></div><p class="nt cr" role="status">Зараховую нагороду…</p><dl><div><dt>Ранг</dt><dd>${r.rank}</dd></div><div><dt>Влучність</dt><dd>${Math.round(r.acc * 100)}%</dd></div><div><dt>Серця</dt><dd>${S.hp} з ${HEARTS}</dd></div><div><dt>Час</dt><dd>${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}</dd></div></dl><div class="bt"><button type="button" class="go" data-a="cut">Продовжити</button></div>`, 'win');
+  const box = $('#bfPanel .in'), a = await (paid || { why: 'test' }); if (id !== run || !box.isConnected) return;
+  const c = $('.cr', box), up = a.up ? ` <b>Новий рівень: ${a.up}!</b>` : '';
+  let b = r.b, x = r.xp;   // не зараховано — показуємо, скільки вийшло за бій
+  if (a.ok) {
+    b = a.coins; x = a.xp;
+    if (!a.first) $('.bdg b', box).textContent = 'Бейдж «Жарений краб» уже твій';
+    c.innerHTML = (a.first ? 'Нагороду зараховано.' : a.xp || a.coins ? `Кращий результат: ${a.score_xp} XP і ${a.score_coins} Байтсів. Різницю зараховано.`
+      : a.best.xp >= 300 ? 'Максимальну нагороду ти вже маєш.' : `Цей бій — ${a.score_xp} XP і ${a.score_coins} Байтсів. Твій рекорд: ${a.best.xp} і ${a.best.coins}. Переможи краще — отримаєш різницю.`) + up;
+  } else { c.textContent = NOTE[a.why]; if (had && a.why === 'later') c.textContent += ' За повторну перемогу — лише різницю з рекордом.'; }
+  c.classList.toggle('bad', !a.ok && a.why !== 'test');
+  box.querySelectorAll('[data-n]').forEach(e => { const n = e.dataset.n === 'b' ? b : x, t0 = performance.now(); (function f() { const k = min(1, (performance.now() - t0) / 1400); e.textContent = '+' + Math.round(n * (1 - (1 - k) ** 3)); if (k < 1 && e.isConnected) requestAnimationFrame(f); })(); });
 }
 /* ---------- катсцена після перемоги ----------
    Пропуск з'являється, коли цей учень уже додивився її до кінця. На одному ПК грають кілька учнів, тому позначка в кожного своя. */
@@ -154,15 +180,15 @@ function cutscene() {
   addEventListener('keydown', key, true); sk.onclick = () => end(); v.onended = () => end(true); v.onerror = () => end(); v.play().catch(() => { sk.hidden = false; v.controls = true; });
 }
 function home() { if (window.__BOSS_HOME) return exit(); location.href = './'; }
-async function over() { audio.music(0); F.slowT = .3; F.crab.pose = 'roar'; audio.crab('roar1', { p: 3 }); el.classList.add('dead'); await wait(1.6); panel(`<small>${S.w === 4 ? WAVES[4].n : `Хвиля ${S.w + 1} з 5 · ${WAVES[S.w].n}`}</small><h2>Гру закінчено</h2><p>Краб вистояв, але ти вже знаєш його атаки. Продовжуй із цієї хвилі з повними серцями або почни бій заново.</p><p class="nt">Продовження трохи зменшує нагороду, але 100 Байтсів і 200 XP гарантовані за перемогу.</p><div class="bt"><button type="button" class="go" data-a="cont">${S.w === 4 ? 'Продовжити фінал' : `Продовжити з хвилі ${S.w + 1}`}</button><button type="button" data-a="again">Спочатку</button><button type="button" data-a="exit">Вийти</button></div>`, 'lose'); }
+async function over() { if (!S.test) { spent(); stat({ p_fails: 1 }); } audio.music(0); F.slowT = .3; F.crab.pose = 'roar'; audio.crab('roar1', { p: 3 }); el.classList.add('dead'); await wait(1.6); panel(`<small>${S.w === 4 ? WAVES[4].n : `Хвиля ${S.w + 1} з 5 · ${WAVES[S.w].n}`}</small><h2>Гру закінчено</h2><p>Краб вистояв, але ти вже знаєш його атаки. Продовжуй із цієї хвилі з повними серцями або почни бій заново.</p><p class="nt">${net.best ? `Твій рекорд: ${net.best.xp} XP і ${net.best.coins} Байтсів. Продовження трохи знижує результат.` : 'Продовження трохи зменшує нагороду, але 100 Байтсів і 200 XP гарантовані за перемогу.'}</p><div class="bt"><button type="button" class="go" data-a="cont">${S.w === 4 ? 'Продовжити фінал' : `Продовжити з хвилі ${S.w + 1}`}</button><button type="button" data-a="again">Спочатку</button><button type="button" data-a="exit">Вийти</button></div>`, 'lose'); }
 /* from — хвиля, skip — без вступної сцени */
-async function fight(from = 0, skip = false, keep = false) {
+async function fight(from = 0, skip = false, keep = false, test = false) {
   const id = ++run; alive && alive.stop && alive.stop(); alive = null; hidePanel(); paused = false; el.hidden = false; document.documentElement.classList.add('fighting'); el.classList.remove('dead', 'rage', 'slow', 'gl'); $('#bfHud').classList.remove('on'); $('#bfTitle').className = ''; $('#bfSay').className = ''; $('#bfHurt').className = ''; $('#bfFlash').className = ''; $('#bfCard').hidden = true; audio.slow(false);
-  if (!keep) Object.assign(S, { right: 0, total: 0, row: 0, lost: 0, mark: 0, cont: 0, t0: performance.now() }); S.hp = HEARTS; S.w = from; S.done = 0; S.row = 0; S.mark = S.lost;
+  if (!keep) Object.assign(S, { right: 0, total: 0, row: 0, lost: 0, mark: 0, cont: 0, t0: performance.now(), run: uuid(), test }); if (!keep && !test) { act = 0; stat({ p_starts: 1 }); } S.hp = HEARTS; S.w = from; S.done = 0; S.row = 0; S.mark = S.lost;
   try {
     stage = stage || new Stage($('#bfCv')); stage.stop(); F = new Fight(); stage.paused = false; stage.play(F); F.stage = stage; stage.onResize(); hud(); el.focus({ preventScroll: true }); await check.ready(); guard(id);
     if (skip) { const c = F.crab; c.root.position.set(0, 0, -13); c.pose = 'idle'; if (from) { c.hurt(from / 5 * .97); c.flying.splice(0).forEach(f => f.o.removeFromParent()); } F.view = from; F.home(); F.crab.root.rotation.y = VIEW[from][0] * .82; F.cam.p.copy(F.cam.tp); F.cam.l.copy(F.cam.tl); $('#bfHud').classList.add('on'); await wait(.4); } else await intro();
-    for (let n = from; n < 5; n++) await wave(n); await finale(); audio.music(-1); await win();
+    for (let n = from; n < 5; n++) { await wave(n); spent(); } await finale(); audio.music(-1); await win();
   } catch (e) { if (e.message === 'over') return over().catch(() => {}); if (e.message !== 'stop') { console.error(e); panel('<h2>Бій не запустився</h2><p>Цей браузер не показує 3D. Онови його або спробуй інший пристрій.</p><div class="bt"><button type="button" class="go" data-a="exit">Назад</button></div>'); } }
 }
 /* поки гравець думає, краб клацає щелепами */
@@ -172,13 +198,21 @@ function resume() { hidePanel(); paused = false; stage.paused = false; stage.run
 function exit() { run++; audio.stop(); alive && alive.stop && alive.stop(); alive = null; stage && stage.stop(); F = null; hidePanel(); el.hidden = true; paused = false; audio.cutMusic(.4); document.documentElement.classList.remove('fighting'); }
 const ACT = { resume, exit, home, cut: cutscene, again: () => fight(0, true), cont: () => { S.cont++; fight(S.w, true, true); } };
 /* годинник картки йде разом зі сценою */
-let lt = 0; (function clock(n) { requestAnimationFrame(clock); const dt = min(.25, (n - lt) / 1000 || 0); lt = n; if (alive && alive.tick && !paused && !document.hidden) alive.tick(dt); })(0);
+let lt = 0; (function clock(n) { requestAnimationFrame(clock); const dt = min(.25, (n - lt) / 1000 || 0); lt = n; if (alive && alive.tick && !paused && !document.hidden) alive.tick(dt); if (!el.hidden && $('#bfPanel').hidden && !document.hidden) act += dt; })(0);
 addEventListener('keydown', e => { if (el.hidden) return; if (e.key === 'Escape') return paused ? resume() : pause(); if (paused || !alive || !alive.key || /INPUT|TEXTAREA/.test(e.target.tagName)) return; alive.key(e); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 if (window.visualViewport) { const f = () => { const v = visualViewport, k = max(0, innerHeight - v.height - v.offsetTop), c = $('#bfCard'), on = k > 120 && !el.hidden; el.classList.toggle('kb', on); c.style.bottom = on ? k + 8 + 'px' : ''; }; visualViewport.addEventListener('resize', f); visualViewport.addEventListener('scroll', f); }
 $('#bfP').onclick = pause; const snd = () => { document.querySelectorAll('[data-snd]').forEach(b => { b.classList.toggle('off', !audio.on); b.setAttribute('aria-pressed', audio.on); }); }; document.querySelectorAll('[data-snd]').forEach(b => { b.onclick = () => { audio.toggle(); snd(); if (cutV) cutV.muted = !audio.on; }; }); snd();
 /* сторінка перед боєм */
-$('#start').onclick = () => { audio.wake(); fight(0); }; document.querySelectorAll('[data-from]').forEach(b => { b.onclick = () => { audio.wake(); fight(+b.dataset.from, true); }; }); $('#calm').onchange = e => { CALM = e.target.checked ? 1.6 : 1; }; $('#track').onchange = e => { const f = e.target.files[0]; if (f) { audio.setTrack(URL.createObjectURL(f)); $('#trackN').textContent = f.name; } }; $('#bdg').innerHTML = BADGE(120); check.ready();
+$('#start').onclick = () => { audio.wake(); fight(0); }; document.querySelectorAll('[data-from]').forEach(b => { b.onclick = () => { audio.wake(); fight(+b.dataset.from, true, false, true); }; }); $('#calm').onchange = e => { CALM = e.target.checked ? 1.6 : 1; }; $('#track').onchange = e => { const f = e.target.files[0]; if (f) { audio.setTrack(URL.createObjectURL(f)); $('#trackN').textContent = f.name; } }; $('#bdg').innerHTML = BADGE(120); check.ready();
+/* рядок під кнопкою: гостю — увійти, переможцю — його рекорд */
+net.onChange = () => {
+  const p = $('#rec'), b = net.best; let adm = false; try { adm = !!localStorage.getItem('in4.admin'); } catch {}
+  p.innerHTML = !token() ? (adm ? '' : '<a href="app/?next=%2Fboss-01.html">Увійди в кабінет</a>, щоб нагорода зарахувалася.')
+    : !b ? '' : b.xp >= 300 ? 'Краба переможено на максимум: 300 XP і 150 Байтсів. Можна битися ще, просто заради гри.' : `Твій рекорд: ${b.xp} XP і ${b.coins} Байтсів. Переможи краще — отримаєш різницю.`;
+  p.hidden = !p.innerHTML;
+};
+net.onChange(); load();
 /* живий бос на заставці */
 (() => { const c = $('#heroCv'); let r; try { r = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true }); } catch { return; } r.toneMapping = THREE.NeutralToneMapping; const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(20, 1, 1, 400), k = new Crab(), pm = new THREE.PMREMGenerator(r); s.environment = pm.fromScene(new RoomEnvironment(), .04).texture; s.environmentIntensity = .5; const spin = new THREE.Group(); spin.add(k.root); s.add(spin, new THREE.HemisphereLight('#8aa4ff', '#20130f', .8)); const a = new THREE.DirectionalLight('#fff1e0', 3); a.position.set(-10, 20, 18); const b = new THREE.DirectionalLight('#38b6ff', 5); b.position.set(16, 12, -20); s.add(a, b); let mx = 0, my = 0, vis = true, last = 0, t = 0; addEventListener('pointermove', e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; }, { passive: true }); new IntersectionObserver(q => { vis = q[0].isIntersecting; }).observe(c); const still = matchMedia('(prefers-reduced-motion:reduce)').matches; let W = 0;
   let H0 = 0;
@@ -200,4 +234,4 @@ $('#start').onclick = () => { audio.wake(); fight(0); }; document.querySelectorA
   const f = n => { requestAnimationFrame(f); if (!el.hidden || !vis || document.hidden || n - last < 24) return; const dt = min(.05, (n - last) / 1000); last = n; const w = c.clientWidth, h = c.clientHeight; if (!w) return; if (w !== W || h !== H0) { W = w; H0 = h; r.setPixelRatio(min(devicePixelRatio || 1, 2)); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); } if (!still || !t) { t += dt; k.pose = (t % 9) > 6.6 ? 'roar' : 'idle'; k.update(dt, t, dt); } turn(dt); spin.rotation.y = yaw; frame(dt); const px = drag || free < 5 ? 0 : mx; cam.position.set(px * 15, cy + 2 - my * 6, d); cam.lookAt(0, cy, 0); r.render(s, cam); }; window.__hero = { set: v => { yaw = v; free = 0; vy = 0; }, get: () => yaw, k, cam, THREE }; requestAnimationFrame(f); })();
 /* для тестової сторінки */
 const demo = f => () => { run++; el.hidden = false; document.documentElement.classList.add('fighting'); f(); };
-window.__boss = { win: demo(() => { Object.assign(S, { hp: 4, right: 18, total: 20, cont: 0, t0: performance.now() - 312000 }); win(); }), cutscene: demo(cutscene), forget: () => localStorage.removeItem(cutKey()), audio, check, CODE, GAP, FINAL, get F() { return F; }, get stage() { return stage; }, S, fight, get alive() { return alive; }, D, THREE, TIME };
+window.__boss = { win: demo(() => { paid = null; Object.assign(S, { test: true, hp: 4, right: 18, total: 20, cont: 0, t0: performance.now() - 312000 }); win(); }), cutscene: demo(cutscene), forget: () => localStorage.removeItem(cutKey()), audio, check, CODE, GAP, FINAL, get F() { return F; }, get stage() { return stage; }, S, fight, get alive() { return alive; }, D, THREE, TIME };
