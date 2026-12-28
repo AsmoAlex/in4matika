@@ -20,3 +20,6 @@
 
 ## Light-версія
 Перемикач у підвалі (`site/shell.js`) ставить `in4.light = 1` у localStorage пристрою, клас `sh-light` на `<html>` і надсилає подію `in4light`. Кабінет тоді не вантажить 3D-студію, рейтинг показує картинки, ігри лабораторії йдуть на найнижчій якості.
+
+## 4 рівень
+`site/level4.js` — вікно «Розблоковано весь контент!» (3D-замок — `studio/src/lock.js`). Показує `site/shell.js` один раз на учня (`students.level4_seen_at`, етап 33 у in4matika-lab); після боса — `In4Shell.level4({ onClose })`. Рівні кольорів і емоцій у `app/assets/robot.js` мають збігатися з `_color_level` і `_emotion_level` у базі.

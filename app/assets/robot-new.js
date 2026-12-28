@@ -30,10 +30,10 @@
     arc(p, 13, 16, 6, true); } };
   EMO.meh = { name: 'Без слів', lvl: 2, n: 12, fps: 5, note: 'Каменне обличчя і крапля сорому', draw(p, f) {
     p.r(5, 8, 7, 2); p.r(19, 8, 7, 2); p.r(12, 14, 8, 2); const h = Math.min(5, f); [24, 26, 28].forEach((x, i) => p.r(x, 1, 1, Math.max(0, h - (i % 2)), 'v')); } };
-  EMO.kiss = { name: 'Цьомчик', lvl: 5, n: 14, fps: 8, bg: ['#c42be8', '#4a0a78'], ink: '#ffe3f4', note: 'Серця в очах, поцілунок летить', draw(p, f) {
+  EMO.kiss = { name: 'Цьомчик', lvl: 4, n: 14, fps: 8, bg: ['#c42be8', '#4a0a78'], ink: '#ffe3f4', note: 'Серця в очах, поцілунок летить', draw(p, f) {
     const b = f % 7 < 2 ? -1 : 0; p.m(HEART, 4, 4 + b); p.m(HEART, 21, 4 + b);
     p.m(['##.', '..#', '##.', '..#', '##.'], 13, 12); if (f > 3) p.m(['#.#', '###', '.#.'], 16 + f * .9, 14 - (f - 3) * .9, 'p'); } };
-  EMO.ko = { name: 'Нокаут', lvl: 5, n: 12, fps: 6, bg: ['#2f9e4a', '#08260f'], ink: '#d8ffd0', note: 'Хрестики замість очей, зірочки', draw(p, f) {
+  EMO.ko = { name: 'Нокаут', lvl: 4, n: 12, fps: 6, bg: ['#2f9e4a', '#08260f'], ink: '#d8ffd0', note: 'Хрестики замість очей, зірочки', draw(p, f) {
     [6, 20].forEach(x => { p.l(x, 5, x + 4, 9, '#', 2); p.l(x + 4, 5, x, 9, '#', 2); });
     p.e(15.5, 16, 4.5, 2.2); p.r(11, 17, 10, 3, ''); for (let i = 0; i < 3; i++) { const a = f / 12 * PI * 2 + i * PI * 2 / 3; p.r(15 + cos(a) * 12, 2 + sin(a) * 1.4, 2, 1, 'y'); } } };
   EMO.shock = { name: 'Шок', lvl: 3, n: 14, fps: 9, still: 6, note: 'Рот розкривається все ширше', draw(p, f) {
@@ -41,7 +41,7 @@
     p.e(15.5, 15, 1.5 + k * 1.8, 1.5 + k * 2.6); } };
   EMO.joy = { name: 'Кайф', lvl: 2, n: 8, fps: 7, note: 'Велика усмішка й підстрибування', draw(p, f) {
     const y = [0, 0, -1, -1, 0, 0, 0, 0][f]; p.r(7, 4 + y, 3, 6); p.r(22, 4 + y, 3, 6); p.e(15.5, 12 + y, 6, 6); p.r(8, 5 + y, 16, 7, ''); p.r(7, 4 + y, 3, 6); p.r(22, 4 + y, 3, 6); p.e(15.5, 17 + y, 3, 1.4, 'p'); } };
-  EMO.pulse = { name: 'Серцебиття', lvl: 6, n: 32, fps: 14, still: 24, note: 'Кардіограма біжить екраном', draw(p, f) {
+  EMO.pulse = { name: 'Серцебиття', lvl: 4, n: 32, fps: 14, still: 24, note: 'Кардіограма біжить екраном', draw(p, f) {
     const W = [0, 0, 0, 0, 0, 0, 0, -1, -1, 0, 0, 1, -5, -7, 6, 3, 0, 0, -2, -2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     let prev = 10; for (let x = 0; x < 32; x++) { const y = 10 + W[x], age = (f - x + 32) % 32, c = age < 22 ? (age < 2 ? 'w' : '#') : 'd'; p.l(x, prev, x, y, c); prev = y; }
     if (f > 11 && f < 18) p.m(['#.#', '###', '.#.'], 27, 1, 'p'); else p.m(['...', '.#.', '...'], 27, 1, 'p'); } };
@@ -52,20 +52,20 @@
   EMO.shy = { name: 'Соромʼязливий', lvl: 3, n: 24, fps: 6, note: 'Відводить очі й червоніє', draw(p, f) {
     const d = f < 9 ? -1 : f < 12 ? 0 : f < 21 ? 2 : 0; [6, 20].forEach(x => { p.e(x + 2.5, 8, 3.2, 3.4); p.r(x + 2 + d, 9, 2, 2, 'k'); p.r(x - 1, 4, 8, 2, ''); });
     [2, 25].forEach(x => { p.r(x, 13, 2, 1, 'p'); p.r(x + 2, 14, 2, 1, 'p'); p.r(x + 4, 13, 1, 1, 'p'); }); p.r(14, 15, 2, 1); p.r(16, 16, 2, 1); } };
-  EMO.sus = { name: 'Підозра', lvl: 5, n: 20, fps: 6, note: 'Примружені очі бігають туди-сюди', draw(p, f) {
+  EMO.sus = { name: 'Підозра', lvl: 4, n: 20, fps: 6, note: 'Примружені очі бігають туди-сюди', draw(p, f) {
     const d = f < 8 ? -2 : f < 10 ? 0 : f < 18 ? 2 : 0; [4, 19].forEach(x => { p.r(x, 7, 9, 4); p.r(x + 3 + d, 7, 3, 4, 'k'); }); p.l(4, 4, 12, 5, '#'); p.r(19, 3, 9, 1); p.r(12, 16, 7, 1); p.r(18, 15, 2, 1); } };
-  EMO.fire = { name: 'У вогні', lvl: 7, n: 8, fps: 10, note: 'Полумʼя в очах', draw(p, f) {
+  EMO.fire = { name: 'У вогні', lvl: 4, n: 8, fps: 10, note: 'Полумʼя в очах', draw(p, f) {
     [8, 23].forEach((cx, q) => { for (let y = 0; y < 13; y++) { const k = y / 12, w = sin(Math.pow(k, .75) * PI * .86) * 4.6 * (.85 + .15 * sin(f * 1.6 + q)), o = sin(y * .8 + f / 8 * PI * 2) * (1 - k) * 1.6;
       for (let x = -5; x <= 5; x++) { const r = Math.abs(x); if (r <= w) p.s(cx + x + o, 1 + y, r < w * .35 && k > .5 ? 'w' : r < w * .7 && k > .3 ? 'y' : 'o'); } } });
     p.r(11, 17, 10, 2, 'o'); p.r(20, 16, 2, 1, 'o'); } };
   const PATH = []; for (let i = 0; i < 72; i++) { const a = i / 72 * PI * 2; PATH.push([15.5 + cos(a) * 12.5, 10 + sin(a * 2) * 6.5]); }
-  EMO.python = { name: 'Пітончик', lvl: 8, n: 72, fps: 14, still: 60, note: 'Змійка повзе екраном і не може спіймати яблуко', draw(p, f) {
+  EMO.python = { name: 'Пітончик', lvl: 4, n: 72, fps: 14, still: 60, note: 'Змійка повзе екраном і не може спіймати яблуко', draw(p, f) {
     for (let i = 26; i >= 0; i--) { const [x, y] = PATH[(f - i + 72) % 72]; p.r(x - .5, y - .5, 2, 2, i % 6 < 3 ? 'y' : 'b'); }
     const [x, y] = PATH[f], [ax, ay] = PATH[(f + 12) % 72]; p.r(x - 1, y - 1, 3, 3, 'b'); p.s(x, y, 'w'); p.r(ax - .5, ay - .5, 2, 2, 'r'); p.s(ax, ay - 2, 'g'); } };
   EMO.load = { name: 'Думаю…', lvl: 4, n: 16, fps: 9, still: 10, note: 'Завантаження думки', draw(p, f) {
     for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2, k = (f - i * 2 + 16) % 16; p.r(15 + cos(a) * 5, 6 + sin(a) * 4.6, 2, 2, k < 4 ? 'w' : k < 9 ? '#' : 'd'); }
     p.r(5, 15, 22, 4); p.r(6, 16, 20, 2, ''); p.r(6, 16, Math.round(f / 15 * 20), 2, 'g'); } };
-  EMO.gg = { name: 'GG', lvl: 6, n: 8, fps: 5, note: 'Перемога! Літери й конфеті', draw(p, f) {
+  EMO.gg = { name: 'GG', lvl: 4, n: 8, fps: 5, note: 'Перемога! Літери й конфеті', draw(p, f) {
     const G = ['.#####.', '##...##', '##.....', '##.####', '##...##', '##...##', '.#####.']; p.m(G, 7, 7 + (f % 4 < 2 ? 0 : -1), 'y'); p.m(G, 18, 7 + (f % 4 < 2 ? -1 : 0), 'y');
     [[2, 'p'], [6, 'g'], [11, '#'], [16, 'o'], [21, 'p'], [26, 'g'], [29, '#']].forEach(([x, c], i) => p.s(x, (i * 7 + f * 2.5) % 20, c)); } };
 
@@ -238,7 +238,7 @@
 
   /* ---------- 5. Оні-ронін ---------- */
   COS['costume-oni'] = { name: 'Оні-ронін', c: ['#23262e', '#c92a2a', '#15161a'], glow: '#b9ff4a', phones: false, plain: true, fx: 'epic', fxc: '#b9ff4a',
-    info: { description: 'Роги демона, катана за спиною і сюрикени на орбіті', price: 440, level: 5, rarity: 'epic', emotion: 'rage' },
+    info: { description: 'Роги демона, катана за спиною і сюрикени на орбіті', price: 440, level: 4, rarity: 'epic', emotion: 'rage' },
     anim(t, { rig, head, arms }) { rig.position.y = .1 + sin(t * 1.6) * .12; head.rotation.z = sin(t * .8) * .04; rig.rotation.y = sin(t * .7) * .1; arms[0].rotation.x = -.5; arms[0].rotation.z = .3; arms[1].rotation.x = -.2 + sin(t * 1.6) * .06; arms[1].rotation.z = .12; },
     extra(k) {
       const blk = k.m('#15161a'), red = k.m('#c92a2a'), horn = k.m('#ff4a3a', '#5a0800'), st = metal(k, '#c3cad6', .25), gold = k.m('#d9a441'), wh = k.m('#f4efe2'), li = glowM(k, '#b9ff4a'), H = k.head;

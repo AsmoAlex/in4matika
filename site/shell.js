@@ -171,15 +171,32 @@
   };
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', ready) : ready();
 
+  /* ---------- 4 рівень: один раз на учня (позначка в базі, students.level4_seen_at) ----------
+     Вікно чекає, доки учень закриє нагороду, скриню чи гру. Боссфайт показує його сам: In4Shell.level4({ onClose }) повертає true, якщо вікно відкрито. */
+  let l4 = false, l4id = null, l4t = 0;
+  const l4load = () => window.In4Level4 ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = ROOT + 'site/level4.js?v=1'; s.onload = ok; s.onerror = no; document.head.append(s); });
+  const busy = () => document.hidden || !!document.querySelector('#win.on,#login.on,.modal.on,.ub,.in4n-ov,.l4,#lg:not([hidden]),#bf:not([hidden])');
+  function l4want(id) {
+    if (l4id === id) return; l4 = true; l4id = id; l4load().then(() => In4Level4.preload()).catch(() => {}); clearInterval(l4t); let calm = 0;
+    l4t = setInterval(() => { if (!l4 || !me || me.id !== id) { l4 = false; if (!me || me.id !== id) l4id = null; return clearInterval(l4t); } calm = busy() ? 0 : calm + 1; if (calm > 2) level4({}); }, 400);
+  }
+  function level4(o) {
+    if (!l4 || !window.In4Level4) return false; l4 = false; clearInterval(l4t); const t = get(TK);
+    In4Level4.show({ robot: o.onClose ? null : ROOT + 'app/#bot', onRobot: PAGE === 'me' ? () => { if (location.hash === '#bot') dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = 'bot'; } : null, ...o, onSeen: () => { if (t) rpc('student_level4_seen', { p_token: t }).catch(() => {}); } });
+    return true;
+  }
+
   function set(m) {
     if (!m) { me = null; put(ME, null); return draw(); }
     if (m.level == null) return;
+    const up = me && me.id === m.id && me.level < 4 && m.level >= 4;
     me = { id: m.id, nickname: m.nickname, xp: m.xp, coins: m.coins == null && me ? me.coins : m.coins, level: m.level, level_from: m.level_from, level_to: m.level_to, avatar: m.avatar };
     put(ME, JSON.stringify(me)); if (!get(ACT)) put(ACT, Date.now()); draw();
+    if (up || m.level4) l4want(m.id);
   }
   const shown = sel => [...bar.querySelectorAll(sel)].find(x => x.offsetParent) || bar.querySelector(sel);
   window.In4Shell = {
-    set, logout: leave, avKey,
+    set, logout: leave, avKey, level4,
     page(p) { page = p; draw(); },
     face(src) { if (me) { put('in4.face', JSON.stringify({ id: me.id, key: avKey(me.avatar), src })); draw(); } },
     needFace() { const f = json('in4.face'); return !!me && !(f && f.id === me.id && f.key === avKey(me.avatar)); },

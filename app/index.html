@@ -301,7 +301,7 @@ body{min-height:100vh}
 <link rel="stylesheet" href="../site/shell.css?v=25">
 </head>
 <body class="gridbg">
-<script src="../site/shell.js?v=27" data-page="me"></script>
+<script src="../site/shell.js?v=28" data-page="me"></script>
 <main id="app"><div id="loading"><span class="spin"></span></div></main>
 
 <div class="modal" id="nickModal" role="dialog" aria-modal="true" aria-labelledby="nickT">
@@ -319,9 +319,9 @@ body{min-height:100vh}
 <div class="modal" id="buyModal" role="dialog" aria-modal="true"><div class="box" id="buyBox"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="assets/robot.js?v=25"></script>
+<script src="assets/robot.js?v=26"></script>
 <script src="assets/chest-sound.js?v=3"></script>
-<script src="assets/robot-new.js?v=23"></script>
+<script src="assets/robot-new.js?v=24"></script>
 <script src="assets/badges.js?v=19"></script>
 <script src="assets/bg.js?v=24"></script>
 <script src="assets/in4.js?v=18"></script>
@@ -431,7 +431,7 @@ async function gifts(force) {
     if (!list.length || !me) return;
     if (list.some(g => !me.badges.some(b => b.id === g.badge_id))) { me = await rpc('student_me', { p_token: token }); topBar(); if (tab === 'me' && !$('.modal.on')) render(); }
     for (let i = 0; i < list.length; i++) {
-      if ($('.in4n-ov') || $('.modal.on') || $('.ub')) return;   // не перекриваємо інші вікна — покажемо наступного разу
+      if ($('.in4n-ov') || $('.modal.on') || $('.ub') || $('.l4')) return;   // не перекриваємо інші вікна — покажемо наступного разу
       await openGift(list[i], list.length - 1 - i);
     }
   } catch (e) {} finally { giftBusy = false; }
@@ -459,7 +459,7 @@ async function news() {
   if (a && !newsPopped) {
     newsPopped = true;
     setTimeout(() => {
-      if ($('.in4n-ov') || $('.modal.on') || $('.ub')) return; // не перекриваємо інші вікна — покажемо наступного разу
+      if ($('.in4n-ov') || $('.modal.on') || $('.ub') || $('.l4')) return; // не перекриваємо інші вікна — покажемо наступного разу
       In4News.popup(a, {
         onMore: () => newsSeen(a.id, true),
         onClose: () => { newsSeen(a.id, false); a.seen = true; const x = (NEWS.list || []).find(n => n.id === a.id); if (x) x.seen = true; newsBox(); }
@@ -701,7 +701,7 @@ function lightStage(el, av) {
 let stageN = null, studioP = null;
 const loadStudio = () => studioP || (studioP = new Promise((ok, no) => {
   const c = document.createElement('canvas'), gl = c.getContext('webgl2'); if (!gl) return no(new Error('WebGL2')); gl.getExtension('WEBGL_lose_context')?.loseContext();
-  const s = document.createElement('script'); s.src = 'assets/studio.js?v=4'; s.onload = () => window.In4Studio ? ok() : no(new Error('studio')); s.onerror = () => { studioP = null; no(new Error('studio')); }; document.body.append(s);
+  const s = document.createElement('script'); s.src = 'assets/studio.js?v=5'; s.onload = () => window.In4Studio ? ok() : no(new Error('studio')); s.onerror = () => { studioP = null; no(new Error('studio')); }; document.body.append(s);
 }));
 function flatStage(el, av) {
   if (window.In4Bg) bgL = In4Bg.attach(el, (av || {}).bg, GY);

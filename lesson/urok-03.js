@@ -1,54 +1,56 @@
-/* Урок 3 — ігри: Що скаже програма, Коробки-змінні, Піцерія, Порядок дій, квіз */
+/* Урок 4 (urok3) — ігри: Що скаже програма, Коробки-змінні, Що виведе програма, Порядок дій, квіз.
+   До кроку 3 — без арифметики: діти ще не проходили знаки дій. */
 (() => {
 const { $, $$, esc } = { $: (s, e = document) => e.querySelector(s), $$: (s, e = document) => [...e.querySelectorAll(s)], esc: In4Lesson.esc };
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-/* ===== 1. Що скаже програма: чат із програмою, вгадай вивід ===== */
-In4Lesson.game('g3-input', (body, api) => {
-  const R = [
-    { code: `name = input('Як тебе звати? ')\nprint('Привіт,', name)`, ins: ['Оля'], o: ['Привіт, Оля', 'Привіт, name', "Привіт, 'Оля'"], a: 0, e: 'input() повертає те, що ввели, — і воно лежить у змінній name.' },
-    { code: `a = input()\nb = input()\nprint(a + b)`, ins: ['2', '3'], o: ['5', '23', 'Помилка'], a: 1, e: 'input() завжди дає ТЕКСТ. "2" + "3" — це склеювання рядків: "23".' },
-    { code: `a = int(input())\nb = int(input())\nprint(a + b)`, ins: ['2', '3'], o: ['23', '5', '2 + 3'], a: 1, e: 'int() перетворює текст на ціле число — тепер + додає.' },
-    { code: `x = float(input())\nprint(x * 2)`, ins: ['2.5'], o: ['5', '5.0', '2.52.5'], a: 1, e: 'float — дійсне число. Результат теж float: 5.0.' },
-    { code: `age = int(input('Вік: '))\nprint('Через рік:', age + 1)`, ins: ['12'], o: ['Через рік: 13', 'Через рік: 121', 'Через рік: age + 1'], a: 0, e: 'age — ціле число, тож age + 1 = 13.' },
-    { code: `n = input()\nprint(n * 3)`, ins: ['ha'], o: ['hahaha', 'ha3', 'Помилка'], a: 0, e: 'Рядок × число = повторення рядка.' },
-    { code: `n = int(input())\nprint(n * 3)`, ins: ['7.5'], o: ['22.5', '21', 'Помилка ValueError'], a: 2, e: 'int("7.5") — помилка: у цілому числі не буває крапки. Тут потрібен float().' }
-  ];
+/* ===== 1 і 3. Код, екран програми, три варіанти. Перший варіант у списку — правильний, на екрані порядок перемішано ===== */
+const guess = (R, rules) => (body, api) => {
   let i = 0, ok = 0, miss = false;
   const draw = () => {
     if (i >= R.length) { const st = ok === R.length ? 3 : ok >= R.length - 2 ? 2 : 1;
       body.innerHTML = `<p class="rules" style="font-size:18px">Вгадано з першої спроби: <b>${ok} з ${R.length}</b></p><button class="gbtn alt" type="button">↺ Ще раз</button>`;
       $('button', body).onclick = () => { i = 0; ok = 0; draw(); }; api.finish(st, ok); return; }
-    const r = R[i]; miss = false;
-    body.innerHTML = `<p class="rules">Програма запускається, а людина вводить дані. Що побачить людина в останньому рядку? (${i + 1}/${R.length})</p>
-      <div class="chat"><pre class="cc">${esc(r.code)}</pre><div class="sh"><div class="lines"></div></div></div>
-      <div class="opts3">${r.o.map((o, k) => `<button type="button" data-k="${k}">${esc(o)}</button>`).join('')}</div><p class="ex" hidden></p>`;
-    const lines = $('.lines', body); let d = 0;
+    const r = R[i], ins = r.ins || [], opts = shuffle(r.o.slice()), id = i; miss = false;
+    body.innerHTML = `<p class="rules">${rules} (${i + 1}/${R.length})</p>
+      <div class="chat"><pre class="cc">${esc(r.code)}</pre><div class="sh${ins.length ? '' : ' one'}"><div class="lines"></div></div></div>
+      <div class="opts3">${opts.map(o => `<button type="button">${esc(o)}</button>`).join('')}</div><p class="ex" hidden></p>`;
+    const lines = $('.lines', body), here = () => i === id && lines.isConnected; let d = 0, solved = false;
     // анімація: програма питає — людина друкує
     const prompts = (r.code.match(/input\('([^']*)'\)/g) || []).map(s => s.slice(7, -2));
-    r.ins.forEach((v, k) => { setTimeout(() => { const l = document.createElement('div'); l.innerHTML = `<span class="pr">${esc(prompts[k] || '')}</span><span class="ty"></span>`; lines.appendChild(l);
-      let c = 0; const ty = $('.ty', l); const h = setInterval(() => { ty.textContent = v.slice(0, ++c); api.sfx.tick(); if (c >= v.length) clearInterval(h); }, 140); }, d); d += 400 + v.length * 140 + 300; });
-    setTimeout(() => { const l = document.createElement('div'); l.className = 'q'; l.textContent = '???'; lines.appendChild(l); }, d);
-    $$('.opts3 button', body).forEach(b => b.onclick = () => {
-      const k = +b.dataset.k;
-      if (k === r.a) { b.classList.add('y'); api.sfx.ok(); if (!miss) ok++; const q = $('.q', body); if (q) q.textContent = r.o[r.a]; $('.ex', body).hidden = false; $('.ex', body).textContent = '✓ ' + r.e;
-        $$('.opts3 button', body).forEach(x => x.disabled = true); setTimeout(() => { i++; draw(); }, 2600); }
+    const last = () => { if (!here() || $('.q', lines)) return; const l = document.createElement('div'); l.className = 'q'; l.textContent = solved ? r.o[0] : '???'; lines.appendChild(l); };
+    ins.forEach((v, k) => { setTimeout(() => { if (!here()) return; const l = document.createElement('div'); l.innerHTML = `<span class="pr">${esc(prompts[k] || '')}</span><span class="ty"></span>`; lines.appendChild(l);
+      let c = 0; const ty = $('.ty', l); const h = setInterval(() => { ty.textContent = v.slice(0, ++c); if (here()) api.sfx.tick(); if (c >= v.length) clearInterval(h); }, 140); }, d); d += 400 + v.length * 140 + 300; });
+    ins.length ? setTimeout(last, d) : last();
+    $$('.opts3 button', body).forEach((b, k) => b.onclick = () => {
+      if (opts[k] === r.o[0]) { solved = true; b.classList.add('y'); api.sfx.ok(); if (!miss) ok++; const q = $('.q', body); if (q) q.textContent = r.o[0]; $('.ex', body).hidden = false; $('.ex', body).innerHTML = '✓ ' + r.e;
+        $$('.opts3 button', body).forEach(x => x.disabled = true); In4Lesson.next(body, () => { i++; draw(); }, i === R.length - 1); }
       else { b.classList.add('n'); b.disabled = true; miss = true; api.sfx.bad(); }
     });
   };
   draw();
-});
+};
+
+/* ===== 1. Що скаже програма: input, плюс і кома ===== */
+In4Lesson.game('g3-input', guess([
+  { code: `name = input('Як тебе звати? ')\nprint('Привіт,', name)`, ins: ['Оля'], o: ['Привіт, Оля', 'Привіт, name', "Привіт, 'Оля'"], e: '<code>input()</code> повертає те, що ввели, і воно лежить у змінній <code>name</code>.' },
+  { code: `name = input('Як тебе звати? ')\nprint('Привіт, ' + name + '!')`, ins: ['Оля'], o: ['Привіт, Оля!', 'Привіт, Оля !', 'Привіт, + Оля + !'], e: 'Плюс склеює тексти впритул, тому перед знаком оклику немає пробілу.' },
+  { code: `city = input('Твоє місто? ')\nprint('city')`, ins: ['Одеса'], o: ['city', 'Одеса', 'Помилка'], e: 'У лапках <code>city</code> — просто текст, а не змінна.' },
+  { code: `age = input('Скільки тобі років? ')\nprint('Тобі', age, 'років')`, ins: ['12'], o: ['Тобі 12 років', 'Тобі12років', 'Тобі age років'], e: 'Кома сама ставить пробіли між частинами.' },
+  { code: `word = input('Слово: ')\nprint(word + word)`, ins: ['мур'], o: ['мурмур', 'мур мур', 'мур + мур'], e: 'Плюс склеює без пробілу: мурмур.' },
+  { code: `a = input('Перше: ')\nb = input('Друге: ')\nprint(b, a)`, ins: ['сонце', 'місяць'], o: ['місяць сонце', 'сонце місяць', 'b a'], e: 'Дивись на порядок у дужках: спершу <code>b</code>, потім <code>a</code>.' },
+  { code: `a = input('Перше число: ')\nb = input('Друге число: ')\nprint(a + b)`, ins: ['2', '3'], o: ['23', '5', '2 3'], e: '<code>input()</code> завжди дає текст, а тексти плюс склеює: "2" і "3" стали "23".' }
+], 'Програма запускається, а людина вводить дані. Що побачить людина в останньому рядку?'));
 
 /* ===== 2. Коробки-змінні: розклади значення за типами на швидкість ===== */
 In4Lesson.game('g3-boxes', (body, api) => {
   const POOL = [
-    ['7', 'int'], ['-15', 'int'], ['2026', 'int'], ['0', 'int'], ['3.14', 'float'], ['-0.5', 'float'], ['7.0', 'float'],
-    ["'7'", 'str'], ['"Привіт"', 'str'], ["''", 'str'], ['"3.14"', 'str'], ["'True'", 'str'],
-    ['input()', 'str'], ['int("12")', 'int'], ['float(5)', 'float'], ['str(42)', 'str'], ['7 / 2', 'float'], ['8 / 2', 'float'], ['7 // 2', 'int'],
-    ['7 % 2', 'int'], ['2 ** 3', 'int'], ['"5" + "5"', 'str'], ['5 + 0.0', 'float'], ['"ha" * 3', 'str'], ['round(2.7)', 'int'], ['abs(-3)', 'int'], ['int(input())', 'int']
+    ['7', 'int'], ['-15', 'int'], ['2026', 'int'], ['0', 'int'], ['25', 'int'], ['-3', 'int'], ['1000', 'int'], ['42', 'int'],
+    ['3.14', 'float'], ['-0.5', 'float'], ['7.0', 'float'], ['4.5', 'float'], ['0.1', 'float'], ['-2.5', 'float'], ['10.0', 'float'], ['99.9', 'float'],
+    ["'7'", 'str'], ['"Привіт"', 'str'], ['"3.14"', 'str'], ["'кіт'", 'str'], ['"25"', 'str'], ['"4.5"', 'str'], ["'Python'", 'str'], ['"0"', 'str']
   ];
   const BINS = [['str', 'Текст', '#f2559b'], ['int', 'Ціле', '#3a5ff0'], ['float', 'Дробове', '#b89cf7']];
-  body.innerHTML = `<p class="rules">Значення падають згори. Натискай на коробку з правильним типом, поки картка не впала! 3 життя, 20 карток — і швидкість росте. Хитрі картки — вирази: визнач тип <b>результату</b>.</p>
+  body.innerHTML = `<p class="rules">Значення падають згори. Натискай на коробку з правильним типом, поки картка не впала! 3 життя, 20 карток — і швидкість росте. Є лапки — це <b>текст</b>. Є крапка без лапок — <b>дробове</b>.</p>
     <div class="boxes"><div class="sky"><div class="card3"></div><div class="hudb"><span class="lv">❤❤❤</span><span class="sc">0 / 20</span></div></div>
     <div class="bins">${BINS.map(([t, n, c]) => `<button type="button" data-t="${t}" style="--c:${c}"><b>${t}</b><small>${n}</small></button>`).join('')}</div></div>
     <div class="row3"><button class="gbtn" type="button" id="bxGo">▶︎ Почати</button></div><p class="ex" hidden></p>`;
@@ -73,37 +75,17 @@ In4Lesson.game('g3-boxes', (body, api) => {
   $('#bxGo', body).onclick = () => { deck = shuffle(POOL.slice()); n = 0; lives = 3; right = 0; speed = .32; running = true; $('#bxGo', body).hidden = true; $('.ex', body).hidden = true; hudu(); show(); };
 });
 
-/* ===== 3. Піцерія: // і % ===== */
-In4Lesson.game('g3-pizza', (body, api) => {
-  const R = [[8, 3], [12, 5], [10, 2], [7, 4], [16, 6], [9, 9], [11, 4], [6, 8]];
-  let i = 0, errs = 0, each = 0, left = 0;
-  const draw = () => {
-    if (i >= R.length) { const st = errs === 0 ? 3 : errs <= 2 ? 2 : 1;
-      body.innerHTML = `<p class="rules" style="font-size:18px">Усі замовлення виконано! Помилок: <b>${errs}</b></p><button class="gbtn alt" type="button">↺ Ще зміна</button>`;
-      $('button', body).onclick = () => { i = 0; errs = 0; draw(); }; api.finish(st, R.length * 10 - errs * 5); return; }
-    const [s, f] = R[i]; each = 0; left = 0;
-    body.innerHTML = `<p class="rules">Замовлення ${i + 1}/${R.length}: піца на <b>${s} шматків</b>, друзів — <b>${f}</b>. Кожному порівну, цілими шматками. Скільки отримає кожен і скільки залишиться?</p>
-      <div class="piz"><svg viewBox="-110 -110 220 220" class="pz">${Array.from({ length: s }, (_, k) => { const a0 = k / s * Math.PI * 2 - Math.PI / 2, a1 = (k + 1) / s * Math.PI * 2 - Math.PI / 2;
-        return `<path data-k="${k}" d="M0 0 L${(100 * Math.cos(a0)).toFixed(1)} ${(100 * Math.sin(a0)).toFixed(1)} A100 100 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${(100 * Math.cos(a1)).toFixed(1)} ${(100 * Math.sin(a1)).toFixed(1)} Z" fill="#ffc928" stroke="#d98b1a" stroke-width="3"/><circle cx="${(60 * Math.cos((a0 + a1) / 2)).toFixed(1)}" cy="${(60 * Math.sin((a0 + a1) / 2)).toFixed(1)}" r="${Math.min(12, 70 / s + 4)}" fill="#e0245e" data-k="${k}"/>`; }).join('')}</svg>
-      <div class="plates">${Array.from({ length: f }, (_, k) => `<div class="plate"><span>🙂</span><b>0</b></div>`).join('')}</div></div>
-      <div class="ans"><label>Кожному <code>${s} // ${f}</code> = <span class="stp"><button type="button" data-d="e-">−</button><b id="pe">0</b><button type="button" data-d="e+">+</button></span></label>
-      <label>Залишок <code>${s} % ${f}</code> = <span class="stp"><button type="button" data-d="l-">−</button><b id="pl">0</b><button type="button" data-d="l+">+</button></span></label>
-      <button class="gbtn" type="button" id="pzGo">Роздати 🍕</button></div><p class="ex" hidden></p>`;
-    $$('.stp button', body).forEach(b => b.onclick = () => { const d = b.dataset.d; if (d[0] === 'e') each = Math.max(0, each + (d[1] === '+' ? 1 : -1)); else left = Math.max(0, left + (d[1] === '+' ? 1 : -1)); $('#pe', body).textContent = each; $('#pl', body).textContent = left; api.sfx.tick(); });
-    $('#pzGo', body).onclick = () => {
-      const E = Math.floor(s / f), Lf = s % f;
-      if (each === E && left === Lf) {
-        $('#pzGo', body).disabled = true; api.sfx.ok();
-        // анімація роздачі
-        const plates = $$('.plate', body); let k = 0;
-        for (let r = 0; r < E; r++) for (let p = 0; p < f; p++) { const kk = k++; setTimeout(() => { $$(`[data-k="${kk}"]`, body).forEach(x => x.style.opacity = .12); const b = $('b', plates[p]); b.textContent = +b.textContent + 1; plates[p].animate([{ transform: 'scale(1.15)' }, { transform: 'none' }], 200); }, 120 * kk); }
-        setTimeout(() => { $('.ex', body).hidden = false; $('.ex', body).innerHTML = `✓ <code>${s} // ${f} = ${E}</code> — по ${E} кожному, <code>${s} % ${f} = ${Lf}</code> — ${Lf ? Lf + ' шм. лишилось кухарю 😋' : 'нічого не лишилось'}.`; }, 120 * k + 100);
-        setTimeout(() => { i++; draw(); }, 120 * k + 2300);
-      } else { errs++; api.sfx.bad(); $('.ex', body).hidden = false; $('.ex', body).innerHTML = `✗ Не сходиться: ${each} × ${f} + ${left} = ${each * f + left}, а шматків ${s}. ${each * f > s ? 'Стільки шматків немає!' : left >= f ? 'Залишок не може бути ≥ кількості друзів — роздай ще по шматку!' : 'Спробуй ще.'}`; }
-    };
-  };
-  draw();
-});
+/* ===== 3. Що виведе програма: усі арифметичні дії ===== */
+In4Lesson.game('g3-calc', guess([
+  { code: 'print(7 + 3)', o: ['10', '73', '7 + 3'], e: 'Без лапок це числа, тож Python їх додає.' },
+  { code: 'print("7" + "3")', o: ['73', '10', 'Помилка'], e: 'У лапках тексти, а тексти плюс склеює.' },
+  { code: 'print(10 - 4)', o: ['6', '14', '10 - 4'], e: 'Мінус віднімає: 10 − 4 = 6.' },
+  { code: 'print(4 * 3)', o: ['12', '7', '43'], e: 'Зірочка — це множення: 4 · 3 = 12.' },
+  { code: 'print(8 / 2)', o: ['4.0', '4', '0'], e: 'Ділення <code>/</code> <b>завжди</b> дає float, навіть коли ділиться націло: 4.0, а не 4.' },
+  { code: 'print(17 // 5)', o: ['3', '3.4', '2'], e: '<code>//</code> — ціла частина: 5 вміщується в 17 рівно 3 рази.' },
+  { code: 'print(17 % 5)', o: ['2', '3', '3.4'], e: '<code>%</code> — залишок: 17 − 15 = 2.' },
+  { code: 'print(2 ** 3)', o: ['8', '6', '23'], e: 'Дві зірочки — степінь: 2 · 2 · 2 = 8.' }
+], 'Що виведе програма?'));
 
 /* ===== 4. Порядок дій: натискай операції в тому порядку, як рахує Python ===== */
 In4Lesson.game('g3-order', (body, api) => {
@@ -143,14 +125,15 @@ In4Lesson.game('g3-order', (body, api) => {
 
 /* ===== 5. Квіз ===== */
 In4Lesson.game('g3-quiz', (body, api) => In4Lesson.quiz(body, api, [
-  { q: 'Що повертає <code>input()</code>?', o: ['Завжди текст (str)', 'Число, якщо ввели цифри', 'Нічого'], a: 0, e: 'Навіть «5» з клавіатури — це рядок "5".' },
-  { q: 'Як отримати ціле число з клавіатури?', o: ['<code>input(int)</code>', '<code>int(input())</code>', '<code>input() + 0</code>'], a: 1 },
-  { q: 'Чому дорівнює <code>17 // 5</code>?', o: ['3.4', '3', '2'], a: 1, e: '// — ціла частина від ділення.' },
-  { q: 'Чому дорівнює <code>17 % 5</code>?', o: ['2', '3', '3.4'], a: 0, e: '% — залишок: 17 = 5·3 + 2.' },
-  { q: 'Що виведе <code>print(2 + 3 * 2 ** 2)</code>?', o: ['100', '14', '20'], a: 1, e: 'Спершу 2**2 = 4, потім 3·4 = 12, потім 2 + 12.' },
-  { q: 'Яка дія виконується першою в <code>(4 + 2) * 3</code>?', o: ['Множення', 'Додавання в дужках', 'Зліва направо'], a: 1 },
-  { q: 'Що зробить <code>x += 5</code>?', o: ['Порівняє x з 5', 'Збільшить x на 5', 'Створить змінну "x+5"'], a: 1, e: 'Це те саме, що x = x + 5.' },
-  { q: 'Що виведе <code>print(round(3.567, 1))</code>?', o: ['3.5', '3.6', '4'], a: 1 },
-  { q: 'Що виведе <code>print(abs(-8) + 2)</code>?', o: ['-6', '10', '-10'], a: 1, e: 'abs — модуль числа: |−8| = 8.' }
+  { q: 'Що повертає <code>input()</code>?', o: ['Завжди текст (str)', 'Число, якщо ввели цифри', 'Нічого'], a: 0, e: 'Навіть 5 з клавіатури — це текст "5".' },
+  { q: 'Як отримати ціле число з клавіатури?', o: ['<code>input(int)</code>', '<code>int(input())</code>', '<code>input() + 0</code>'], a: 1, e: 'Спершу <code>input()</code> питає, потім <code>int()</code> робить із тексту число.' },
+  { q: 'Що виведе <code>print(10 / 2)</code>?', o: ['5', '2', '5.0'], a: 2, e: 'Ділення <code>/</code> <b>завжди</b> дає float: 5.0.' },
+  { q: 'Який тип у результату <code>6 / 3</code>?', o: ['float', 'int', 'str'], a: 0, e: '6 / 3 = 2.0. Ціле число дала б дія <code>//</code>.' },
+  { q: 'Людина ввела 5. Що виведе код?<br><code>a = input()</code><br><code>print(a + a)</code>', o: ['10', '55', 'Помилка'], a: 1, e: 'Без <code>int()</code> це текст, тож "5" і "5" склеїлись.' },
+  { q: 'Людина ввела 5. Що виведе код?<br><code>a = int(input())</code><br><code>print(a + a)</code>', o: ['10', '55', '5.0'], a: 0, e: '<code>int()</code> зробив число, тому тепер плюс додає.' },
+  { q: 'Чому дорівнює <code>248 // 10</code>?', o: ['8', '24.8', '24'], a: 2, e: 'Один нуль, тож відрізаємо одну цифру з кінця.' },
+  { q: 'Чому дорівнює <code>20 % 6</code>?', o: ['2', '3', '3.3'], a: 0, e: '% — залишок: 20 = 6·3 + 2.' },
+  { q: 'Що виведе <code>print(2 + 3 * 2 ** 2)</code>?', o: ['100', '14', '20'], a: 1, e: 'Спершу 2 ** 2 = 4, потім 3 · 4 = 12, потім 2 + 12.' },
+  { q: 'Яка дія виконується першою в <code>(4 + 2) * 3</code>?', o: ['Множення', 'Додавання в дужках', 'Зліва направо'], a: 1, e: 'Дужки завжди перші.' }
 ]));
 })();

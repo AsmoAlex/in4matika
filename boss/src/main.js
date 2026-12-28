@@ -2,7 +2,7 @@
 import { Stage, THREE, rnd, clamp, damp, lerp, ease } from '../../lab/src/engine.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Crab } from './crab.js'; import { Arena, Fx } from './arena.js'; import { audio } from './audio.js';
-import { PICK, GAP, COMBO, CODE, FINAL } from './tasks.js'; import * as check from './check.js'; import { net, claim, stat, token, uuid, load } from './net.js';
+import { PICK, GAP, COMBO, CODE, FINAL } from './tasks.js'; import * as check from './check.js'; import { net, claim, stat, token, uuid, load, LEVEL, floorXp, needPrep } from './net.js';
 const $ = (s, r = document) => r.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { sin, cos, PI, max, min } = Math;
 const touch = matchMedia('(pointer:coarse)').matches, HEARTS = 5;
 const WAVES = [
@@ -196,7 +196,9 @@ let mut = 3; function mutter(dt) { if ((mut -= dt) < 0) { mut = rnd(3.2, 6); aud
 function pause() { if (paused || !F || !$('#bfPanel').hidden || el.hidden) return; paused = true; audio.stop(); stage.paused = true; stage.running = false; audio.hold(); panel('<h2>Пауза</h2><div class="bt"><button type="button" class="go" data-a="resume">До бою</button><button type="button" data-a="again">Спочатку</button><button type="button" data-a="exit">Вийти</button></div>'); }
 function resume() { hidePanel(); paused = false; stage.paused = false; stage.running = true; stage.last = 0; stage.raf = requestAnimationFrame(stage.loop); audio.unhold(); const i = $('#bfCard input,#bfCard textarea'); i && !$('#bfCard').hidden && i.focus({ preventScroll: true }); }
 function exit() { run++; audio.stop(); alive && alive.stop && alive.stop(); alive = null; stage && stage.stop(); F = null; hidePanel(); el.hidden = true; paused = false; audio.cutMusic(.4); document.documentElement.classList.remove('fighting'); }
-const ACT = { resume, exit, home, cut: cutscene, again: () => fight(0, true), cont: () => { S.cont++; fight(S.w, true, true); } };
+/* здобув 4 рівень у цьому бою — спершу вікно «Розблоковано весь контент!», потім катсцена */
+const afterWin = () => { stage && stage.stop(); if (!(window.In4Shell && In4Shell.level4 && In4Shell.level4({ sound: audio.on, onClose: cutscene }))) cutscene(); };
+const ACT = { resume, exit, home, cut: afterWin, again: () => fight(0, true), cont: () => { S.cont++; fight(S.w, true, true); } };
 /* годинник картки йде разом зі сценою */
 let lt = 0; (function clock(n) { requestAnimationFrame(clock); const dt = min(.25, (n - lt) / 1000 || 0); lt = n; if (alive && alive.tick && !paused && !document.hidden) alive.tick(dt); if (!el.hidden && $('#bfPanel').hidden && !document.hidden) act += dt; })(0);
 addEventListener('keydown', e => { if (el.hidden) return; if (e.key === 'Escape') return paused ? resume() : pause(); if (paused || !alive || !alive.key || /INPUT|TEXTAREA/.test(e.target.tagName)) return; alive.key(e); });
@@ -204,7 +206,13 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 if (window.visualViewport) { const f = () => { const v = visualViewport, k = max(0, innerHeight - v.height - v.offsetTop), c = $('#bfCard'), on = k > 120 && !el.hidden; el.classList.toggle('kb', on); c.style.bottom = on ? k + 8 + 'px' : ''; }; visualViewport.addEventListener('resize', f); visualViewport.addEventListener('scroll', f); }
 $('#bfP').onclick = pause; const snd = () => { document.querySelectorAll('[data-snd]').forEach(b => { b.classList.toggle('off', !audio.on); b.setAttribute('aria-pressed', audio.on); }); }; document.querySelectorAll('[data-snd]').forEach(b => { b.onclick = () => { audio.toggle(); snd(); if (cutV) cutV.muted = !audio.on; }; }); snd();
 /* сторінка перед боєм */
-$('#start').onclick = () => { audio.wake(); fight(0); }; document.querySelectorAll('[data-from]').forEach(b => { b.onclick = () => { audio.wake(); fight(+b.dataset.from, true, false, true); }; }); $('#calm').onchange = e => { CALM = e.target.checked ? 1.6 : 1; }; $('#track').onchange = e => { const f = e.target.files[0]; if (f) { audio.setTrack(URL.createObjectURL(f)); $('#trackN').textContent = f.name; } }; $('#bdg').innerHTML = BADGE(120); check.ready();
+/* нижче 3 рівня — порада підготуватися. Це не заборона: у бій можна йти одразу */
+function warn() {
+  const n = floorXp(LEVEL) - net.me.xp, l = net.todo || []; el.hidden = false; document.documentElement.classList.add('fighting');
+  panel(`<h2 class="wn">Краб поки що сильніший за тебе</h2><p>Радимо спершу взяти ${LEVEL} рівень. Тобі бракує <b>${n} XP</b>.</p>${l.length ? `<p>Ще не пройдено:</p><ul class="td">${l.map(x => `<li><a href="${x.url}">${x.name}</a></li>`).join('')}</ul>` : ''}<div class="bt"><button type="button" class="go" data-a="prep">Підготуватися</button><button type="button" data-a="dare">Усе одно в бій</button></div>`);
+}
+ACT.prep = () => { location.href = net.todo && net.todo.length ? net.todo[0].url : './'; }; ACT.dare = () => fight(0);
+$('#start').onclick = () => { audio.wake(); needPrep() ? warn() : fight(0); }; document.querySelectorAll('[data-from]').forEach(b => { b.onclick = () => { audio.wake(); fight(+b.dataset.from, true, false, true); }; }); $('#calm').onchange = e => { CALM = e.target.checked ? 1.6 : 1; }; $('#track').onchange = e => { const f = e.target.files[0]; if (f) { audio.setTrack(URL.createObjectURL(f)); $('#trackN').textContent = f.name; } }; $('#bdg').innerHTML = BADGE(120); check.ready();
 /* рядок під кнопкою: гостю — увійти, переможцю — його рекорд */
 net.onChange = () => {
   const p = $('#rec'), b = net.best; let adm = false; try { adm = !!localStorage.getItem('in4.admin'); } catch {}

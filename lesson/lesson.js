@@ -221,6 +221,12 @@ function mountGame(el) {
 }
 
 /* ---------- квіз ---------- */
+/* пояснення лишається на екрані, доки учень сам не натисне «Далі» */
+function next(body, go, last) {
+  const d = document.createElement('div'); d.className = 'gnext'; d.innerHTML = `<button class="gbtn" type="button">${last ? 'Завершити' : 'Далі →'}</button>`;
+  const b = $('button', d); b.onclick = () => { b.disabled = true; go(); }; body.appendChild(d); b.focus({ preventScroll: true });
+  const r = d.getBoundingClientRect(), low = innerHeight - 96; if (r.bottom > low) scrollBy({ top: r.bottom - low, behavior: 'smooth' });
+}
 function quiz(body, api, qs) {
   let i = 0, right = 0, firstTry = true;
   const draw = () => {
@@ -232,7 +238,7 @@ function quiz(body, api, qs) {
     $$('.opts button', body).forEach(b => b.onclick = () => {
       const k = +b.dataset.k;
       if (k === q.a) { b.classList.add('y'); api.sfx.ok(); if (firstTry) right++; $('.ex', body).hidden = false; $('.ex', body).innerHTML = '✓ ' + (q.e || 'Правильно!');
-        $$('.opts button', body).forEach(x => x.disabled = true); setTimeout(() => { i++; draw(); }, 1400); }
+        $$('.opts button', body).forEach(x => x.disabled = true); next(body, () => { i++; draw(); }, i === qs.length - 1); }
       else { b.classList.add('n'); api.sfx.bad(); firstTry = false; b.disabled = true; }
     });
   };
@@ -345,7 +351,7 @@ function reveal() {
 
 window.In4Lesson = {
   game(id, fn) { games[id] = fn; },
-  quiz, runPy, sfx, toast, esc,
+  quiz, next, runPy, sfx, toast, esc,
   init(cfg) {
     L = cfg;
     if (!document.querySelector('link[data-in4r]')) document.head.insertAdjacentHTML('beforeend', `<link rel="stylesheet" data-in4r href="${ROOT}lesson/reward.css">`);

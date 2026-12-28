@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Урок 4 · input() і арифметика — in4матика</title>
-<meta name="description" content="Урок 4: програма питає й рахує. input(), int() і float(), арифметичні оператори, // і %, порядок дій — з іграми «Коробки-змінні» і «Піцерія».">
+<meta name="description" content="Урок 4: програма питає й рахує. input(), int() і float(), арифметичні оператори, // і %, порядок дій — з іграми й тестами.">
 <link rel="canonical" href="https://in4matika.org.ua/urok-03.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="in4матика">
@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;900&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="code/lib/codemirror.css">
-<link rel="stylesheet" href="lesson/lesson.css?v=18">
+<link rel="stylesheet" href="lesson/lesson.css?v=19">
 <style>
 /* Що скаже програма */
 .chat{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -33,6 +33,7 @@
 .cc{margin:0;background:#f6f7ff;border-radius:16px;padding:14px 16px;font:500 15px/1.6 var(--mono);white-space:pre-wrap;color:var(--ink)}
 .next [data-lesson].closed{display:none}
 .sh{background:var(--ink);color:#e8ebff;border-radius:16px;padding:14px 16px;font:500 15px/1.7 var(--mono);min-height:120px}
+.sh.one{min-height:0}.card3:empty{display:none}
 .sh .ty{color:var(--lime)}.sh .ty::after{content:"▍";animation:bl 1s steps(1) infinite}
 .sh .q{color:var(--gold);font-weight:700}
 @keyframes bl{50%{opacity:0}}
@@ -56,35 +57,43 @@
 .bins button b{font:900 clamp(18px,3vw,26px) var(--mono)}.bins button small{font-weight:800;font-size:12px;opacity:.85}
 .bins button:active{filter:brightness(1.15)}
 .row3{display:flex;justify-content:center;margin-top:14px}
-/* Піцерія */
-.piz{display:flex;gap:20px;align-items:center;flex-wrap:wrap;justify-content:center}
-.pz{width:min(220px,60vw);filter:drop-shadow(0 6px 0 rgba(0,0,0,.15))}.pz path,.pz circle{transition:opacity .25s}
-.plates{display:flex;flex-wrap:wrap;gap:8px;max-width:360px;justify-content:center}
-.plate{width:64px;height:64px;border-radius:50%;background:#fff;border:3px solid var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:20px;line-height:1}
-.plate b{font:900 15px var(--disp);color:var(--blue)}
-.ans{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;margin-top:16px;font-weight:800}
-.ans label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
-.stp{display:inline-flex;align-items:center;background:var(--soft);border-radius:999px;padding:3px}
-.stp button{width:38px;height:38px;border-radius:50%;background:#fff;font:900 20px var(--disp)}
-.stp b{min-width:36px;text-align:center;font:900 20px var(--disp)}
+/* Картка / завжди float */
+.warn{background:var(--gold);color:var(--ink);border-radius:30px;border:4px solid var(--ink);box-shadow:0 10px 0 var(--ink);padding:clamp(20px,4vw,40px);margin-top:26px}
+.warn h3{font:900 clamp(24px,5vw,54px)/1.05 var(--disp);text-transform:uppercase;letter-spacing:-.02em}
+.warn h3 b{display:inline-block;background:var(--ink);color:var(--lime);border-radius:.3em;padding:.02em .28em .1em}
+.warn .ex2{display:flex;flex-wrap:wrap;gap:12px;margin:20px 0 16px}
+.warn .ex2 span{background:#fff;border-radius:18px;padding:12px 18px;font:700 clamp(18px,3.2vw,30px)/1.2 var(--mono)}
+.warn .ex2 em{font-style:normal;color:#d0276f}.warn .ex2 small{font:700 .62em "Manrope";color:#5b6385;margin-left:.6em}
+.warn p{font-weight:700;font-size:clamp(16px,1.9vw,20px)}
+.warn code{background:rgba(255,255,255,.6)}
+/* Повторення */
+.memo{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:28px}
+@media(max-width:860px){.memo{grid-template-columns:1fr}}
+.memo .card pre{margin:0 0 12px;background:var(--ink);color:#fff;border-radius:16px;padding:14px 16px;font:700 16px/1.6 var(--mono);white-space:pre-wrap}
+.memo pre i{font-style:normal;color:#8a92b2}.memo pre b{color:var(--lime)}
+.memo p{font-weight:600}
 /* Порядок дій */
 .expr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;font:700 clamp(22px,4vw,36px) var(--mono);padding:18px 6px}
 .expr .op{min-width:52px;height:56px;border-radius:14px;background:var(--lime);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);font:inherit}
 .expr .op.n{background:#ffd0c4;animation:shake .4s}.expr .op.y{background:var(--blue);color:#fff}
 .expr .merge{transition:.4s;opacity:.3;transform:scale(.7)}
 .expr .br{color:#9aa3c7}
-/* таблиця операторів */
-.ops{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:22px}
-.ops div{background:#fff;border-radius:20px;padding:14px;box-shadow:0 6px 0 rgba(0,0,0,.12)}
-.ops b{display:block;font:900 30px var(--mono);color:var(--blue)}
-.ops code{background:none;padding:0;font-size:15px}
-.ops small{display:block;font-weight:700;color:#5b6385;margin-top:4px}
+/* картки операторів: натиск показує приклад */
+.ops{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-top:14px}
+.ops button{text-align:left;background:#fff;color:var(--ink);border-radius:20px;padding:14px;min-height:150px;box-shadow:0 6px 0 rgba(0,0,0,.18);display:flex;flex-direction:column;gap:8px;transition:transform .15s,background .2s}
+.ops button:active{transform:translateY(3px)}
+.ops b{font:900 34px/1.1 var(--mono);color:var(--blue)}
+.ops .d{font-weight:700;color:#5b6385;line-height:1.35}
+.ops .p{display:none;gap:8px}
+.ops .p code{background:none;padding:0;font-size:16px;line-height:1.35;overflow-wrap:anywhere}
+.ops button[aria-expanded=true]{background:var(--lime)}.ops button[aria-expanded=true] .d{display:none}.ops button[aria-expanded=true] .p{display:grid}
+.ophint{margin-top:26px;font-weight:800}
 </style>
 <link rel="stylesheet" href="site/shell.css?v=25">
 </head>
 <body data-lesson="urok3">
 <script src="site/gate.js?v=1"></script>
-<script src="site/shell.js?v=27" data-page="urok3"></script>
+<script src="site/shell.js?v=28" data-page="urok3"></script>
 <header class="hud hud-l">
   <a class="logo" href="index.html" aria-label="in4матика — на головну">in<b>4</b></a>
   <span class="ttl">Урок 4 · input() і арифметика</span>
@@ -98,11 +107,25 @@
   <div class="wrap">
     <h1>Програма <em>питає</em><br>і рахує</h1>
     <p class="sub">Урок 4 · Тема 18 «Основні команди. Робота зі змінними» · підручник, с. 162–165</p>
-    <nav class="plan" aria-label="План уроку"><a href="#input">input()</a><a href="#types">Типи й перетворення</a><a href="#arith">Арифметика</a><a href="#pizza">// і %</a><a href="#order">Порядок дій</a><a href="#short">x += 1</a><a class="g" href="#quiz">Квіз</a></nav>
+    <nav class="plan" aria-label="План уроку"><a href="#repeat">Повторення</a><a href="#input">input()</a><a href="#types">Типи й перетворення</a><a href="#arith">Арифметика</a><a href="#parts">// і %</a><a href="#order">Порядок дій</a><a class="g" href="#quiz">Квіз</a></nav>
     <div class="stage"></div>
   </div>
-  <div class="sc-t" style="--c:#fff"></div>
+  <div class="sc-t" style="--c:var(--vio)"></div>
 </header>
+
+<section class="s-vio" id="repeat">
+  <div class="wrap">
+    <span class="kick">Повторення · 2 хвилини</span>
+    <h2 class="h rv">Згадаймо <em style="--c:#fff">головне</em></h2>
+    <div class="memo">
+      <div class="card rv"><h3>Вивести текст</h3><pre>print(<b>"Текст"</b>)</pre><p>Текст завжди в лапках. Крапка з комою в кінці не потрібна.</p></div>
+      <div class="card rv"><h3>Створити змінну</h3><pre>name = <b>"Оля"</b>
+age = <b>12</b></pre><p>Ім’я, знак <code>=</code>, значення. Текст у лапках, число без лапок.</p></div>
+      <div class="card rv"><h3>Вивести змінну</h3><pre>print(name)  <i># Оля</i>
+print(<b>"name"</b>)  <i># name</i></pre><p>Без лапок Python бере значення змінної, а в лапках бачить просто текст.</p></div>
+    </div>
+  </div>
+</section>
 
 <section class="grid" id="input">
   <div class="wrap">
@@ -119,6 +142,13 @@
 print('Привіт, ' + name + '!')
 print('Радий знайомству,', name)</textarea></div></div>
     </div>
+    <div class="card rv" style="margin-top:26px"><h3>Плюс чи кома?</h3>
+      <div class="tw"><table class="t"><tr><th>Знак</th><th>Код</th><th>На екрані</th></tr>
+        <tr><td>+</td><td><code>print('Привіт, ' + name + '!')</code></td><td>Привіт, Оля!</td></tr>
+        <tr><td>,</td><td><code>print('Привіт,', name)</code></td><td>Привіт, Оля</td></tr></table></div>
+      <div class="note"><b class="i">🧲</b><span><b>Плюс</b> склеює тексти впритул: пробіл і знак оклику додаєш сам. Склеїти текст із числом він не зможе.</span></div>
+      <div class="note"><b class="i">✂️</b><span><b>Кома</b> сама ставить пробіл і виводить усе підряд: і тексти, і числа.</span></div>
+    </div>
     <div class="game rv" data-game="g3-input"></div>
   </div>
 </section>
@@ -128,6 +158,7 @@ print('Радий знайомству,', name)</textarea></div></div>
     <span class="kick">Крок 2 · Текст чи число?</span>
     <h2 class="h rv">input() дає <em style="--c:var(--pink)">текст</em></h2>
     <p class="lead rv">Навіть якщо людина ввела <b>25</b>, програма отримає рядок <code>"25"</code>. Щоб рахувати, текст треба перетворити на число.</p>
+    <div class="note rv" style="background:#fff;margin-top:22px"><b class="i">⌨️</b><span><b>Чому так?</b> З клавіатури приходять просто символи. Python не вгадує, чи <code>25</code> — це вік, номер квартири чи частина пароля, тому завжди віддає текст. А <code>print()</code> нічого не перетворює: він лише показує те, що ти йому дав.</span></div>
     <div class="cols">
       <div class="card rv"><h3>Три функції-перетворювачі</h3>
         <div class="tw"><table class="t"><tr><th>Функція</th><th>Що робить</th><th>Приклад</th></tr>
@@ -143,7 +174,6 @@ print('Текст:', name)
 print('Ціле число:', age, '— через рік буде', age + 1)
 print('Дійсне число:', number)</textarea></div></div>
     </div>
-    <div class="note rv" style="background:#fff;margin-top:22px"><b class="i">🧪</b><span>Два числа в одному рядку: <code>a, b = map(int, input().split())</code> — введи «5 7» через пробіл. <code>split()</code> ділить рядок на шматки, а <code>map(int, …)</code> перетворює кожен на число. Детальніше — у старших класах.</span></div>
     <div class="game rv" data-game="g3-boxes"></div>
   </div>
 </section>
@@ -152,45 +182,50 @@ print('Дійсне число:', number)</textarea></div></div>
   <div class="wrap">
     <span class="kick">Крок 3 · Python-калькулятор</span>
     <h2 class="h rv">Арифметичні <em>оператори</em></h2>
+    <div class="warn rv"><h3>Ділення <b>/</b> завжди дає float!</h3>
+      <div class="ex2"><span>6 / 2 → <em>3.0</em><small>а не 3</small></span><span>7 / 2 → <em>3.5</em></span></div>
+      <p>Навіть якщо ділиться націло, у відповіді буде <code>.0</code>. Потрібне ціле число? Бери <code>//</code>: <code>6 // 2</code> → 3.</p></div>
+    <p class="ophint rv">👆 Натисни на картку, щоб побачити приклад</p>
     <div class="ops rv">
-      <div><b>+</b><code>7 + 4 = 11</code><small>додавання; для рядків — склеювання</small></div>
-      <div><b>−</b><code>7 - 4 = 3</code><small>віднімання</small></div>
-      <div><b>*</b><code>7 * 4 = 28</code><small>множення; рядок × n — повтор</small></div>
-      <div><b>/</b><code>7 / 4 = 1.75</code><small>ділення, завжди дає float</small></div>
-      <div><b>//</b><code>7 // 4 = 1</code><small>ціла частина від ділення</small></div>
-      <div><b>%</b><code>7 % 4 = 3</code><small>залишок від ділення</small></div>
-      <div><b>**</b><code>2 ** 3 = 8</code><small>піднесення до степеня</small></div>
+      <button type="button" aria-expanded="false"><b>+</b><span class="d">додавання; тексти склеює</span><span class="p"><code>5 + 3 → 8</code><code>&quot;Py&quot; + &quot;thon&quot; → Python</code></span></button>
+      <button type="button" aria-expanded="false"><b>-</b><span class="d">віднімання</span><span class="p"><code>10 - 4 → 6</code></span></button>
+      <button type="button" aria-expanded="false"><b>*</b><span class="d">множення; текст повторює</span><span class="p"><code>4 * 3 → 12</code><code>&quot;ха&quot; * 3 → хахаха</code></span></button>
+      <button type="button" aria-expanded="false"><b>/</b><span class="d">ділення, завжди дає float</span><span class="p"><code>7 / 2 → 3.5</code><code>6 / 2 → 3.0</code></span></button>
+      <button type="button" aria-expanded="false"><b>//</b><span class="d">ціла частина від ділення</span><span class="p"><code>7 // 2 → 3</code></span></button>
+      <button type="button" aria-expanded="false"><b>%</b><span class="d">залишок від ділення</span><span class="p"><code>7 % 2 → 1</code></span></button>
+      <button type="button" aria-expanded="false"><b>**</b><span class="d">піднесення до степеня</span><span class="p"><code>2 ** 3 → 8</code></span></button>
     </div>
     <div class="cols">
-      <div class="card rv"><h3>Ще дві корисні функції</h3>
-        <p><code>abs(x)</code> — модуль числа: <code>abs(-10)</code> → 10.</p>
-        <p><code>round(x)</code> — округлення до цілого, <code>round(x, 2)</code> — до двох знаків після крапки: <code>round(5.6789, 2)</code> → 5.68.</p>
+      <div class="card rv"><h3>Число чи текст?</h3>
+        <p><code>print(25 + 5)</code> → <b>30</b>. Це числа, тож Python їх додає.</p>
+        <p><code>print("25" + "5")</code> → <b>255</b>. Це тексти, тож Python їх склеює.</p>
+        <div class="note"><b class="i">💡</b><span>Саме тому після <code>input()</code> потрібен <code>int()</code>: інакше числа не додаються, а склеюються.</span></div>
       </div>
       <div class="rv"><div class="try"><textarea>print(7 + 4, 7 - 4, 7 * 4)
-print(7 / 4, 7 // 4, 7 % 4)
-print(2 ** 10)
-print(abs(-10), round(5.6789, 2))
-print('ha' * 3)</textarea></div></div>
+print(6 / 2, 6 // 2)
+print(7 // 2, 7 % 2)
+print(2 ** 3)
+print("ха" * 3)</textarea></div></div>
     </div>
   </div>
 </section>
 
-<section class="grid" id="pizza">
+<section class="grid" id="parts">
   <div class="wrap">
-    <span class="kick">Крок 4 · // і % на смачному прикладі</span>
-    <h2 class="h rv">Ділимо <em style="--c:var(--pink)">піцу</em></h2>
-    <p class="lead rv">10 шматків на 3 друзів: кожен отримає <code>10 // 3 = 3</code> шматки, і <code>10 % 3 = 1</code> залишиться. Ці два оператори завжди ходять у парі — і стануть у пригоді, коли треба розкласти число на цифри.</p>
-    <div class="cols">
-      <div class="card rv"><h3>Цифри числа</h3><p>Остання цифра — залишок від ділення на 10, а <code>// 10</code> «відрізає» її:</p>
-        <div class="note"><b class="i">🔢</b><span><code>357 % 10</code> → 7 · <code>357 // 10</code> → 35 · <code>357 // 100</code> → 3</span></div></div>
-      <div class="rv"><div class="try" data-input="357"><textarea>n = int(input('Тризначне число: '))
-a = n // 100
-b = n // 10 % 10
-c = n % 10
-print('Цифри:', a, b, c)
-print('Сума цифр:', a + b + c)</textarea></div></div>
+    <span class="kick">Крок 4 · // і %</span>
+    <h2 class="h rv">Ціла частина <em style="--c:var(--pink)">і залишок</em></h2>
+    <div class="cols" style="margin-top:22px">
+      <div class="card rv"><h3>Ділимо 10 на 3</h3>
+        <p><code>10 // 3</code> → <b>3</b>: скільки разів 3 повністю вміщується в 10.</p>
+        <p><code>10 % 3</code> → <b>1</b>: скільки залишилось.</p></div>
+      <div class="card rv"><h3>Скільки нулів, стільки цифр відрізаємо</h3>
+        <p><code>357 // 10</code> → <b>35</b>: один нуль, мінус одна цифра з кінця.</p>
+        <p><code>357 // 100</code> → <b>3</b>: два нулі, мінус дві цифри.</p></div>
     </div>
-    <div class="game rv" data-game="g3-pizza"></div>
+    <div class="rv" style="max-width:760px;margin:26px auto 0"><div class="try" data-input="357"><textarea>n = int(input('Введи число: '))
+print('Без останньої цифри:', n // 10)
+print('Без двох останніх:', n // 100)</textarea></div></div>
+    <div class="game rv" data-game="g3-calc"></div>
   </div>
 </section>
 
@@ -204,29 +239,10 @@ print('Сума цифр:', a + b + c)</textarea></div></div>
         <div class="note"><b class="i">💡</b><span>Сумніваєшся — став дужки. Вони не зашкодять, а читати стане легше.</span></div></div>
       <div class="rv"><div class="try"><textarea>print(2 + 3 * 4)
 print((2 + 3) * 4)
-x = 4.2 * (-7) - 9.3 / (5.8 - 8.9)
-print('Значення виразу:', round(x, 1))</textarea></div></div>
+print(10 - 2 ** 3)
+print(20 - 12 / 4)</textarea></div></div>
     </div>
     <div class="game rv" data-game="g3-order"></div>
-  </div>
-</section>
-
-<section class="s-lime" id="short">
-  <div class="wrap">
-    <span class="kick">Крок 6 · Пишемо коротше</span>
-    <h2 class="h rv">x += 1</h2>
-    <p class="lead rv">Коли змінна змінюється сама від себе, Python дозволяє скоротити запис. Пробілу між знаком дії та <code>=</code> не ставимо.</p>
-    <div class="cols">
-      <div class="card rv"><div class="tw"><table class="t"><tr><th>Довго</th><th>Коротко</th></tr>
-        <tr><td>x = x + 3</td><td><code>x += 3</code></td></tr><tr><td>x = x - 3</td><td><code>x -= 3</code></td></tr><tr><td>x = x * 3</td><td><code>x *= 3</code></td></tr>
-        <tr><td>x = x // 3</td><td><code>x //= 3</code></td></tr><tr><td>x = x % 3</td><td><code>x %= 3</code></td></tr><tr><td>x = x ** 3</td><td><code>x **= 3</code></td></tr></table></div></div>
-      <div class="rv"><div class="try"><textarea>score = 0
-score += 10   # зібрав монетку
-score += 10   # ще одну
-score *= 2    # подвоєння!
-score -= 5    # штраф
-print('Рахунок:', score)</textarea></div></div>
-    </div>
   </div>
 </section>
 
@@ -253,16 +269,17 @@ print('Рахунок:', score)</textarea></div></div>
 <script src="code/lib/skulpt.min.js"></script>
 <script src="code/lib/skulpt-stdlib.js"></script>
 <script src="practice/hints.js?v=25"></script>
-<script src="lesson/lesson.js?v=26"></script>
-<script src="lesson/urok-03.js?v=23"></script>
+<script src="lesson/lesson.js?v=27"></script>
+<script src="lesson/urok-03.js?v=24"></script>
 <script>
 In4Lesson.init({ lesson: 'urok3', games: [
   { id: 'g3-input', title: 'Що скаже програма', xp: 10, coins: 5, bonus3: 5 },
   { id: 'g3-boxes', title: 'Коробки-змінні', xp: 15, coins: 5, bonus3: 5 },
-  { id: 'g3-pizza', title: 'Піцерія // і %', xp: 15, coins: 5, bonus3: 5 },
+  { id: 'g3-calc', title: 'Що виведе програма?', xp: 15, coins: 5, bonus3: 5 },
   { id: 'g3-order', title: 'Порядок дій', xp: 10, coins: 5, bonus3: 5 },
-  { id: 'g3-quiz', title: 'Підсумковий квіз', xp: 10, coins: 5, bonus3: 5 }
+  { id: 'g3-quiz', title: 'Підсумковий квіз', xp: 25, coins: 10, bonus3: 5 }
 ]});
+document.querySelectorAll('.ops button').forEach(b => b.onclick = () => b.setAttribute('aria-expanded', b.getAttribute('aria-expanded') !== 'true'));
 </script>
 <script src="practice/state.js?v=24"></script>
 <script src="practice/track.js?v=2" data-kind="lesson" data-page="urok3"></script>

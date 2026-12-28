@@ -53,7 +53,7 @@ body{margin:0;background:var(--ink);color:#fff;font:600 17px/1.5 var(--ui);overf
 @media(prefers-reduced-motion:reduce){.hero *,#bf *{animation-duration:.01ms!important}#bf.gl #bfCv{animation:none}}
 
 /* на сайті: шапка лежить поверх першого екрана; під час бою все зайве сховано */
-.has-sh.sh-over body>.hero{border-top:0}#bf:not([hidden])~*{display:none!important}
+.has-sh.sh-over body>.hero{border-top:0}#bf:not([hidden])~*:not(.l4){display:none!important}
 
 /* катсцена на весь екран */
 #bfPanel.cut{padding:0;background:#000;overflow:hidden}#bfPanel.cut .in{position:absolute;inset:0;width:auto;padding:0;border:0;border-radius:0;background:#000;box-shadow:none;animation:none}.cv,.cv video{position:absolute;inset:0;width:100%;height:100%}.cv video{object-fit:contain;background:#000;transition:opacity .6s}.cv video.off{opacity:0;transition:none}
@@ -61,3 +61,4 @@ body{margin:0;background:var(--ink);color:#fff;font:600 17px/1.5 var(--ui);overf
 .sk{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));min-height:44px;padding:8px 18px;border:2px solid #7d8bc0;border-radius:12px;background:rgba(10,8,26,.7);font-weight:800}
 .me{margin:14px auto 0;max-width:46ch;text-align:center;font-weight:700;color:#c4cbe0;text-wrap:balance}.me a{color:var(--lime);text-underline-offset:3px;padding:10px 0}
 #bfPanel .cr{margin:0 0 16px;color:var(--lime);font-weight:700;text-wrap:balance}#bfPanel .cr b{white-space:nowrap}#bfPanel .cr.bad{color:#ffb4a8}
+#bfPanel h2.wn{font-size:clamp(25px,5.4vw,40px);line-height:1.08;letter-spacing:-.03em}.td{list-style:none;padding:0;margin:0 0 20px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.td a{display:block;background:#1f2743;border:2px solid #44507e;border-radius:14px;padding:11px 16px;color:#fff;font-weight:800;text-decoration:none}.td a:hover{border-color:var(--lime)}

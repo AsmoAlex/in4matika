@@ -11,16 +11,30 @@ async function rpc(fn, a) {
 export const token = () => get('in4.student');
 export const uuid = () => { if (crypto.randomUUID) return crypto.randomUUID(); const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128; const h = [...b].map(x => x.toString(16).padStart(2, '0')).join(''); return [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join('-'); };
 /* best: { xp, coins, wins } | null; known — база вже відповіла про цього учня */
-export const net = { best: null, known: false, onChange: () => {} };
+export const net = { me: null, todo: null, best: null, known: false, onChange: () => {} };
 /* черга окрема для кожного учня: на одному ПК грають кілька */
 const who = () => { try { return JSON.parse(get('in4.me')).id || null; } catch { return null; } };
 const pk = id => 'in4.boss.pend.' + id, pend = id => { try { return JSON.parse(get(pk(id)) || '[]'); } catch { return []; } }, save = (id, l) => put(pk(id), l.length ? JSON.stringify(l) : null);
-const seen = r => { net.best = r.best; net.known = true; if (window.In4Shell && r.me) window.In4Shell.set(r.me); net.onChange(); };
+const seen = r => { if (r.me) net.me = r.me; net.best = r.best; net.known = true; if (window.In4Shell && r.me) window.In4Shell.set(r.me); net.onChange(); };
 export async function load() {
   const t = token(); if (!t) { net.onChange(); return; }
-  try { const r = await rpc('student_boss', { p_token: t, p_boss: BOSS }); if (token() !== t) return; seen(r); if (r.open) await flush(r.me.id); } catch { net.onChange(); }
+  try { const r = await rpc('student_boss', { p_token: t, p_boss: BOSS }); if (token() !== t) return; seen(r); if (needPrep()) prep(t); if (r.open) await flush(r.me.id); } catch { net.onChange(); }
 }
 async function flush(id) { for (const q of pend(id)) { const r = await claim(q); if (!r.ok) break; } }
+/* радимо 3 рівень: до нього перед боєм показуємо, скільки бракує й що ще не пройдено */
+export const LEVEL = 3, floorXp = l => 50 * l * (l - 1), needPrep = () => !!net.me && net.me.level < LEVEL && !net.best;
+const PREP = [['urok1', 'Урок 1', 'urok-01.html'], ['pr17', 'Практична №17', 'praktychna-17.html', 1], ['lab1', 'Лабораторія 1.0', 'laboratoria-01.html'], ['urok3', 'Урок 4', 'urok-03.html']];
+async function prep(t) {
+  const l = await Promise.all(PREP.map(async ([id, name, url, task]) => {
+    try {
+      const r = await rpc(task ? 'student_tasks' : 'student_games', { p_token: t, p_lesson: id }); if (!r.lesson_open) return null;
+      if (!task) return r.games.some(g => !g.stars) ? { name, url } : null;
+      const left = r.tasks.filter(x => x.active && !x.done); if (!left.length) return null;
+      return left.every(x => /^hw/.test(x.id)) ? { name: 'ДЗ з практичної №17', url, hw: true } : { name, url };
+    } catch { return null; }
+  }));
+  if (token() === t) net.todo = l.filter(Boolean).sort((a, b) => !!a.hw - !!b.hw);
+}
 /* q: { run, hearts, hits, tries, conts, secs } → { ok, xp, coins, … } | { why: 'guest' | 'closed' | 'later' | 'err' } */
 export async function claim(q, n = 0) {
   const t = token(), id = who(); if (!t) return { why: 'guest' };
