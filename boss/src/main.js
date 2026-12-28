@@ -173,7 +173,10 @@ function cutscene() {
   const box = $('#bfPanel .cv'), ends = $('#bfPanel .ce'), sk = $('#bfPanel .sk'); box.append(v); sk.hidden = !cutSeen(); v.muted = !audio.on; v.currentTime = 0; el.focus({ preventScroll: true });
   const quit = () => { clearInterval(tick); removeEventListener('keydown', key, true); v.onended = v.onerror = null; };
   /* кінець: чорний кадр змінюється завмерлою датою, поверх неї — кнопки */
-  const end = full => { if (over) return; over = true; quit(); if (full) try { localStorage.setItem(cutKey(), '1'); } catch {} sk.hidden = true; v.pause(); v.classList.add('off'); if (v.readyState) { v.onseeked = () => { v.onseeked = null; v.classList.remove('off'); }; v.currentTime = +v.dataset.still; } ends.hidden = false; $('.go', ends).focus({ preventScroll: true }); };
+  const end = full => { if (over) return; over = true; quit(); if (full) try { localStorage.setItem(cutKey(), '1'); } catch {} sk.hidden = true; v.pause(); v.classList.add('off'); if (v.readyState) { v.onseeked = () => { v.onseeked = null; v.classList.remove('off'); }; v.currentTime = +v.dataset.still; } const fin = () => { if (id !== run || !box.isConnected) return; ends.hidden = false; $('.go', ends).focus({ preventScroll: true }); };
+    /* здобув 4 рівень у цьому бою: дата постоїть на екрані, потім замок, і лише тоді кнопки. Катсцену так не пропустити */
+    const sh = window.In4Shell; if (!sh || !sh.level4 || !sh.level4({ ask: true })) return fin();
+    setTimeout(() => { if (id !== run || !box.isConnected) return; if (!sh.level4({ sound: audio.on, robot: 'app/#bot', onClose: fin })) fin(); }, 1800); };
   const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (!sk.hidden) end(); } };
   /* якщо відео не вантажиться, учень не має застрягнути */
   let was = 0; const tick = setInterval(() => { if (id !== run || !box.isConnected) { quit(); v.pause(); return; } if (v.currentTime > was + .01) { was = v.currentTime; stall = 0; } else if (!document.hidden && ++stall > 16) sk.hidden = false; }, 500);
@@ -196,9 +199,7 @@ let mut = 3; function mutter(dt) { if ((mut -= dt) < 0) { mut = rnd(3.2, 6); aud
 function pause() { if (paused || !F || !$('#bfPanel').hidden || el.hidden) return; paused = true; audio.stop(); stage.paused = true; stage.running = false; audio.hold(); panel('<h2>Пауза</h2><div class="bt"><button type="button" class="go" data-a="resume">До бою</button><button type="button" data-a="again">Спочатку</button><button type="button" data-a="exit">Вийти</button></div>'); }
 function resume() { hidePanel(); paused = false; stage.paused = false; stage.running = true; stage.last = 0; stage.raf = requestAnimationFrame(stage.loop); audio.unhold(); const i = $('#bfCard input,#bfCard textarea'); i && !$('#bfCard').hidden && i.focus({ preventScroll: true }); }
 function exit() { run++; audio.stop(); alive && alive.stop && alive.stop(); alive = null; stage && stage.stop(); F = null; hidePanel(); el.hidden = true; paused = false; audio.cutMusic(.4); document.documentElement.classList.remove('fighting'); }
-/* здобув 4 рівень у цьому бою — спершу вікно «Розблоковано весь контент!», потім катсцена */
-const afterWin = () => { stage && stage.stop(); if (!(window.In4Shell && In4Shell.level4 && In4Shell.level4({ sound: audio.on, onClose: cutscene }))) cutscene(); };
-const ACT = { resume, exit, home, cut: afterWin, again: () => fight(0, true), cont: () => { S.cont++; fight(S.w, true, true); } };
+const ACT = { resume, exit, home, cut: cutscene, again: () => fight(0, true), cont: () => { S.cont++; fight(S.w, true, true); } };
 /* годинник картки йде разом зі сценою */
 let lt = 0; (function clock(n) { requestAnimationFrame(clock); const dt = min(.25, (n - lt) / 1000 || 0); lt = n; if (alive && alive.tick && !paused && !document.hidden) alive.tick(dt); if (!el.hidden && $('#bfPanel').hidden && !document.hidden) act += dt; })(0);
 addEventListener('keydown', e => { if (el.hidden) return; if (e.key === 'Escape') return paused ? resume() : pause(); if (paused || !alive || !alive.key || /INPUT|TEXTAREA/.test(e.target.tagName)) return; alive.key(e); });

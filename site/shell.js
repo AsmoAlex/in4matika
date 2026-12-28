@@ -172,7 +172,7 @@
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', ready) : ready();
 
   /* ---------- 4 рівень: один раз на учня (позначка в базі, students.level4_seen_at) ----------
-     Вікно чекає, доки учень закриє нагороду, скриню чи гру. Боссфайт показує його сам: In4Shell.level4({ onClose }) повертає true, якщо вікно відкрито. */
+     Вікно чекає, доки учень закриє нагороду, скриню чи гру. Боссфайт показує його сам, після катсцени: level4({ ask: true }) — чи чекає вікно, level4({ onClose }) — показати. */
   let l4 = false, l4id = null, l4t = 0;
   const l4load = () => window.In4Level4 ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = ROOT + 'site/level4.js?v=1'; s.onload = ok; s.onerror = no; document.head.append(s); });
   const busy = () => document.hidden || !!document.querySelector('#win.on,#login.on,.modal.on,.ub,.in4n-ov,.l4,#lg:not([hidden]),#bf:not([hidden])');
@@ -181,7 +181,7 @@
     l4t = setInterval(() => { if (!l4 || !me || me.id !== id) { l4 = false; if (!me || me.id !== id) l4id = null; return clearInterval(l4t); } calm = busy() ? 0 : calm + 1; if (calm > 2) level4({}); }, 400);
   }
   function level4(o) {
-    if (!l4 || !window.In4Level4) return false; l4 = false; clearInterval(l4t); const t = get(TK);
+    if (!l4 || !window.In4Level4) return false; if (o.ask) return true; l4 = false; clearInterval(l4t); const t = get(TK);
     In4Level4.show({ robot: o.onClose ? null : ROOT + 'app/#bot', onRobot: PAGE === 'me' ? () => { if (location.hash === '#bot') dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = 'bot'; } : null, ...o, onSeen: () => { if (t) rpc('student_level4_seen', { p_token: t }).catch(() => {}); } });
     return true;
   }
