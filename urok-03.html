@@ -31,7 +31,7 @@
 .chat{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:700px){.chat{grid-template-columns:1fr}}
 .cc{margin:0;background:#f6f7ff;border-radius:16px;padding:14px 16px;font:500 15px/1.6 var(--mono);white-space:pre-wrap;color:var(--ink)}
-.next [data-lesson].closed{display:none}
+.next .closed:not([href]){background:#2b2c39;color:#cfd5f5;cursor:default;transform:none;box-shadow:none}.next .closed:not([href])::before{content:"🔒"}
 .sh{background:var(--ink);color:#e8ebff;border-radius:16px;padding:14px 16px;font:500 15px/1.7 var(--mono);min-height:120px}
 .sh.one{min-height:0}.card3:empty{display:none}
 .sh .ty{color:var(--lime)}.sh .ty::after{content:"▍";animation:bl 1s steps(1) infinite}
@@ -256,8 +256,9 @@ print(20 - 12 / 4)</textarea></div></div>
 
 <section class="end">
   <div class="wrap">
-    <h2 class="h2">Далі — модулі <span style="color:var(--lime)">math</span> і <span style="color:var(--pink)">random</span></h2>
-    <div class="next"><a class="pill p-pink" data-lesson="boss1" href="boss-01.html">Урок 5 · Бос №1 →</a><a class="pill p-lime" href="urok-04.html">Урок 6 →</a><a class="pill" href="code/">🐍 Вільний редактор</a><a class="pill p-ink" style="border:2px solid #fff" href="index.html">← На головну</a></div>
+    <h2 class="h2">Далі — <span style="color:var(--pink)">бій з босом</span></h2>
+    <p class="lead" style="margin:16px auto 0">Краб-404 питатиме про все з уроків 1–4. Ти вже знаєш, що відповідати!</p>
+    <div class="next"><a class="pill p-pink" data-lesson="boss1" href="boss-01.html">Урок 5 · Краб-404 →</a><a class="pill" href="code/">🐍 Вільний редактор</a><a class="pill p-ink" style="border:2px solid #fff" href="index.html">← На головну</a></div>
     <p class="foot">За підручником «Інформатика. 7 клас» (І. Тріщук, О. Лазарець), тема 18.</p>
   </div>
 </section>
