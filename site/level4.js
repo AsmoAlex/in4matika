@@ -59,7 +59,7 @@
     click: () => { hiss(.03, 1.1, 2600, .8); ping(190, .09, .4, 0, 'sine', 90); hiss(.045, 1.5, 1500, .9, .07); ping(150, .16, .55, .07, 'sine', 62); [2140, 3310, 4870].forEach((f, k) => ping(f, .34 - k * .07, .07 / (k + 1), .072)); },
     gone: () => fan && fan.then(b => { if (!b || !ac) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = .7; s.connect(g).connect(ac.destination); s.start(); SND.live = [s, g]; })
   };
-  const loadStudio = () => window.In4Studio && In4Studio.lock ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = ROOT + 'app/assets/studio.js?v=6'; s.onload = () => window.In4Studio && In4Studio.lock ? ok() : no(); s.onerror = no; document.head.append(s); });
+  const loadStudio = () => window.In4Studio && In4Studio.lock ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = ROOT + 'app/assets/studio.js?v=7'; s.onload = () => window.In4Studio && In4Studio.lock ? ok() : no(); s.onerror = no; document.head.append(s); });
 
   let open = null;
   function show(o = {}) {

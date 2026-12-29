@@ -1598,13 +1598,13 @@ const ACT = { page: a => /^closed:/.test(a.x || '') ? ['🔒', `Закрита �
 const actRow = (a, now) => { const [i, t] = (ACT[a.t] || (() => ['•', a.x]))(a); return `<li class="a-${a.t}"><span aria-hidden="true">${i}</span><span>${esc(t)}</span><time>${agoL(a.at, now)}</time></li>`; };
 
 function overviewHTML(D, S, o) {
-  const R = [...S].sort((a, b) => (b.xp || 0) - (a.xp || 0) || a.name.localeCompare(b.name, 'uk')), top = R.slice(0, 3), low = R.slice(3).slice(-3).reverse();
+  const R = [...S].sort((a, b) => (b.xp || 0) - (a.xp || 0) || a.name.localeCompare(b.name, 'uk')), pl = s => 1 + R.filter(q => (q.xp || 0) > (s.xp || 0)).length, top = R.filter(s => pl(s) <= 3).slice(0, 10), low = R.slice(top.length).slice(-3).reverse(); // однаковий XP — однакове місце
   const tie = low.length ? R.filter(s => s.xp === low[low.length - 1].xp && !low.includes(s) && !top.includes(s)).length : 0;
   const li = (s, n) => `<li><i>${n}</i><a href="#" data-stu="${esc(s.id)}">${esc(s.name)}</a><small>${esc(s.class)}</small><b>${fmt(s.xp || 0)} XP</b></li>`;
   const tot = o.sum('sec_total'), out = o.sum('sec_outside'), n = o.active.length;
   return `<div class="ov3">
-    <div class="card"><p class="sect">Топ-3 рейтингу</p><ol class="rk up">${top.map((s, i) => li(s, i + 1)).join('')}</ol></div>
-    <div class="card"><p class="sect">Антирейтинг</p>${low.length ? `<ol class="rk dn">${low.map(s => li(s, R.indexOf(s) + 1)).join('')}</ol>${tie ? `<p class="ov-n">Ще ${people(tie)} мають стільки ж, скільки останній у цьому списку.</p>` : ''}` : '<p class="ov-n">Замало учнів.</p>'}</div>
+    <div class="card"><p class="sect">Топ-3 рейтингу</p><ol class="rk up">${top.map(s => li(s, pl(s))).join('')}</ol></div>
+    <div class="card"><p class="sect">Антирейтинг</p>${low.length ? `<ol class="rk dn">${low.map(s => li(s, pl(s))).join('')}</ol>${tie ? `<p class="ov-n">Ще ${people(tie)} мають стільки ж, скільки останній у цьому списку.</p>` : ''}` : '<p class="ov-n">Замало учнів.</p>'}</div>
     <div class="card ov-t"><p class="sect">Час на сайті</p><div><span>Загальний</span><b>${hm(tot)}</b><small>${n ? `${hm(tot / n)} на учня в середньому` : 'за цей період ніхто не заходив'}</small></div>
       <div><span>З нього поза уроком</span><b>${hm(out)}</b><small>${pct(out, tot)}% усього часу${n ? `, ${hm(out / n)} на учня` : ''}</small></div><div class="ov-s" aria-hidden="true"><i style="width:${tot ? 100 - pct(out, tot) : 0}%"></i></div></div>
   </div>

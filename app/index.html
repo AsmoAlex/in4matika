@@ -233,7 +233,7 @@ body{min-height:100vh}
 /* ширини: 1 місце — 100 %, 2–3 — 80 %, решта — 64 % (по три в ряд) */
 .hc{--w:calc((100% - 36px) / 3);container-type:inline-size;position:relative;flex:none;border-radius:26px;background:#16161b;color:#fff;overflow:hidden;scroll-margin-top:calc(var(--shh) + 20px)}
 .hrow.rest .hc{width:var(--w)}
-.hrow.r2 .hc{width:calc(var(--w) * 1.25)}
+.hrow.r2{flex-wrap:wrap}.hrow.r2 .hc{width:calc(var(--w) * 1.25)}
 .hrow.r1 .hc{width:calc(var(--w) * 1.5625)}.hrow.r1{margin-bottom:28px}
 .hc.p1{box-shadow:0 0 0 5px #ffc928,0 22px 60px rgba(0,0,0,.35)}
 
@@ -263,7 +263,25 @@ body{min-height:100vh}
 .hc dt{font-weight:700;font-size:max(12px,3.9cqw);color:#c3c8da}
 .hc dd{margin:.6cqw 0 0;font:900 6cqw/1.1 var(--disp);display:flex;align-items:center;gap:1.4cqw}
 .hc dd .coin{width:6.4cqw;height:6.4cqw}
+/* спільна картка 1 місця */
+.hrow.r1 .crew{width:calc(var(--n) * 14% + 41%);max-width:100%;container-type:normal}
+.crew .sc{aspect-ratio:auto;height:440px}.crew .sc.more{height:380px}
+.crew .s3{pointer-events:none}.crew .on3 .s3{pointer-events:auto}.crew .on3 .bots{display:none}
+.crew .bots{position:absolute;inset:22% 0 0;display:flex;z-index:1}.crew .bots i{flex:1;min-width:0}.crew .bots img{width:100%;height:100%;object-fit:contain;object-position:50% 100%;display:block}
+.crew .tp{left:22px;right:22px;top:20px;gap:14px;pointer-events:none}
+.crew .pl{font-size:22px;padding:7px 14px;margin:0 10px 0 0;vertical-align:middle}.crew .ld{font:900 22px/1.2 var(--disp);vertical-align:middle;white-space:nowrap}
+.crew .xpn b{font-size:46px}.crew .xpn span{font-size:16px}
+.cw{list-style:none;margin:0;padding:4px 0 22px;display:grid;grid-template-columns:repeat(var(--k),minmax(0,1fr));position:relative;z-index:3}
+.cw li{text-align:center;padding:0 8px;min-width:0}
+.cw h3{font-size:clamp(17px,2.5vw,25px)!important}.cw h3.lg{font-size:clamp(14px,2vw,21px)!important}.cw h3.xl{font-size:clamp(12px,1.6vw,17px)!important}
+.cw .me h3{color:var(--lime)}.cw em{display:block;font:800 13px/1.3 inherit;font-style:normal;color:var(--lime)}
+.cw p{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 12px;margin:8px 0 0;font-weight:800;font-size:16px;color:#c3c8da}.cw p span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.cw .coin{width:20px;height:20px}
+.cb{display:flex;justify-content:center;gap:5px;margin-top:10px}.cb span{width:38px;height:38px;flex:0 1 38px}.cb svg{width:100%;height:100%;display:block}
 @media(max-width:720px){
+ .hrow.r1 .crew{width:100%}.crew .sc{height:min(92vw,400px)}.crew .sc.more{height:min(78vw,340px)}
+ .crew .tp{left:14px;right:14px;top:14px;flex-wrap:nowrap}.crew .pl{font-size:18px}.crew .ld{display:block;font-size:17px;margin-top:7px}.crew .xpn b{font-size:36px}
+ .cw p{font-size:14px;flex-direction:column}.cw li{padding:0 4px}.cb span{width:28px;height:28px}
+ .hrow.r2{flex-wrap:wrap}
  .hrow{gap:10px;margin-bottom:10px}.hrow.rest{margin-top:22px;justify-content:flex-start}
  .hrow.r1 .hc{width:100%}.hrow.r2 .hc,.hrow.rest .hc{width:calc((100% - 10px) / 2);border-radius:20px}
  .hrow.r2 .pl,.rest .pl{font-size:7cqw}.hrow.r2 h3,.rest h3{font-size:8.6cqw}.hrow.r2 h3.lg,.rest h3.lg{font-size:7cqw}.hrow.r2 h3.xl,.rest h3.xl{font-size:6.4cqw}
@@ -301,7 +319,7 @@ body{min-height:100vh}
 <link rel="stylesheet" href="../site/shell.css?v=25">
 </head>
 <body class="gridbg">
-<script src="../site/shell.js?v=30" data-page="me"></script>
+<script src="../site/shell.js?v=31" data-page="me"></script>
 <main id="app"><div id="loading"><span class="spin"></span></div></main>
 
 <div class="modal" id="nickModal" role="dialog" aria-modal="true" aria-labelledby="nickT">
@@ -559,8 +577,8 @@ function hcColors(av) {
   const c = av && In4Robot.COSTUMES[av.costume], C = In4Robot.COLORS;
   return c ? [c.c[0], c.c[1]] : [(C[(av || {}).hoodie] || C.blue)[1], (C[(av || {}).accent] || C.lime)[1]];
 }
-function hcard(s, i) {
-  const [c1, c2] = hcColors(s.avatar), n = i + 1, st = stickers(s), nb = (s.badges || []).length, bg = s.avatar && In4Bg.has(s.avatar.bg) ? s.avatar.bg : null;
+function hcard(s, i, pl) {
+  const [c1, c2] = hcColors(s.avatar), n = pl, st = stickers(s), nb = (s.badges || []).length, bg = s.avatar && In4Bg.has(s.avatar.bg) ? s.avatar.bg : null;
   const nick = s.nickname || '', dt = s.level;
   const longest = Math.max(...nick.split(/\s+/).map(w => w.length));
   return `<article class="hc ${n <= 3 ? 'p' + n : ''} ${s.me ? 'me' : ''}" data-i="${i}" style="--c1:${c1};--c2:${c2}">
@@ -573,36 +591,58 @@ function hcard(s, i) {
     <dl><div><dt>Рівень</dt><dd>${dt}</dd></div><div><dt>Байтси</dt><dd><span class="coin"></span>${fmt(s.coins)}</dd></div><div class="bn"><dt>Бейджі</dt><dd>${nb}</dd></div></dl>
   </article>`;
 }
+/* кілька учнів з однаковим XP на 1 місці: одна широка картка, усі поруч. Рядок — до 5 роботів (на телефоні до 3) */
+const crewRows = n => { const per = innerWidth <= 720 ? 3 : 5, k = Math.ceil(n / per); return Array.from({ length: k }, (_, i) => [Math.round(i * n / k), Math.round((i + 1) * n / k)]); };
+function crewCard(g) {
+  const n = g.length, R = crewRows(n), m = Math.max(...R.map(r => r[1] - r[0])), w = n % 10;
+  const word = w > 1 && w < 5 && !(n > 10 && n < 15) ? 'лідери' : 'лідерів';
+  return `<article class="hc p1 crew" style="--n:${m}">${R.map(([a, b], k) => `
+    <div class="sc ${k ? 'more' : ''}"><div class="bots">${g.slice(a, b).map(() => '<i></i>').join('')}</div><div class="s3"></div>
+      ${k ? '' : `<div class="tp"><div class="who"><span class="pl">1 місце</span><b class="ld">${n} ${word}</b></div><div class="xpn"><b>${fmt(g[0].xp)}</b><span>XP кожен</span></div></div>`}</div>
+    <ul class="cw" style="--k:${b - a}">${g.slice(a, b).map(s => { const st = stickers(s), nick = s.nickname || '', L = Math.max(...nick.split(/\s+/).map(q => q.length)); return `<li class="${s.me ? 'me' : ''}"><h3 class="${L > 12 ? 'xl' : L > 9 ? 'lg' : ''}">${esc(nick)}</h3>
+      <p><span>${s.level} рівень</span><span><i class="coin"></i>${fmt(s.coins)}</span></p>${s.me ? '<em>це ти</em>' : ''}${st.length ? `<div class="cb">${st.map(b => `<span title="${esc(b.name)}">${In4Badges.svg(b, 60)}</span>`).join('')}</div>` : ''}</li>`; }).join('')}</ul>`).join('')}
+  </article>`;
+}
 async function board() {
   $('#view').innerHTML = '<div style="display:grid;place-items:center;padding:40px"><span class="spin"></span></div>';
   let list;
   try { list = await rpc('leaderboard', { p_token: token }); } catch (e) { return $('#view').innerHTML = `<div class="card err">${esc(e.message)}</div>`; }
   if (tab !== 'lb') return;
   if (!list.length) return $('#view').innerHTML = '<div class="card"><p class="empty">Рейтинг поки порожній.</p></div>';
-  const row = (cls, a, b) => list.length > a ? `<div class="hrow ${cls}">${list.slice(a, b).map((s, i) => hcard(s, a + i)).join('')}</div>` : '';
+  // однаковий XP — однакове місце; наступний після трьох перших — четвертий
+  list.forEach((s, i) => { s.place = i && s.xp === list[i - 1].xp ? list[i - 1].place : i + 1; });
+  let g = list.filter(s => s.place === 1); const mx = 10;
+  if (g.length > 1) { // хто де стоїть — щодня інакше, а свій робот завжди в центрі першого ряду
+    const d = Math.floor(Date.now() / 864e5) % g.length; g = [...g.slice(d), ...g.slice(0, d)]; const my = g.find(s => s.me);
+    if (my) { g = g.filter(s => s !== my).slice(0, mx - 1); const r0 = crewRows(g.length + 1)[0][1]; g.splice(Math.floor(r0 / 2), 0, my); } else g = g.slice(0, mx);
+  }
+  const crew = g.length > 1 ? g : null, solo = list.filter(s => !crew || !crew.includes(s)), t1 = crew ? [] : solo.slice(0, 1), t2 = solo.slice(t1.length).filter(s => s.place <= 3).slice(0, 6), low = solo.slice(t1.length + t2.length);
+  const row = (cls, l) => l.length ? `<div class="hrow ${cls}">${l.map(s => hcard(s, list.indexOf(s), s.place)).join('')}</div>` : '';
   const mine = list.findIndex(s => s.me);
   $('#view').innerHTML = `<section class="hof"><h2>Дошка пошани</h2>
-    ${mine > 2 ? `<div class="find"><button class="pill p-lime" id="fme">Моя картка: ${mine + 1} місце ↓</button></div>` : '<div class="find"></div>'}
-    ${row('r1', 0, 1)}${row('r2', 1, 3)}${row('rest', 3)}</section>`;
+    ${mine >= 0 && low.includes(list[mine]) ? `<div class="find"><button class="pill p-lime" id="fme">Моя картка: ${list[mine].place} місце ↓</button></div>` : '<div class="find"></div>'}
+    ${crew ? `<div class="hrow r1">${crewCard(crew)}</div>` : row('r1', t1)}${row('r2', t2)}${row('rest', low)}</section>`;
   const f = $('#fme'); if (f) f.onclick = () => $('.hc.me').scrollIntoView({ behavior: 'smooth', block: 'center' });
   const still = el => { const s = list[+el.dataset.i]; $('.bot', el).innerHTML = `<img alt="" src="${In4Robot.snapshot(s.avatar, 420)}">`; };
   // перші три місця живі, решта — один кадр, коли картка наближається до екрана
-  const all = $$('.hc'), top = all.slice(0, 3), rest = all.slice(3), tap = (el, act) => { let x = 0; el.addEventListener('pointerdown', e => { x = e.clientX; }); el.addEventListener('click', e => { if (Math.abs(e.clientX - x) < 8) act(); }); };
+  const all = $$('.hc:not(.crew)'), nt = t1.length + Math.min(2, t2.length), top = all.slice(0, nt), rest = all.slice(nt), tap = (el, act) => { let x = 0; el.addEventListener('pointerdown', e => { x = e.clientX; }); el.addEventListener('click', e => { if (Math.abs(e.clientX - x) < 8) act(e); }); };
+  const strips = crew ? $$('.crew .sc') : [], cut = crew ? crewRows(crew.length) : [], M = i => MOVES[(list[+top[i].dataset.i].place - 1) % 3], flat = () => strips.forEach((el, k) => $$('.bots i', el).forEach((x, j) => { x.innerHTML = `<img alt="" src="${In4Robot.snapshot(crew[cut[k][0] + j].avatar, 320)}">`; }));
   const lazy = fn => { if (!('IntersectionObserver' in window)) return rest.forEach(fn); lbObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { lbObs.unobserve(e.target); fn(e.target); } }), { rootMargin: '500px' }); rest.forEach(el => lbObs.observe(el)); };
-  const rnd = a => a[Math.floor(Math.random() * a.length)], here = () => tab === 'lb' && top[0].isConnected;
+  const rnd = a => a[Math.floor(Math.random() * a.length)], root = $('.hof'), here = () => tab === 'lb' && root.isConnected;
   const old = () => { // запасний режим: стара графіка
-    top.forEach((el, i) => { try { const c = In4Robot.mount($('.bot', el), list[i].avatar || {}, { show: MOVES[i], delay: .6 + i * 1.1, zoom: LBZ, fps: 40 }); champs.push(c); tap(el, () => c.act(rnd(MOVES[i]))); } catch (e) { still(el); } });
+    flat(); top.forEach((el, i) => { try { const c = In4Robot.mount($('.bot', el), list[+el.dataset.i].avatar || {}, { show: M(i), delay: .6 + i * 1.1, zoom: LBZ, fps: 40 }); champs.push(c); tap(el, () => c.act(rnd(M(i)))); } catch (e) { still(el); } });
     lazy(still);
   };
-  if (LIGHT()) { top.forEach(still); return lazy(still); }
+  if (LIGHT()) { flat(); top.forEach(still); return lazy(still); }
   let pod = null;
   try {
     await loadStudio(); if (!here()) return;
     pod = In4Studio.podium({ base: 'assets/bg/' }); champs.push(pod);
-    for (let i = 0; i < top.length; i++) { const c = await pod.live($('.s3', top[i]), list[i].avatar || {}, { moves: MOVES[i], delay: .8 + i * 1.2 }); if (!here()) return; if (c) { top[i].classList.add('on3'); tap(top[i], () => c.act(rnd(MOVES[i]))); } }
+    for (let k = 0; k < strips.length; k++) { const el = strips[k], c = await pod.live($('.s3', el), { hoodie: '#6f3be0' }, { team: crew.slice(...cut[k]).map(s => s.avatar || {}), first: cut[k][0], moves: MOVES[0], delay: 1.4 + k }); if (!here()) return; if (c) { el.classList.add('on3'); tap(el, e => { const b = el.getBoundingClientRect(); c.act(rnd(MOVES[0]), (e.clientX - b.left) / b.width); }); } }
+    for (let i = 0; i < top.length; i++) { const c = await pod.live($('.s3', top[i]), list[+top[i].dataset.i].avatar || {}, { moves: M(i), delay: .8 + i * 1.2 }); if (!here()) return; if (c) { top[i].classList.add('on3'); tap(top[i], () => c.act(rnd(M(i)))); } }
     let q = Promise.resolve(); lazy(el => { q = q.then(() => here() && pod.still($('.s3', el), list[+el.dataset.i].avatar || {})).then(() => el.classList.add('on3')).catch(() => still(el)); });
   } catch (e) {
-    if (!here()) return; if (pod) { champs = champs.filter(c => c !== pod); try { pod.destroy(); } catch (x) {} } $$('.s3').forEach(x => x.replaceChildren()); all.forEach(x => x.classList.remove('on3')); old();
+    if (!here()) return; if (pod) { champs = champs.filter(c => c !== pod); try { pod.destroy(); } catch (x) {} } $$('.s3').forEach(x => x.replaceChildren()); [...all, ...strips].forEach(x => x.classList.remove('on3')); old();
   }
 }
 
@@ -701,7 +741,7 @@ function lightStage(el, av) {
 let stageN = null, studioP = null;
 const loadStudio = () => studioP || (studioP = new Promise((ok, no) => {
   const c = document.createElement('canvas'), gl = c.getContext('webgl2'); if (!gl) return no(new Error('WebGL2')); gl.getExtension('WEBGL_lose_context')?.loseContext();
-  const s = document.createElement('script'); s.src = 'assets/studio.js?v=6'; s.onload = () => window.In4Studio ? ok() : no(new Error('studio')); s.onerror = () => { studioP = null; no(new Error('studio')); }; document.body.append(s);
+  const s = document.createElement('script'); s.src = 'assets/studio.js?v=7'; s.onload = () => window.In4Studio ? ok() : no(new Error('studio')); s.onerror = () => { studioP = null; no(new Error('studio')); }; document.body.append(s);
 }));
 function flatStage(el, av) {
   if (window.In4Bg) bgL = In4Bg.attach(el, (av || {}).bg, GY);
