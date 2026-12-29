@@ -62,3 +62,9 @@ body{margin:0;background:var(--ink);color:#fff;font:600 17px/1.5 var(--ui);overf
 .me{margin:14px auto 0;max-width:46ch;text-align:center;font-weight:700;color:#c4cbe0;text-wrap:balance}.me a{color:var(--lime);text-underline-offset:3px;padding:10px 0}
 #bfPanel .cr{margin:0 0 16px;color:var(--lime);font-weight:700;text-wrap:balance}#bfPanel .cr b{white-space:nowrap}#bfPanel .cr.bad{color:#ffb4a8}
 #bfPanel h2.wn{font-size:clamp(25px,5.4vw,40px);line-height:1.08;letter-spacing:-.03em}.td{list-style:none;padding:0;margin:0 0 20px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.td a{display:block;background:#1f2743;border:2px solid #44507e;border-radius:14px;padding:11px 16px;color:#fff;font-weight:800;text-decoration:none}.td a:hover{border-color:var(--lime)}
+
+/* «Вмикай звук!» перед боєм */
+#bfTip{position:absolute;inset:0;z-index:7;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;border:0;background:radial-gradient(circle at 50% 42%,#2a1020,#090a14 62%);color:#fff;text-align:center;cursor:pointer;outline:0}#bfTip[hidden]{display:none}
+#bfTip svg{width:clamp(110px,26vw,170px);fill:var(--lime);stroke:var(--lime);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;overflow:visible;animation:tipb .9s cubic-bezier(.3,1.6,.5,1) infinite alternate}#bfTip .w1,#bfTip .w2{fill:none;animation:tipw 1s ease-in-out infinite}#bfTip .w2{animation-delay:.18s}
+#bfTip b{font:900 clamp(34px,8.6vw,76px)/1.02 var(--disp);letter-spacing:-.045em}#bfTip span{font-size:clamp(17px,2.2vw,21px);font-weight:700;color:#c4cbe0;max-width:30ch;text-wrap:balance}
+@keyframes tipb{to{transform:scale(1.07)}}@keyframes tipw{0%,100%{opacity:.15}50%{opacity:1}}

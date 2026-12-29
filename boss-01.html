@@ -4,7 +4,7 @@
 <link rel="canonical" href="https://in4matika.org.ua/boss-01.html"><meta property="og:type" content="website"><meta property="og:site_name" content="in4матика"><meta property="og:title" content="Бос №1: Краб-404 · in4матика"><meta property="og:image" content="https://in4matika.org.ua/og/home.jpg"><meta name="theme-color" content="#141b30">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="claude:search" content="Прототип 3D-боссфайту з Python для 7 класу: гігантський робот-краб на штормовій арені, п'ять хвиль, відповіді на час, швидкі комбо, набір коду, нагорода й бейдж. Темна центрована сторінка: плашка з іконкою краба, назва боса, великий червоний краб, якого можна обертати, нагорода й кнопка «До бою».">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800&family=Manrope:wght@600;700;800&family=Unbounded:wght@900&display=swap"><link rel="stylesheet" href="site/shell.css?v=25"><link rel="stylesheet" href="boss/boss.css?v=6"></head>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800&family=Manrope:wght@600;700;800&family=Unbounded:wght@900&display=swap"><link rel="stylesheet" href="site/shell.css?v=25"><link rel="stylesheet" href="boss/boss.css?v=7"></head>
 <!-- Поки урок boss1 закритий, бій завантажується лише вчителю: токен адмінки перевіряє база -->
 <body data-lesson="boss1">
 <script src="site/gate.js?v=1"></script>
@@ -21,7 +21,7 @@
 <section class="tst" hidden><p><b>Для вчителя, лише в прототипі.</b> Почати одразу з потрібної хвилі або підставити свою музику (файл лишається на вашому пристрої):</p><div class="r"><button type="button" data-from="0">Хвиля 1</button><button type="button" data-from="1">Хвиля 2</button><button type="button" data-from="2">Хвиля 3</button><button type="button" data-from="3">Хвиля 4</button><button type="button" data-from="4">Фінал</button><label class="fl"><input type="file" id="track" accept="audio/*"><span id="trackN">Обрати музику</span></label></div></section></main>
 <div id="bf" tabindex="-1" hidden><canvas id="bfCv"></canvas><div id="bfHurt"></div><div id="bfFlash"></div><div id="bfHud"><div class="nm">Краб-404<span>Страж першого модуля</span></div><div id="bfBar" aria-hidden="true"></div><div id="bfHearts" role="img"></div></div>
 <div class="tl"><button type="button" data-snd aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/><path class="x" d="M17 9.500l5 5m0-5-5 5"/></svg></button><button type="button" id="bfP" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
-<div id="bfTitle" role="status"></div><div id="bfSay" role="status"></div><div id="bfCard" hidden></div><div id="bfPanel" hidden></div></div>
+<div id="bfTitle" role="status"></div><div id="bfSay" role="status"></div><div id="bfCard" hidden></div><button type="button" id="bfTip" hidden></button><div id="bfPanel" hidden></div></div>
 <script>
 (async () => {
   const rpc = (f, b) => fetch('https://fdsqpjgaeczjvuyhtczk.supabase.co/rest/v1/rpc/' + f, { method: 'POST', headers: { apikey: 'sb_publishable_eh4-relklduaxmz7EkGOSg_9MH_6-2p', 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
@@ -33,7 +33,7 @@
   if (!adm && !open) { if (tk) location.replace('app/admin.html'); return; }   // учням заставку показує practice/state.js
   document.querySelectorAll('.hero,.inf').forEach(e => { e.hidden = false; });
   document.querySelector('.tst').hidden = !adm;
-  const s = document.createElement('script'); s.src = 'boss/boss.js?v=8'; document.body.append(s);
+  const s = document.createElement('script'); s.src = 'boss/boss.js?v=9'; document.body.append(s);
 })();
 </script>
 <script src="practice/state.js?v=24"></script>

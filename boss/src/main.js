@@ -184,13 +184,25 @@ function cutscene() {
 }
 function home() { if (window.__BOSS_HOME) return exit(); location.href = './'; }
 async function over() { if (!S.test) { spent(); stat({ p_fails: 1 }); } audio.music(0); F.slowT = .3; F.crab.pose = 'roar'; audio.crab('roar1', { p: 3 }); el.classList.add('dead'); await wait(1.6); panel(`<small>${S.w === 4 ? WAVES[4].n : `Хвиля ${S.w + 1} з 5 · ${WAVES[S.w].n}`}</small><h2>Гру закінчено</h2><p>Краб вистояв, але ти вже знаєш його атаки. Продовжуй із цієї хвилі з повними серцями або почни бій заново.</p><p class="nt">${net.best ? `Твій рекорд: ${net.best.xp} XP і ${net.best.coins} Байтсів. Продовження трохи знижує результат.` : 'Продовження трохи зменшує нагороду, але 100 Байтсів і 200 XP гарантовані за перемогу.'}</p><div class="bt"><button type="button" class="go" data-a="cont">${S.w === 4 ? 'Продовжити фінал' : `Продовжити з хвилі ${S.w + 1}`}</button><button type="button" data-a="again">Спочатку</button><button type="button" data-a="exit">Вийти</button></div>`, 'lose'); }
+/* «Вмикай звук!» перед вступною сценою: сама зникає, дотик пропускає. Якщо звук вимкнено кнопкою на сторінці — дотик його вмикає.
+   На iPhone звук гри глушить беззвучний режим, тож нагадуємо про нього */
+const IOS = /iPhone|iPod/.test(navigator.userAgent);
+function soundTip(id) {
+  const b = $('#bfTip'), off = !audio.on; b.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 24v16h11l14 12V12L19 24z"/><path class="w1" d="M41 24a11 11 0 0 1 0 16"/><path class="w2" d="M47 16a22 22 0 0 1 0 32"/></svg><b>Вмикай звук!</b><span>${off ? 'Зараз він вимкнений. Торкнись, щоб увімкнути' : IOS ? 'Вимкни беззвучний режим або одягни навушники' : 'Одягни навушники або додай гучність'}</span>`;
+  b.hidden = false; b.focus({ preventScroll: true });
+  return new Promise((ok, no) => {
+    let left = off ? 6 : 2.8, last = performance.now(); const end = f => { clearInterval(iv); b.onclick = null; if (id === run) b.hidden = true; f(); };
+    b.onclick = () => { if (off && !audio.on) { audio.toggle(); snd(); } audio.wake(); end(ok); };
+    const iv = setInterval(() => { const n = performance.now(), dt = min(.2, (n - last) / 1000); last = n; if (id !== run) return end(() => no(new Error('stop'))); if (!paused && !document.hidden && (left -= dt) <= 0) end(ok); }, 50);
+  });
+}
 /* from — хвиля, skip — без вступної сцени */
 async function fight(from = 0, skip = false, keep = false, test = false) {
-  const id = ++run; alive && alive.stop && alive.stop(); alive = null; hidePanel(); paused = false; el.hidden = false; document.documentElement.classList.add('fighting'); el.classList.remove('dead', 'rage', 'slow', 'gl'); $('#bfHud').classList.remove('on'); $('#bfTitle').className = ''; $('#bfSay').className = ''; $('#bfHurt').className = ''; $('#bfFlash').className = ''; $('#bfCard').hidden = true; audio.slow(false);
+  const id = ++run; alive && alive.stop && alive.stop(); alive = null; hidePanel(); paused = false; el.hidden = false; document.documentElement.classList.add('fighting'); el.classList.remove('dead', 'rage', 'slow', 'gl'); $('#bfHud').classList.remove('on'); $('#bfTitle').className = ''; $('#bfSay').className = ''; $('#bfHurt').className = ''; $('#bfFlash').className = ''; $('#bfCard').hidden = true; $('#bfTip').hidden = true; audio.slow(false); const tip = skip ? null : soundTip(id); if (tip) { tip.catch(() => {}); await new Promise(z => setTimeout(z, 60)); }
   if (!keep) Object.assign(S, { right: 0, total: 0, row: 0, lost: 0, mark: 0, cont: 0, t0: performance.now(), run: uuid(), test }); if (!keep && !test) { act = 0; stat({ p_starts: 1 }); } S.hp = HEARTS; S.w = from; S.done = 0; S.row = 0; S.mark = S.lost;
   try {
-    stage = stage || new Stage($('#bfCv')); stage.stop(); F = new Fight(); stage.paused = false; stage.play(F); F.stage = stage; stage.onResize(); hud(); el.focus({ preventScroll: true }); await check.ready(); guard(id);
-    if (skip) { const c = F.crab; c.root.position.set(0, 0, -13); c.pose = 'idle'; if (from) { c.hurt(from / 5 * .97); c.flying.splice(0).forEach(f => f.o.removeFromParent()); } F.view = from; F.home(); F.crab.root.rotation.y = VIEW[from][0] * .82; F.cam.p.copy(F.cam.tp); F.cam.l.copy(F.cam.tl); $('#bfHud').classList.add('on'); await wait(.4); } else await intro();
+    stage = stage || new Stage($('#bfCv')); stage.stop(); F = new Fight(); stage.paused = false; stage.play(F); F.stage = stage; stage.onResize(); hud(); if (!tip) el.focus({ preventScroll: true }); await check.ready(); guard(id);
+    if (skip) { const c = F.crab; c.root.position.set(0, 0, -13); c.pose = 'idle'; if (from) { c.hurt(from / 5 * .97); c.flying.splice(0).forEach(f => f.o.removeFromParent()); } F.view = from; F.home(); F.crab.root.rotation.y = VIEW[from][0] * .82; F.cam.p.copy(F.cam.tp); F.cam.l.copy(F.cam.tl); $('#bfHud').classList.add('on'); await wait(.4); } else { await tip; guard(id); el.focus({ preventScroll: true }); await intro(); }
     for (let n = from; n < 5; n++) { await wave(n); spent(); } await finale(); audio.music(-1); await win();
   } catch (e) { if (e.message === 'over') return over().catch(() => {}); if (e.message !== 'stop') { console.error(e); panel('<h2>Бій не запустився</h2><p>Цей браузер не показує 3D. Онови його або спробуй інший пристрій.</p><div class="bt"><button type="button" class="go" data-a="exit">Назад</button></div>'); } }
 }
@@ -198,7 +210,7 @@ async function fight(from = 0, skip = false, keep = false, test = false) {
 let mut = 3; function mutter(dt) { if ((mut -= dt) < 0) { mut = rnd(3.2, 6); audio.crab('idle', { v: .4, r: rnd(.72, .95), p: 0 }); } }
 function pause() { if (paused || !F || !$('#bfPanel').hidden || el.hidden) return; paused = true; audio.stop(); stage.paused = true; stage.running = false; audio.hold(); panel('<h2>Пауза</h2><div class="bt"><button type="button" class="go" data-a="resume">До бою</button><button type="button" data-a="again">Спочатку</button><button type="button" data-a="exit">Вийти</button></div>'); }
 function resume() { hidePanel(); paused = false; stage.paused = false; stage.running = true; stage.last = 0; stage.raf = requestAnimationFrame(stage.loop); audio.unhold(); const i = $('#bfCard input,#bfCard textarea'); i && !$('#bfCard').hidden && i.focus({ preventScroll: true }); }
-function exit() { run++; audio.stop(); alive && alive.stop && alive.stop(); alive = null; stage && stage.stop(); F = null; hidePanel(); el.hidden = true; paused = false; audio.cutMusic(.4); document.documentElement.classList.remove('fighting'); }
+function exit() { run++; audio.stop(); alive && alive.stop && alive.stop(); alive = null; stage && stage.stop(); F = null; hidePanel(); $('#bfTip').hidden = true; el.hidden = true; paused = false; audio.cutMusic(.4); document.documentElement.classList.remove('fighting'); }
 const ACT = { resume, exit, home, cut: cutscene, again: () => fight(0, true), cont: () => { S.cont++; fight(S.w, true, true); } };
 /* годинник картки йде разом зі сценою */
 let lt = 0; (function clock(n) { requestAnimationFrame(clock); const dt = min(.25, (n - lt) / 1000 || 0); lt = n; if (alive && alive.tick && !paused && !document.hidden) alive.tick(dt); if (!el.hidden && $('#bfPanel').hidden && !document.hidden) act += dt; })(0);
