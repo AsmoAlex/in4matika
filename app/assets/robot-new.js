@@ -96,7 +96,7 @@
   const COS = {};
 
   /* ---------- 1. Кіберпанк ---------- */
-  COS['costume-cyber'] = { name: 'Кіберпанк 2099', c: ['#ffd60a', '#17181c', '#17181c'], glow: '#19f0ff', phones: false, plain: true, fx: 'epic', fxc: '#19f0ff',
+  COS['costume-cyber'] = { name: 'Кіберпанк 2099', c: ['#ffd60a', '#17181c', '#17181c'], glow: '#19f0ff', phones: false, plain: true, fx: 'epic', fxc: '#19f0ff', fxs: 'pixel', fxc2: '#ff2e88',
     info: { description: 'Зібраний зі шматків: неон, болти, дроти й японські наліпки', price: 420, level: 4, rarity: 'epic', emotion: 'normal' },
     anim(t, { rig, head, arms }) {
       const gl = (t % 3.4) < .22 ? sin(t * 90) : 0; head.rotation.z = sin(t * 1.1) * .04 + gl * .07; head.position.x = gl * .22;
@@ -116,7 +116,7 @@
       // неонові трубки
       const n1 = k.box(.3, 7.4, .3, cy, 5.05, .9, 4.6, H), n2 = k.box(.3, 7.4, .3, mg, -5.05, .9, 4.6, H);
       // додатковий обʼєктив
-      const eye = grp(k, -4.1, 8.9, 4.7, H); cyl(k, 1.15, 1.6, blk, 0, 0, 0, eye, 'z'); cyl(k, .85, .3, st, 0, 0, .8, eye, 'z'); const lens = cyl(k, .55, .3, new k.T.MeshBasicMaterial({ color: '#ff2e88' }), 0, 0, .95, eye, 'z');
+      const eye = grp(k, -4.1, 8.9, 4.7, H); cyl(k, 1.15, 1.6, blk, 0, 0, 0, eye, 'z'); cyl(k, .85, .3, st, 0, 0, .8, eye, 'z'); const lens = cyl(k, .55, .3, new k.T.MeshBasicMaterial({ color: '#ff2e88' }), 0, 0, .95, eye, 'z'); k.glow(eye, '#ff2e88', 3.4, 0, 0, 1.1, { pulse: .5, sp: 2.6 });
       // вуха-модулі, антени, дріт
       cyl(k, 1.7, .9, dk, 6, 4.9, -1, H, 'x'); cyl(k, 1.15, .4, cy, 6.4, 4.9, -1, H, 'x'); cyl(k, .7, .5, blk, 6.45, 4.9, -1, H, 'x');
       cyl(k, 1.4, .9, st, -6.1, 3, -1.4, H, 'x');
@@ -150,14 +150,14 @@
     } };
 
   /* ---------- 2. Ретро-консоль ---------- */
-  COS['costume-console'] = { name: 'Ретро-консоль', c: ['#8fe0c8', '#22305c', '#ff6b57'], glow: '#d8ff7a', phones: false, plain: true, fx: 'rare', fxc: '#d8ff7a',
+  COS['costume-console'] = { name: 'Ретро-консоль', c: ['#8fe0c8', '#22305c', '#ff6b57'], glow: '#d8ff7a', phones: false, plain: true, fx: 'rare', fxc: '#d8ff7a', fxs: 'pixel', fxc2: '#ff6b57',
     info: { description: 'Кишенькова консоль in4 PLAY: хрестовина, кнопки й картридж', price: 320, level: 3, rarity: 'rare', emotion: 'gg' },
     anim(t, { rig, head, arms }) { const b = Math.floor(t * 4) % 4; arms[0].rotation.x = b === 0 ? -.45 : -.1; arms[1].rotation.x = b === 2 ? -.45 : -.1; arms[0].rotation.z = -.2; arms[1].rotation.z = .2; head.rotation.z = sin(t * 4 * PI / 2) * .05; rig.position.y = Math.abs(sin(t * PI)) * .35; },
     extra(k) {
       const nv = k.m('#22305c'), sh = k.m('#76cdb4'), co = k.m('#ff6b57'), ye = k.m('#ffd23f'), cr = k.m('#fff6df'), H = k.head;
       // корпус: рамка дисплея і грані
       k.box(10.2, .75, .5, nv, 0, 8.1, 4.4, H); k.box(10.2, .75, .5, nv, 0, .15, 4.4, H); [-1, 1].forEach(s => k.box(.75, 8, .5, nv, s * 4.75, .5, 4.4, H));
-      const led = k.box(.45, .45, .3, new k.T.MeshBasicMaterial({ color: '#ff4632' }), -4.7, 5.6, 4.6, H);
+      const led = k.box(.45, .45, .3, new k.T.MeshBasicMaterial({ color: '#ff4632' }), -4.7, 5.6, 4.6, H); k.glow(H, '#ff4632', 1.8, -4.7, 5.8, 4.8, { pulse: .6, sp: 4 });
       decal(k, 5, .62, 70, (g, w, h) => { txt(g, 'in4 PLAY · 8 KB', w / 2, h / 2, h * .78, '#d8ff7a', { f: 'Manrope,sans-serif', max: w }); }, 0, .52, 4.68, 0, H);
       [2.4, 6.2].forEach(y => k.box(11.25, .3, 9.02, sh, 0, y, 0, H));
       // картридж стирчить згори
@@ -179,7 +179,7 @@
     } };
 
   /* ---------- 3. Динозавр ---------- */
-  COS['costume-dino'] = { name: 'Динозаврик Р-р-р', c: ['#58b947', '#c9ec8f', '#58b947'], glow: '#ffe27a', phones: false, plain: true, fx: 'rare', fxc: '#a8f06a',
+  COS['costume-dino'] = { name: 'Динозаврик Р-р-р', c: ['#58b947', '#c9ec8f', '#58b947'], glow: '#ffe27a', phones: false, plain: true, fx: 'rare', fxc: '#a8f06a', fxs: 'magic', fxc2: '#ffe27a',
     info: { description: 'Обличчя визирає з пащі, а довгий хвіст живе своїм життям', price: 340, level: 3, rarity: 'rare', emotion: 'joy' },
     anim(t, { rig, head, arms }) { const s = sin(t * 3.2); rig.rotation.z = s * .07; rig.position.y = Math.abs(s) * .5; head.rotation.z = -s * .05; head.rotation.x = Math.max(0, sin(t * .9)) * -.08; arms[0].rotation.x = -1.15 + sin(t * 6.4) * .16; arms[1].rotation.x = -1.15 - sin(t * 6.4) * .16; arms[0].rotation.z = .12; arms[1].rotation.z = -.12; },
     extra(k) {
@@ -210,7 +210,7 @@
     } };
 
   /* ---------- 4. Синочка-корзиночка ---------- */
-  COS['costume-baby'] = { name: 'Синочка-корзиночка', c: ['#ffe2cc', '#7db7f0', '#ffffff'], glow: '#ffb3c9', phones: false, plain: true, fx: 'rare', fxc: '#ff9cc0',
+  COS['costume-baby'] = { name: 'Синочка-корзиночка', c: ['#ffe2cc', '#7db7f0', '#ffffff'], glow: '#ffb3c9', phones: false, plain: true, fx: 'rare', fxc: '#ff9cc0', fxs: 'bubble', fxc2: '#8fd0ff',
     info: { description: 'Зализане волосся, комбінезончик і корзиночка від мами', price: 260, level: 2, rarity: 'rare', emotion: 'shy' },
     anim(t, { rig, head, arms }) { rig.rotation.y = sin(t * 1.2) * .2; rig.rotation.z = sin(t * 1.2) * .03; head.rotation.z = .1 + sin(t * 1.2) * .06; head.rotation.x = .1; arms[0].rotation.x = -.55 + sin(t * 2.4) * .06; arms[0].rotation.z = .42; arms[1].rotation.x = -.95; arms[1].rotation.z = .16; rig.position.y = 0; },
     extra(k) {
@@ -237,7 +237,7 @@
     } };
 
   /* ---------- 5. Оні-ронін ---------- */
-  COS['costume-oni'] = { name: 'Оні-ронін', c: ['#23262e', '#c92a2a', '#15161a'], glow: '#b9ff4a', phones: false, plain: true, fx: 'epic', fxc: '#b9ff4a',
+  COS['costume-oni'] = { name: 'Оні-ронін', c: ['#23262e', '#c92a2a', '#15161a'], glow: '#b9ff4a', phones: false, plain: true, fx: 'epic', fxc: '#b9ff4a', fxs: 'ember', fxc2: '#f2ffb0',
     info: { description: 'Роги демона, катана за спиною і сюрикени на орбіті', price: 440, level: 4, rarity: 'epic', emotion: 'rage' },
     anim(t, { rig, head, arms }) { rig.position.y = .1 + sin(t * 1.6) * .12; head.rotation.z = sin(t * .8) * .04; rig.rotation.y = sin(t * .7) * .1; arms[0].rotation.x = -.5; arms[0].rotation.z = .3; arms[1].rotation.x = -.2 + sin(t * 1.6) * .06; arms[1].rotation.z = .12; },
     extra(k) {
@@ -262,7 +262,7 @@
     } };
 
   /* ---------- 6. Скейтер ---------- */
-  COS['costume-skater'] = { name: 'Скейт-бот', c: ['#e2553d', '#4338ca', '#17181c'], glow: '#ffffff', phones: false, plain: true,  fx: 'rare', fxc: '#ffb199',
+  COS['costume-skater'] = { name: 'Скейт-бот', c: ['#e2553d', '#4338ca', '#17181c'], glow: '#ffffff', phones: false, plain: true,  fx: 'rare', fxc: '#ffb199', fxs: 'spark', fxc2: '#d3f75b',
     info: { description: 'Рюкзак, навушники, широкі шорти й скейт під пахвою', price: 280, level: 3, rarity: 'rare', emotion: 'smile' },
     anim(t, { rig, head, arms }) { const b = sin(t * 5); head.rotation.z = -.07 + sin(t * 2.5) * .06; head.rotation.x = Math.max(0, b) * .09; rig.position.y = Math.max(0, b) * .25; rig.rotation.y = -.08; arms[0].rotation.x = -.25 + b * .1; arms[0].rotation.z = -.12; arms[1].rotation.x = .06; arms[1].rotation.z = .1; },
     extra(k) {
@@ -275,7 +275,7 @@
       // кепка козирком назад
       k.box(10.4, 1.4, 8.4, li, 0, 9, 0, H).scale.x = .96; k.box(7, .5, 3.4, li, 0, 9, -5.7, H); decal(k, 3.4, 1.1, 70, (g, w, h) => txt(g, 'in4', w / 2, h / 2, h * .95, '#17181c', { f: 'Manrope,sans-serif' }), 0, 9.72, 4.22, 0, H);
       // тулуб: реактор, лямки, ремінь і шорти
-      cyl(k, 1.1, .4, blk, 2, 7.4, 3.05, null, 'z'); const core = cyl(k, .75, .3, new k.T.MeshBasicMaterial({ color: '#fff0c2' }), 2, 7.4, 3.2, null, 'z'); k.box(8.1, .3, 6.1, dr, 0, 6, 0);
+      cyl(k, 1.1, .4, blk, 2, 7.4, 3.05, null, 'z'); const core = cyl(k, .75, .3, new k.T.MeshBasicMaterial({ color: '#fff0c2' }), 2, 7.4, 3.2, null, 'z'); k.glow(k.rig, '#ffe9a8', 3.2, 2, 7.4, 3.5, { pulse: .3, sp: 2 }); k.box(8.1, .3, 6.1, dr, 0, 6, 0);
       [-3, 3].forEach(x => { k.box(1.1, 5, 6.5, ind, x * .98, 4.6, 0); }); k.box(8.4, 1, 6.4, ind, 0, 4, 0); k.box(1.4, 1.1, .4, st, 0, 3.95, 3.2);
       k.box(8.3, 1.1, 6.3, blk, 0, 3, 0); [-1.95, 1.95].forEach(x => { k.box(3.7, 2, 4, blk, x, 1.9, -.1); k.box(3.75, .3, 4.05, pk, x, 2, -.1); });
       decal(k, 2, 1.6, 60, (g, w, h) => { g.strokeStyle = '#8f7bff'; g.lineWidth = 7; g.lineJoin = 'round'; g.beginPath(); g.moveTo(w * .1, h * .7); g.lineTo(w * .3, h * .2); g.lineTo(w * .5, h * .75); g.lineTo(w * .7, h * .25); g.lineTo(w * .9, h * .8); g.stroke(); }, 1.95, 3.1, 1.95);
@@ -292,7 +292,7 @@
     } };
 
   /* ---------- 7. Космо-курча ---------- */
-  COS['costume-chick'] = { name: 'Космо-курча', c: ['#faf6ee', '#ff6b4a', '#ff6b4a'], glow: '#ffe08a', phones: false, plain: true, fx: 'rare', fxc: '#ffd98a',
+  COS['costume-chick'] = { name: 'Космо-курча', c: ['#faf6ee', '#ff6b4a', '#ff6b4a'], glow: '#ffe08a', phones: false, plain: true, fx: 'rare', fxc: '#ffd98a', fxs: 'star', fxc2: '#ff8f6a',
     info: { description: 'Перше курча на орбіті: гребінець, крильця і реактивний ранець', price: 300, level: 3, rarity: 'rare', emotion: 'happy' },
     anim(t, { rig, head, arms }) { const j = Math.max(0, sin(t * 1.6)), fl = sin(t * 22) * .35 * j; rig.position.y = j * 2.2; arms[0].rotation.x = arms[1].rotation.x = 0; arms[0].rotation.z = -.25 - j * .7 - fl; arms[1].rotation.z = .25 + j * .7 + fl; head.rotation.z = sin(t * 3) * .05; head.rotation.x = j ? 0 : Math.max(0, sin(t * 6.4)) * .12; },
     extra(k) {
@@ -313,7 +313,7 @@
       // крила замість рук
       k.arms.forEach((a, i) => { const s = i ? 1 : -1; ball(2.4, wh, s * .7, -2.4, 0, .42, 1.25, 1, a); [0, 1, 2].forEach(j => ball(1, gr, s * .85, -4.4 + j * .35, -1.4 + j * 1.2, .45, 1, .8, a)); });
       // ранець і хвостик
-      k.box(4.6, 4.4, 1.6, gr, 0, 4.4, -4.6); const fl = []; [-1.5, 1.5].forEach(x => { cyl(k, 1, 3.6, co, x, 6.6, -5.8); cyl(k, .5, .9, wh, x, 8.8, -5.8, null, null, .1); cyl(k, .8, .7, blk, x, 4.4, -5.8); const f = mesh(k, new k.T.ConeGeometry(.7, 2.4, 8), glowM(k, '#ffb52e'), x, 2.8, -5.8); f.rotation.x = PI; f.castShadow = false; fl.push(f); });
+      k.box(4.6, 4.4, 1.6, gr, 0, 4.4, -4.6); const fl = []; [-1.5, 1.5].forEach(x => { cyl(k, 1, 3.6, co, x, 6.6, -5.8); cyl(k, .5, .9, wh, x, 8.8, -5.8, null, null, .1); cyl(k, .8, .7, blk, x, 4.4, -5.8); const f = mesh(k, new k.T.ConeGeometry(.7, 2.4, 8), glowM(k, '#ffb52e'), x, 2.8, -5.8); f.rotation.x = PI; f.castShadow = false; fl.push(f); k.glow(k.rig, '#ff8a1c', 4, x, 2.4, -5.9, { pulse: .5, sp: 9 }); });
       // лапки
       [-1.9, 1.9].forEach(x => [-1, 0, 1].forEach(i => k.box(.8, .6, 1.4, ye, x + i * 1.05, .1, 2.9 - Math.abs(i) * .3))); k.mats.sole.color.set('#ffb52e');
       // яйце-супутник
@@ -322,7 +322,7 @@
     } };
 
   /* ---------- 8. Нічний дрип ---------- */
-  COS['costume-drip'] = { name: 'Нічний дрип', c: ['#1a1b20', '#ffd400', '#1a1b20'], glow: '#ffd400', phones: false, plain: true, fx: 'rare', fxc: '#ffd400',
+  COS['costume-drip'] = { name: 'Нічний дрип', c: ['#1a1b20', '#ffd400', '#1a1b20'], glow: '#ffd400', phones: false, plain: true, fx: 'rare', fxc: '#ffd400', fxs: 'pixel', fxc2: '#fff2a0',
     info: { description: 'Чорний пуховик, шолом і кросівки, що світяться в темряві', price: 360, level: 4, rarity: 'epic', emotion: 'cool' },
     anim(t, { rig, head, arms }) { const b = sin(t * 3); rig.position.y = Math.max(0, b) * .22; rig.rotation.z = sin(t * 1.5) * .025; head.rotation.z = sin(t * 1.5) * .06; head.rotation.x = Math.max(0, b) * .06; arms[0].rotation.x = -.12; arms[1].rotation.x = -.12; arms[0].rotation.z = -.22 - Math.max(0, b) * .04; arms[1].rotation.z = .22 + Math.max(0, b) * .04; },
     extra(k) {

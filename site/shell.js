@@ -174,7 +174,7 @@
   /* ---------- 4 рівень: один раз на учня (позначка в базі, students.level4_seen_at) ----------
      Вікно чекає, доки учень закриє нагороду, скриню чи гру. Боссфайт показує його сам, після катсцени: level4({ ask: true }) — чи чекає вікно, level4({ onClose }) — показати. */
   let l4 = false, l4id = null, l4t = 0;
-  const l4load = () => window.In4Level4 ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = ROOT + 'site/level4.js?v=1'; s.onload = ok; s.onerror = no; document.head.append(s); });
+  const l4load = () => window.In4Level4 ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = ROOT + 'site/level4.js?v=2'; s.onload = ok; s.onerror = no; document.head.append(s); });
   const busy = () => document.hidden || !!document.querySelector('#win.on,#login.on,.modal.on,.ub,.in4n-ov,.l4,#lg:not([hidden]),#bf:not([hidden])');
   function l4want(id) {
     if (l4id === id) return; l4 = true; l4id = id; l4load().then(() => In4Level4.preload()).catch(() => {}); clearInterval(l4t); let calm = 0;

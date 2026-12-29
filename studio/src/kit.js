@@ -36,19 +36,20 @@ export function relief(sd) { const r = seed(sd), n = 64, a = Array.from({ length
 let LITE = false; // полегшений робот для рейтингу: менше граней, без шару лаку
 class RBox { constructor(w, h, d) { return min(w, h, d) < (LITE ? .5 : .16) ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, LITE ? 1 : 2, min(.3, min(w, h, d) * .24)); } }
 class RCone { constructor(...a) { const g = new THREE.ConeGeometry(...a); if ((a[2] || 32) > 6) return g; const n = g.toNonIndexed(); n.computeVertexNormals(); return n; } }
-const T = { BoxGeometry: RBox, ConeGeometry: RCone };
-['CanvasTexture', 'CircleGeometry', 'CylinderGeometry', 'DoubleSide', 'Group', 'LinearFilter', 'Mesh', 'MeshBasicMaterial', 'OctahedronGeometry', 'PlaneGeometry', 'RepeatWrapping', 'RingGeometry', 'SphereGeometry', 'TorusGeometry'].forEach(k => T[k] = THREE[k]);
+const T = { BoxGeometry: RBox, ConeGeometry: RCone, hd: true };
+['BufferAttribute', 'BufferGeometry', 'CanvasTexture', 'CircleGeometry', 'Color', 'CylinderGeometry', 'DoubleSide', 'Group', 'LinearFilter', 'Mesh', 'MeshBasicMaterial', 'OctahedronGeometry', 'PlaneGeometry', 'RepeatWrapping', 'RingGeometry', 'ShaderMaterial', 'SphereGeometry', 'TorusGeometry'].forEach(k => T[k] = THREE[k]);
 T.MeshStandardMaterial = class { constructor(p) { const m = new THREE[LITE ? 'MeshStandardMaterial' : 'MeshPhysicalMaterial']({ ...p, flatShading: false }), metal = (p.metalness || 0) > .3; m.roughness = metal ? .24 : min(.46, (p.roughness ?? .6) * .75); if (metal) m.metalness = .9; else if (LITE) m.roughness = min(.38, m.roughness); else { m.clearcoat = .55; m.clearcoatRoughness = .22; } return m; } };
 export function robot(av, lite) {
-  LITE = !!lite; let b; try { b = window.In4Robot.build(T, av); } finally { LITE = false; } b.tex.colorSpace = THREE.SRGBColorSpace; b.tex.anisotropy = 8;
+  LITE = T.direct = !!lite; let b; try { b = window.In4Robot.build(T, av); } finally { LITE = T.direct = false; } b.tex.colorSpace = THREE.SRGBColorSpace; b.tex.anisotropy = 8;
   b.screen.material.color.setScalar(1.5); b.screen.castShadow = false;
   // скло екрана: справжній відблиск софтбоксів
   if (!lite) { const gl = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 5.6), new THREE.MeshPhysicalMaterial({ color: '#000', roughness: .12, metalness: 0, transparent: true, opacity: .12, clearcoat: 1, clearcoatRoughness: .05, depthWrite: false, envMapIntensity: 1.6 })); gl.position.copy(b.screen.position); gl.position.z += .03; b.head.add(gl); }
-  b.root.traverse(o => { if (o.isMesh && o.geometry.type === 'RingGeometry') { o.geometry = new THREE.RingGeometry(7.5, 7.75, 96); o.material.color.multiplyScalar(1.6); } else if (o.isMesh && o.parent.parent === b.root && o.material.transparent && o.geometry.type === 'BufferGeometry') o.geometry.scale(.6, .6, .6);
-    if (o.isMesh && o.material.isMeshBasicMaterial) { o.castShadow = false; if (o !== b.screen && !o.material.map) { o.material.toneMapped = true; } } });
+  // неон і лампочки яскравіші за білий папір: їх підхоплює світіння
+  const lit = new Set(); b.root.traverse(o => {
+    if (o.isMesh && o.material.isMeshBasicMaterial) { o.castShadow = false; if (o !== b.screen && !lit.has(o.material)) { lit.add(o.material); if (!o.material.transparent) o.material.color.multiplyScalar(1.5); } if (o !== b.screen && !o.material.map) { o.material.toneMapped = true; } } });
   return b;
 }
-export function dispose(o) { o.traverse(x => { if (x.geometry && ![...boxes.values()].includes(x.geometry)) x.geometry.dispose(); const m = x.material; if (m) [].concat(m).forEach(q => { for (const k in q) { const v = q[k]; if (v && v.isTexture && v !== gt) v.dispose(); } q.dispose(); }); if (x.isInstancedMesh) x.dispose(); if (x.shadow && x.shadow.map) x.shadow.dispose(); }); }
+export function dispose(o) { o.traverse(x => { if (x.geometry && ![...boxes.values()].includes(x.geometry)) x.geometry.dispose(); const m = x.material; if (m) [].concat(m).forEach(q => { for (const k in q) { const v = q[k]; if (v && v.isTexture && v !== gt) v.dispose(); } if (q.iceU) q.iceU.iX.value.dispose(); q.dispose(); }); if (x.isInstancedMesh) x.dispose(); if (x.shadow && x.shadow.map) x.shadow.dispose(); }); }
 
 /* ---------- глянцева підлога: дзеркальний прохід, розмитий за шорсткістю ---------- */
 export class Mirror {

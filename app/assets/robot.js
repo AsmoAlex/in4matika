@@ -86,6 +86,121 @@
   /* мінімальний рівень, з якого доступний такий вигляд */
   const needLevel = o => { o = norm(o); return Math.max(...['hoodie', 'accent', 'shoes'].map(k => (COLORS[o[k]] || [0, 0, 1])[2]), (E[o.emotion] || E.normal).lvl); };
 
+  /* ---------- світіння, частинки, лід ----------
+     Однаковий код для обох рушіїв: старого three (магазин) і студії. T.hd — студія: темніші сцени, тож світло додається до фону;
+     у магазині фон світлий, там ефекти малюються звичайним накладанням, інакше їх не видно. */
+  const FXV = `uniform float t,px;`, OUT = T => T.hd && !T.direct ? '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>' : '';
+  const fxMat = (T, u, vs, fs, o) => new T.ShaderMaterial(Object.assign({ uniforms: u, vertexShader: vs, fragmentShader: fs + OUT(T) + '}', transparent: true, depthWrite: false, premultipliedAlpha: true, toneMapped: false }, o));
+  const U = v => ({ value: v }), COVER = T => T.direct ? .55 : T.hd ? .3 : 1, GAIN = T => T.direct ? .8 : T.hd ? 1 : .8, col = (T, c) => { const q = new T.Color(c); return T.direct ? q.convertLinearToSRGB() : q; };
+  function quads(T, seeds) {          // n прямокутників, що завжди дивляться на камеру; рух — у шейдері, тож це один виклик малювання
+    const n = seeds.length, p = new Float32Array(n * 18), s = new Float32Array(n * 24), C = [-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1];
+    for (let i = 0; i < n; i++) for (let j = 0; j < 6; j++) { const a = (i * 6 + j); p[a * 3] = C[j * 2]; p[a * 3 + 1] = C[j * 2 + 1]; s.set(seeds[i], a * 4); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('k', new T.BufferAttribute(s, 4)); return g;
+  }
+  const put = (T, par, geo, mat, order) => { const m = new T.Mesh(geo, mat); m.frustumCulled = false; m.castShadow = m.receiveShadow = false; m.renderOrder = order || 0; m.userData.fx = 1; par.add(m); return m; };
+  const rnd4 = n => { let x = 11 + n * 7; const q = () => (x = x * 16807 % 2147483647) / 2147483647; q(); return Array.from({ length: n }, (_, i) => [(i + q() * .8) / n, q(), q(), q()]); };
+
+  /* м'який ореол навколо лампи, кристала, неону */
+  function glowAt(T, par, color, size, x, y, z, o, ticks) {
+    o = o || {};
+    const u = { t: U(0), c: U(col(T, color)), s: U(size), k: U((o.k || 1) * GAIN(T)), cv: U(T.direct ? .45 : T.hd ? .12 : .75), off: U(o.push == null ? .8 : o.push) };
+    const m = put(T, par, quads(T, [[0, 0, 0, 0]]), fxMat(T, u, 'uniform float s,off;varying vec2 v;void main(){v=position.xy;vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.);float q=length(modelViewMatrix[0].xyz);p.z+=off*q;p.xy+=position.xy*s*q;gl_Position=projectionMatrix*p;}',
+      'uniform vec3 c;uniform float k,cv;varying vec2 v;void main(){float d=length(v);if(d>1.)discard;float a=pow(1.-d,2.6)*k;gl_FragColor=vec4(mix(c,vec3(1.),pow(max(0.,1.-d*2.2),2.)*.6)*a,a*cv);'), 6);
+    m.position.set(x, y, z);
+    if (o.pulse) ticks.push(t => { u.k.value = (o.k || 1) * GAIN(T) * (1 - o.pulse * .5 + Math.sin(t * (o.sp || 3)) * o.pulse * .5); });
+    return m;
+  }
+
+  /* Форми частинок: 0 іскра, 1 сніжинка, 2 піксель, 3 серце, 4 зірка, 5 бульбашка, 6 туман, 7 жаринка.
+     Рухи: 0 вгору, 1 вниз, 2 хвіст комети навколо робота, 3 туман біля ніг, 4 видих уперед */
+  const PV = 'uniform float t,mv,sz,sp,R;attribute vec4 k;varying vec2 v;varying float a,w;varying vec2 rr;\n' +
+    'void main(){v=position.xy;w=k.w;float b=6.2832*k.x,l=fract(k.y+t*sp*(.6+k.w*.8)),s=sz*(.45+k.z*.9);vec3 q;a=smoothstep(0.,.15,l)*smoothstep(1.,.7,l);' +
+    'if(mv<.5){float r=R*(.86+k.w*.5);b+=t*.22+l*1.4;q=vec3(cos(b)*r,l*23.,sin(b)*r);a*=.75+.25*sin(t*5.+k.w*40.);}' +
+    'else if(mv<1.5){float r=R*(.8+k.w*.65);b+=t*.16;q=vec3(cos(b)*r+sin(t*1.1+k.z*30.)*.9,25.-l*25.,sin(b)*r+cos(t*.9+k.w*30.)*.9);}' +
+    'else if(mv<2.5){float g=step(.5,k.x),f=fract(k.x*2.);b=t*1.5+g*3.1416-f*1.9;q=vec3(cos(b)*R,10.+sin(b*.5+g*2.+t*.35)*7.,sin(b)*R);a=pow(1.-f,1.6);s=sz*(.2+1.2*(1.-f));}' +
+    'else if(mv<3.5){float r=R*(.45+k.w*.75);b+=t*.1*(k.z>.5?1.:-1.);q=vec3(cos(b)*r,.7+k.y*1.1,sin(b)*r);s=sz*(.7+k.z*.7)*(1.+.15*sin(t*.8+k.w*20.));a=.55+.45*sin(t*.7+k.w*30.);}' +
+    'else{q=vec3((k.x-.5)*2.4*(1.+l*2.),-l*1.6+(k.z-.5)*l*2.5,l*7.);s=sz*(.4+l*1.5);a=smoothstep(0.,.1,l)*pow(1.-l,1.5);}' +
+    'float c=cos(k.w*6.+t*(k.z-.5)*2.),d=sin(k.w*6.+t*(k.z-.5)*2.);rr=vec2(c,d);vec4 p=modelViewMatrix*vec4(q,1.),o=modelViewMatrix*vec4(0.,10.,0.,1.);float L=length(modelViewMatrix[0].xyz);if(mv<2.5)a*=1.-smoothstep(0.,3.,(p.z-o.z)/L)*smoothstep(9.,5.,abs(p.x-o.x)/L)*smoothstep(-9.,-5.,(p.y-o.y)/L);p.xy+=position.xy*s*L;gl_Position=projectionMatrix*p;}';
+  const PF = 'uniform vec3 c1,c2;uniform float sh,cv,k0;varying vec2 v;varying float a,w;varying vec2 rr;\n' +
+    'float ln(vec2 p,vec2 b,float h){float q=clamp(dot(p,b)/dot(b,b),0.,1.);return smoothstep(h,h*.35,length(p-b*q));}\n' +
+    'void main(){vec2 p=v;float d=length(p),m=0.,g=pow(max(0.,1.-d),2.4)*.55,hot=0.;vec2 r=mat2(rr.x,rr.y,-rr.y,rr.x)*p;' +
+    'if(sh<.5){vec2 q=abs(p);float s=.018/(q.x*q.y*9.+.03)*max(0.,1.-d);m=clamp(s,0.,1.)*.9;hot=smoothstep(.35,0.,d);}' +
+    'else if(sh<1.5){float f=0.;for(int i=0;i<3;i++){float b=float(i)*1.0472;vec2 e=vec2(cos(b),sin(b)),n=vec2(-e.y,e.x);vec2 q=vec2(abs(dot(r,e)),abs(dot(r,n)));f=max(f,ln(q,vec2(.82,0.),.075));f=max(f,ln(q-vec2(.42,0.),vec2(.2,.22),.06));f=max(f,ln(q-vec2(.18,0.),vec2(.16,.17),.055));}m=f;hot=f*.75;g*=.6;}' +
+    'else if(sh<2.5){vec2 q=abs(p);float e=max(q.x,q.y);m=smoothstep(.46,.4,e);hot=smoothstep(.3,.1,e)*.7;}' +
+    'else if(sh<3.5){vec2 q=vec2(p.x*1.35,p.y*1.35+.12);float x=q.x*q.x+q.y*q.y-.45;m=smoothstep(.02,-.05,x*x*x-q.x*q.x*q.y*q.y*q.y);hot=smoothstep(.35,0.,length(p-vec2(-.18,.18)))*.7;}' +
+    'else if(sh<4.5){float b=abs(mod(atan(r.x,r.y)+.6283,1.2566)-.6283);vec2 q=d*vec2(cos(b),sin(b));float e=q.x*.36+q.y*.93;m=smoothstep(.31,.26,e*1.08);hot=smoothstep(.27,.02,e)*.8;}' +
+    'else if(sh<5.5){m=smoothstep(.09,.02,abs(d-.6))*.8+smoothstep(.62,.5,d)*.12+smoothstep(.16,.05,length(p-vec2(-.22,.26)));hot=m*.5;g*=.35;}' +
+    'else if(sh<6.5){m=pow(max(0.,1.-d),1.7)*.5;g=0.;hot=.35;}' +
+    'else{vec2 q=vec2(p.x*2.6,p.y*1.1+.1);float e=length(q);m=smoothstep(.62,.1,e);hot=smoothstep(.35,0.,e);}' +
+    'if(sh>1.5||sh<.5)hot*=1.-.75*smoothstep(.6,1.,cv);float z=clamp(m+g,0.,1.)*a*k0;if(z<.004)discard;vec3 c=mix(mix(c1,c2,step(.62,fract(w*7.))),vec3(1.),hot);gl_FragColor=vec4(c*z,z*mix(cv,1.,m*.6));';
+  function swarm(T, par, o, ticks) {
+    const u = { t: U(0), mv: U(o.mv || 0), sz: U(o.size || 1), sp: U(o.sp || .16), R: U(o.R || 7.4), c1: U(col(T, o.c)), c2: U(col(T, o.c2 || '#ffffff')), sh: U(o.sh || 0), cv: U(COVER(T)), k0: U((o.k || 1) * (T.hd && !T.direct ? 1.25 : 1)) };
+    ticks.push(t => { u.t.value = t; });
+    return put(T, par, quads(T, rnd4(o.n)), fxMat(T, u, PV, PF), o.order == null ? 5 : o.order);
+  }
+
+  /* коло на підлозі: ring 0 — лише світло, 1 — сяйливе кільце, 2 — руни легендарних, 3 — паморозь */
+  function floorFx(T, par, c, c2, ring, ticks) {
+    const u = { t: U(0), c1: U(col(T, c)), c2: U(col(T, c2)), rg: U(ring), kg: U(1), cv: U(T.direct ? .7 : T.hd ? .4 : .9) }; ticks.push(t => { u.t.value = t; });
+    const m = put(T, par, new T.PlaneGeometry(26, 26), fxMat(T, u, 'varying vec2 v;void main(){v=(uv-.5)*26.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      'uniform float t,rg,cv,kg;uniform vec3 c1,c2;varying vec2 v;float bd(float x,float w){return smoothstep(w,0.,abs(x));}float h(float n){return fract(sin(n*91.7)*4375.5);}\n' +
+      'void main(){float d=length(v),b=atan(v.y,v.x),pu=.85+.15*sin(t*2.2);float z=exp(-d*d*.022)*.5*smoothstep(12.8,7.,d),w=0.;' +
+      'if(rg>.5&&rg<1.5){float s=.5+.5*sin(b*3.+t*1.6);z+=bd(d-7.9,.17)+exp(-abs(d-7.9)*1.5)*.42*pu;w=bd(d-7.9,.12);float e=step(.42,fract(b*9.549/2.+t*.25));z+=bd(d-9.1,.16)*e*.75;z+=bd(d-7.9,1.1)*pow(s,8.)*.6;}' +
+      'else if(rg>1.5&&rg<2.5){z+=bd(d-7.7,.15)+bd(d-10.2,.13)+exp(-abs(d-8.9)*.9)*.35*pu;w=bd(d-7.7,.1);float q=(b+t*.22)/6.2832*18.,i=floor(q),f=fract(q)-.5;vec2 g=vec2(f*3.1,d-8.95);float r=0.;r=max(r,step(.4,h(i))*bd(g.x,.13)*step(abs(g.y),.62));r=max(r,step(.45,h(i+7.))*bd(g.y-.45,.12)*step(abs(g.x),.42));r=max(r,step(.5,h(i+13.))*bd(g.y+.1,.12)*step(abs(g.x),.42));r=max(r,step(.55,h(i+29.))*bd(g.x-g.y*.6,.12)*step(abs(g.y),.6));z+=r*.95;w=max(w,r*.6);for(int j=0;j<2;j++){float a=float(j)*1.0472-t*.16,n=1e3;vec2 p=vec2(cos(a)*v.x-sin(a)*v.y,sin(a)*v.x+cos(a)*v.y);float m=-1e3;for(int l=0;l<3;l++){float y=float(l)*2.0944;m=max(m,dot(p,vec2(cos(y),sin(y))));}z+=bd(m-3.75,.11)*.6;}}' +
+      'else if(rg>2.5){float n=0.;for(int j=0;j<3;j++){float f=float(j),N=11.+f*6.,q=(b+f*1.3)/6.2832*N,i=floor(q),x=fract(q)-.5,L=7.4+h(i+f*17.)*4.3;float ww=x*d*6.2832/N;n=max(n,smoothstep(.34*(1.-d/L)+.07,0.,abs(ww))*step(d,L)*smoothstep(3.,6.,d));float br=abs(fract(d*.75)-.5);n=max(n,smoothstep(.09,0.,abs(abs(ww)-(.5-br)*.75*(1.-d/L*.6)))*step(d,L-.6)*smoothstep(4.5,6.,d)*.8);}z+=n*.9+exp(-abs(d-7.)*.8)*.3*pu;w=n*.75;}' +
+      'z=clamp(z,0.,1.)*kg;if(z<.004)discard;gl_FragColor=vec4(mix(mix(c1,c2,smoothstep(5.,11.,d)*.6),vec3(1.),w*.6)*z,z*cv);'), 2);
+    m.userData.fx = 2; m.rotation.x = -Math.PI / 2; m.position.y = .07; return m;
+  }
+  /* стовп світла: м'який, зі смугами, гасне вгору */
+  function shaft(T, par, c, ticks) {
+    const u = { t: U(0), c: U(col(T, c)), kg: U(1), cv: U(T.direct ? .4 : T.hd ? .2 : .6) }; ticks.push(t => { u.t.value = t; });
+    const m = put(T, par, new T.CylinderGeometry(9.2, 7.8, 20, 40, 1, true), fxMat(T, u, 'varying vec2 v;varying float f;void main(){v=uv;vec3 n=normalize(normalMatrix*normal);f=abs(n.z);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      'uniform float t,cv,kg;uniform vec3 c;varying vec2 v;varying float f;void main(){float b=v.x*6.2832,s=.55+.25*sin(b*7.+t*.9)+.2*sin(b*13.-t*1.3);float z=kg*pow(max(0.,1.-v.y),2.2)*s*.42*smoothstep(0.,.35,f);gl_FragColor=vec4(c*z,z*cv);', { side: T.DoubleSide }), 4);
+    m.userData.fx = 2; m.position.y = 10.1; return m;
+  }
+  /* сяйво за спиною */
+  const aura = (T, par, c, k, ticks) => glowAt(T, par, c, 17, 0, 10, 0, { k: k, push: -14, pulse: .25, sp: 1.6 }, ticks);
+
+  /* ---------- лід ---------- */
+  let iceC = null;
+  function iceCanvas() {              // R — тонкі тріщини, G — паморозь, B — розмите світло тріщин; візерунок повторюється без швів
+    if (iceC) return iceC;
+    const N = 512, mk = () => { const c = document.createElement('canvas'); c.width = c.height = N; return c; }; let x = 77; const q = () => (x = x * 16807 % 2147483647) / 2147483647;
+    const cr = mk(), g = cr.getContext('2d'); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#fff';
+    const crack = (X, Y, a, len, w, dp) => { const pts = [[X, Y]]; while (len > 0) { const s = 10 + q() * 22; a += (q() - .5) * .95; X += Math.cos(a) * s; Y += Math.sin(a) * s; pts.push([X, Y]); len -= s; if (dp && q() < .34) crack(X, Y, a + (q() < .5 ? -1 : 1) * (.6 + q() * .7), len * .55, w * .6, dp - 1); }
+      [-N, 0, N].forEach(ox => [-N, 0, N].forEach(oy => pts.slice(1).forEach((p, i) => { g.lineWidth = Math.max(.8, w * (1 - i / pts.length * .7)); g.beginPath(); g.moveTo(pts[i][0] + ox, pts[i][1] + oy); g.lineTo(p[0] + ox, p[1] + oy); g.stroke(); }))); };
+    for (let i = 0; i < 7; i++) crack(q() * N, q() * N, q() * 6.3, 210 + q() * 170, 4.6, 2);
+    const bl = mk(), b = bl.getContext('2d'); b.filter = 'blur(9px)'; for (let i = 0; i < 3; i++) b.drawImage(cr, 0, 0); b.filter = 'none';
+    const fr = new Float32Array(N * N); [[4, .5], [8, .25], [16, .13], [64, .12]].forEach(([n, k]) => { const v = Array.from({ length: n * n }, q), s = n / N; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const X = i * s, Y = j * s, I = X | 0, J = Y | 0; let f = X - I, h = Y - J; f = f * f * (3 - 2 * f); h = h * h * (3 - 2 * h); const V = (a, c) => v[(c % n) * n + a % n]; fr[j * N + i] += k * ((V(I, J) * (1 - f) + V(I + 1, J) * f) * (1 - h) + (V(I, J + 1) * (1 - f) + V(I + 1, J + 1) * f) * h); } });
+    const A = g.getImageData(0, 0, N, N), B = b.getImageData(0, 0, N, N).data, o = mk(), O = o.getContext('2d'); for (let i = 0; i < N * N; i++) { const r = A.data[i * 4 + 3], z = B[i * 4 + 3]; A.data[i * 4] = r; A.data[i * 4 + 1] = fr[i] * 255; A.data[i * 4 + 2] = z; A.data[i * 4 + 3] = 255; } O.putImageData(A, 0, 0); return iceC = o;
+  }
+  /* перетворює матеріал на справжній лід: глибина з паралаксом, тріщини, що світяться зсередини, паморозь на ребрах, холодний контур */
+  function iceMat(T, m, o, sh) {
+    o = o || {}; if (!sh.tex) { sh.tex = new T.CanvasTexture(iceCanvas()); sh.tex.wrapS = sh.tex.wrapT = T.RepeatWrapping; sh.tex.minFilter = T.LinearFilter; sh.tex.generateMipmaps = false; sh.t = U(0); }
+    m.color.set('#ffffff'); m.roughness = .13; m.metalness = 0; if ('clearcoat' in m) { m.clearcoat = 1; m.clearcoatRoughness = .06; } m.transparent = false; m.opacity = 1; if (T.hd) m.envMapIntensity = .5;
+    const u = { iT: sh.t, iX: U(sh.tex), iD: U(new T.Color(o.deep || '#0b62c4')), iL: U(new T.Color(o.light || '#79d0ff')), iG: U(new T.Color(o.glow || '#5fe6ff')), iK: U(T.direct ? .95 : T.hd ? 1.15 : .62), iZ: U(T.hd ? .5 : .22), iF: U(o.frost == null ? 1 : o.frost), iC: U(o.crack == null ? 1 : o.crack), iS: U(o.scale || .085) };
+    m.iceU = u;
+    m.onBeforeCompile = s => {
+      Object.assign(s.uniforms, u);
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 iO,iN,iV;varying vec2 iE;').replace('#include <project_vertex>', '#include <project_vertex>\nvec4 iW=modelMatrix*vec4(transformed,1.);iO=position;iN=normal;iE=uv;iV=(cameraPosition-iW.xyz)*mat3(modelMatrix);');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 iO,iN,iV;varying vec2 iE;uniform sampler2D iX;uniform vec3 iD,iL,iG;uniform float iT,iK,iF,iC,iS,iZ;')
+        .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 iA=abs(iN),iR=normalize(iV);vec2 iP,iQ;if(iA.x>max(iA.y,iA.z)){iP=iO.zy;iQ=iR.zy/max(abs(iR.x),.35);}else if(iA.y>iA.z){iP=iO.xz;iQ=iR.xz/max(abs(iR.y),.35);}else{iP=iO.xy;iQ=iR.xy/max(abs(iR.z),.35);}vec2 iB=iP*iS+vec2(.37,.21);vec3 i0=texture2D(iX,iB).rgb,i1=texture2D(iX,iB*.8-iQ*.1+.4).rgb,i2=texture2D(iX,iB*1.25-iQ*.2+.7).rgb;float iFr=i0.g;float iEd=max(abs(iE.x-.5),abs(iE.y-.5))*2.;float iRm=smoothstep(.8,1.02,iEd+(iFr-.5)*.5)*iF;float iDp=smoothstep(.25,.75,i1.g*.6+i2.g*.4);diffuseColor.rgb=mix(iD,iL,clamp(iDp*.75+max(iN.y,0.)*.3,0.,1.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.985,1.),clamp(iRm*.85+smoothstep(.56,.74,iFr)*.4*iF,0.,1.));')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat iNv=clamp(dot(normalize(vViewPosition),normal),0.,1.),iPu=.78+.22*sin(iT*1.8+iO.y*.5+iO.x*.3);totalEmissiveRadiance+=iK*(iG*(i0.r*1.1+i0.b*.5+i1.b*.55+i2.b*.4)*iC*iPu+iG*pow(1.-iNv,3.)*.75+diffuseColor.rgb*diffuseColor.b*vec3(.35,.8,1.)*iZ+vec3(.8,.95,1.)*step(.985,fract(sin(dot(floor(iP*5.),vec2(12.9,78.2)))*43758.5))*pow(.5+.5*sin(iT*2.5+iP.x*9.+iP.y*7.),6.)*.9);');
+    };
+    m.needsUpdate = true; return m;
+  }
+  /* друза кристалів одним мешем: l = [x, y, z, висота, радіус, нахил x, нахил z] */
+  function crystals(T, l, tip) {
+    const p = [], n = [], uv = [], N = 6; tip = tip == null ? .62 : tip;
+    l.forEach(([x, y, z, h, r, a, c], q) => {
+      const ca = Math.cos(a || 0), sa = Math.sin(a || 0), cc = Math.cos(c || 0), sc = Math.sin(c || 0), R = (X, Y, Z) => { const y1 = Y * ca - Z * sa, z1 = Y * sa + Z * ca; return [X * cc - y1 * sc + x, X * sc + y1 * cc + y, z1 + z]; };
+      const ring = (Y, rr) => Array.from({ length: N }, (_, i) => { const b = (i + q * .37) / N * Math.PI * 2; return R(Math.cos(b) * rr, Y, Math.sin(b) * rr); }), A = ring(-.3, r * .82), B = ring(h * tip, r), P = R(r * .18, h, -r * .12);
+      const tri = (a1, b1, c1, t) => { const u1 = [b1[0] - a1[0], b1[1] - a1[1], b1[2] - a1[2]], v1 = [c1[0] - a1[0], c1[1] - a1[1], c1[2] - a1[2]]; let m = [u1[1] * v1[2] - u1[2] * v1[1], u1[2] * v1[0] - u1[0] * v1[2], u1[0] * v1[1] - u1[1] * v1[0]]; const L = Math.hypot(...m) || 1; m = m.map(e => e / L); [a1, b1, c1].forEach((e, i) => { p.push(...e); n.push(...m); uv.push(...t[i]); }); };
+      for (let i = 0; i < N; i++) { const j = (i + 1) % N; tri(A[i], B[i], B[j], [[.1, .3], [.1, .7], [.9, .7]]); tri(A[i], B[j], A[j], [[.1, .3], [.9, .7], [.9, .3]]); tri(B[i], P, B[j], [[.1, .7], [.5, 1], [.9, .7]]); }
+    });
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(p), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(n), 3)); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(uv), 2)); return g;
+  }
+
   /* Костюми — повністю змінюють вигляд. Обличчя-екран з емоцією лишається. */
   const COSTUMES = {
     'costume-frog': { name: 'Робожаб', c: ['#5cc23c', '#3d8f27', '#3d8f27'], glow: '#b6ff6a', phones: false,
@@ -103,7 +218,7 @@
         [-1, 1].forEach(sx => { const t = k.box(1.1, .5, 4, 'accent', sx * 1.4, 6.9, -6.2, k.head); t.rotation.x = .35; t.rotation.y = sx * .25; });
         k.box(11.4, 2.2, .5, 'hoodie', 0, -.2, 4.55, k.head);
       } },
-    'costume-pumpkin': { name: 'Пампкін', c: ['#ff8a1c', '#3c7d26', '#3c7d26'], glow: '#ffb020', phones: false, fx: 'rare', fxc: '#ffb020',
+    'costume-pumpkin': { name: 'Пампкін', c: ['#ff8a1c', '#3c7d26', '#3c7d26'], glow: '#ffb020', phones: false, fx: 'rare', fxc: '#ffb020', fxs: 'ember', fxc2: '#ff5a14',
       extra(k) {
         const rib = k.m('#e0680a');
         [-3.6, 0, 3.6].forEach(x => { k.box(1, .4, 9.2, rib, x, 9, 0, k.head); k.box(1, 9.2, .4, rib, x, 0, -4.6, k.head); });
@@ -111,14 +226,14 @@
         k.box(1.4, 2.4, 1.4, k.m('#4f8a2c'), 0, 9, 0, k.head);
         const leaf = k.box(3, .4, 1.8, k.m('#6cc04a'), 1.8, 10.2, 0, k.head); leaf.rotation.z = -.35;
       } },
-    'costume-mummy': { name: 'Мумійо', c: ['#e9dfc6', '#cdbf9c', '#cdbf9c'], glow: '#9dff6a', phones: false, fx: 'rare', fxc: '#9dff6a',
+    'costume-mummy': { name: 'Мумійо', c: ['#e9dfc6', '#cdbf9c', '#cdbf9c'], glow: '#9dff6a', phones: false, fx: 'rare', fxc: '#9dff6a', fxs: 'magic', fxc2: '#e8ffd8',
       extra(k) {
         const band = k.m('#f7f1e1');
         [[1.2, .12], [3.6, -.1], [8.3, .08]].forEach(([y, r]) => { const b = k.box(11.3, .8, 9.3, band, 0, y, 0, k.head); b.rotation.z = r; });
         [[4.6, -.08], [6.2, .1], [7.6, -.05]].forEach(([y, r]) => { const b = k.box(8.3, .7, 6.3, band, 0, y, 0); b.rotation.z = r; });
         const t = k.box(.8, 3, .3, band, 3.6, -1.6, 4.65, k.head); t.rotation.z = .25;
       } },
-    'costume-astro': { name: 'Хьюстон', c: ['#f2f2f2', '#ff7a1a', '#f2f2f2'], glow: '#7ff0ff', phones: false, fx: 'rare', fxc: '#5fd8ff',
+    'costume-astro': { name: 'Хьюстон', c: ['#f2f2f2', '#ff7a1a', '#f2f2f2'], glow: '#7ff0ff', phones: false, fx: 'rare', fxc: '#5fd8ff', fxs: 'star', fxc2: '#ffffff',
       extra(k) {
         k.box(6.4, 5.4, 2.4, k.m('#d9dde5'), 0, 4.6, -4.1);
         k.box(1.2, 3, 1.2, 'accent', -2, 5.8, -5.4);
@@ -130,19 +245,19 @@
         k.box(1.2, 1.2, .6, k.m('#d8262c'), -3, 4.9, 3.05);
         k.box(1.2, 1.2, .6, k.m('#3a5ff0'), -1.4, 4.9, 3.05);
       } },
-    'costume-angler': { name: 'Глибоководна рибімба', c: ['#ff7d8f', '#e2546a', '#e2546a'], glow: '#ffe36b', phones: false, fx: 'epic', fxc: '#ffe36b',
+    'costume-angler': { name: 'Глибоководна рибімба', c: ['#ff7d8f', '#e2546a', '#e2546a'], glow: '#ffe36b', phones: false, fx: 'epic', fxc: '#ffe36b', fxs: 'bubble', fxc2: '#8ff0ff',
       extra(k) {
         k.box(.5, 4, .5, 'accent', 0, 9, 1.6, k.head);
         k.box(.5, .5, 3.4, 'accent', 0, 12.8, 3.1, k.head);
         k.box(.4, 1.4, .4, 'accent', 0, 11.6, 4.6, k.head);
         const bulb = new k.T.Mesh(new k.T.SphereGeometry(.95, 16, 12), new k.T.MeshStandardMaterial({ color: '#fff3a6', emissive: '#ffd84a', emissiveIntensity: 1.2 }));
-        bulb.position.set(0, 11.1, 4.6); k.head.add(bulb);
+        bulb.position.set(0, 11.1, 4.6); k.head.add(bulb); k.glow(k.head, '#ffd84a', 3.8, 0, 11.1, 4.6, { pulse: .5, sp: 3 });
         k.tick(t => { bulb.material.emissiveIntensity = .9 + Math.sin(t * 3) * .45; bulb.scale.setScalar(1 + Math.sin(t * 3) * .08); });
         [-1, 1].forEach(sx => { const f = k.box(.5, 3.2, 3, 'accent', sx * 5.9, 2.4, -1, k.head); f.rotation.y = sx * .5; });
         const tail = k.box(.6, 3, 2.6, 'accent', 0, 4.6, -4.2); tail.rotation.x = -.4;
         [-1.7, 0, 1.7].forEach(x => k.box(.7, .8, .4, k.m('#ffffff'), x, -.2, 4.55, k.head));
       } },
-    'costume-king': { name: 'Король класу', c: ['#7b4bd6', '#ffc928', '#ffc928'], glow: '#ffd84a', phones: false, fx: 'legend', fxc: '#ffd84a',
+    'costume-king': { name: 'Король класу', c: ['#7b4bd6', '#ffc928', '#ffc928'], glow: '#ffd84a', phones: false, fx: 'legend', fxc: '#ffd84a', fxs: 'star', fxc2: '#fff2b0',
       extra(k) {
         const gold = k.m('#ffc928', '#7a5200'), gem = k.m('#ff3355', '#550011');
         k.box(8.6, 1.4, 7.6, gold, 0, 9, 0, k.head);
@@ -162,7 +277,7 @@
         k.tick(t => { bell.rotation.z = Math.sin(t * 6) * .4; });
         [-2.4, 0, 2.4].forEach(x => k.box(1.6, 1.2, .5, 'accent', x, 8.4, 3.1));
       } },
-    'costume-nicholas': { name: 'Кібер-Миколай', c: ['#d42a2a', '#ffffff', '#1c1e23'], glow: '#ffe9c2', phones: false, fx: 'rare', fxc: '#ffffff',
+    'costume-nicholas': { name: 'Кібер-Миколай', c: ['#d42a2a', '#ffffff', '#1c1e23'], glow: '#ffe9c2', phones: false, fx: 'rare', fxc: '#ffffff', fxs: 'snow', fxc2: '#cfe6ff',
       extra(k) {
         const fur = k.m('#ffffff'), red = k.m('#d42a2a');
         k.box(11.6, 1.6, 9.6, fur, 0, 8.4, 0, k.head);
@@ -176,7 +291,7 @@
         k.box(8.3, 1.1, 6.3, k.m('#1c1e23'), 0, 5.3, 0);
         k.box(1.8, 1.4, .5, k.m('#ffc928', '#7a5200'), 0, 5.15, 3.2);
       } },
-    'costume-67': { name: '67', c: ['#e8b04a', '#ff2fa8', '#ffe14d'], glow: '#ff7ad1', phones: false, fx: 'epic', fxc: '#ff2fa8', anim: '67',
+    'costume-67': { name: '67', c: ['#e8b04a', '#ff2fa8', '#ffe14d'], glow: '#ff7ad1', phones: false, fx: 'epic', fxc: '#ff2fa8', fxs: 'pixel', fxc2: '#4fd8ff', anim: '67',
       extra(k) {
         // леопардова текстура
         const cv = document.createElement('canvas'); cv.width = cv.height = 128;
@@ -197,18 +312,40 @@
           D[d].forEach((row, y) => [...row].forEach((ch, x) => { if (ch === '#') k.box(s, s, 1.2, mat, ox + (x - 2) * s, 9.2 + (6 - y) * s, 0, k.head); }));
         });
       } },
-    'costume-icezombie': { name: 'Крижаний зомбі', c: ['#9fdcff', '#e8f8ff', '#6fb6e0'], glow: '#c9f6ff', phones: false, fx: 'epic', fxc: '#bff2ff', anim: 'zombie',
+    'costume-icezombie': { name: 'Крижаний зомбі', c: ['#9fdcff', '#e8f8ff', '#6fb6e0'], glow: '#8ff4ff', phones: false, plain: true, fx: 'epic', fxc: '#5fdcff', fxs: 'ice', anim: 'zombie',
       face: ['................', '................', '..##......#.#...', '..##.......#....', '..........#.#...', '................', '..#.#.#.#.#.#...', '...#.#.#.#.#....', '................', '................'],
       extra(k) {
-        ['hoodie', 'accent'].forEach(n => { const m = k.mats[n]; m.transparent = true; m.opacity = .88; m.emissive.set('#3aa6e0'); m.emissiveIntensity = .22; m.roughness = .15; m.metalness = .1; });
-        const ice = k.m('#e8fbff', '#4ab8ff');
-        [[-4.2, 2.2], [-2, 1.4], [0, 2.6], [1.8, 1.6], [4, 2.4]].forEach(([x, h]) => { const c = k.box(.9, h, .9, ice, x, -h, 4.1, k.head); c.position.y = -h / 2; });
-        [[-4, 1.8], [3.6, 1.2]].forEach(([x, h]) => { const c = k.box(.8, h, .8, ice, x, 0, 0); c.position.set(x, 4.2 - h / 2, 2.9); });
-        const crack = k.m('#ffffff');
-        k.box(.3, 3, .3, crack, -4.6, 2, 4.55, k.head).rotation.z = .4;
-        k.box(.3, 2.4, .3, crack, 3.8, 5.6, 4.55, k.head).rotation.z = -.5;
+        const T = k.T, H = k.head, M = () => new T.MeshStandardMaterial({ color: '#ffffff', roughness: .2 });
+        k.ice(k.mats.hoodie); k.ice(k.mats.shoes, { deep: '#0a4aa8', light: '#5fb8f5', crack: .6 }); k.ice(k.mats.accent, { deep: '#3fa8ee', light: '#d8f6ff', crack: .4 });
+        k.mats.base.color.set('#0c1a38'); k.mats.base.roughness = .35;
+        const gem = k.ice(M(), { deep: '#1f8fe8', light: '#c4f3ff', glow: '#7ff0ff', frost: .5, crack: .5, scale: .2 }), hang = k.ice(M(), { deep: '#7fd0ff', light: '#f2fdff', frost: .7, crack: 0, scale: .2 });
+        const snow = new T.MeshStandardMaterial({ color: '#eaf6ff', roughness: .7, emissive: '#6db8ff', emissiveIntensity: T.hd ? .42 : .25 }), bone = new T.MeshStandardMaterial({ color: '#cfe6e8', roughness: .55, emissive: '#2f7f96', emissiveIntensity: .3 }), dark = new T.MeshStandardMaterial({ color: '#071228', roughness: .6 }), rag = k.m('#1f4f9c');
+        const put = (l, m, par, tip) => { const q = new T.Mesh(crystals(T, l, tip), m); q.castShadow = q.receiveShadow = true; (par || k.rig).add(q); return q; };
+        // кристали проросли крізь голову та спину
+        put([[-4, 8.6, -1.6, 4.4, 1.05, -.12, .42], [-2.2, 8.7, -2.6, 5.4, 1.15, -.34, .12], [-4.9, 7.4, .4, 3, .75, .1, .85], [-1, 8.8, -.6, 2.8, .7, .12, -.12], [-3.2, 8.8, 1.2, 2.2, .55, .3, .25], [4.6, 8.3, -2.4, 3.1, .8, -.25, -.6], [3.4, 8.8, -1.4, 2, .55, .05, -.2]], gem, H);
+        put([[-2, 8.6, -2.6, 4.6, 1, -.8, .4], [1.6, 7.6, -2.7, 4, .95, -.85, -.35], [-.4, 6, -2.8, 3.2, .8, -.95, .1], [2.6, 5.4, -2.6, 2.3, .6, -1, -.5], [-3, 5.6, -2.6, 2.2, .6, -.95, .5], [-4.1, 8.9, -.8, 2.2, .6, -.2, .7], [4.1, 8.9, -.8, 2.6, .7, -.2, -.7]], gem);
+        // снігова шапка з патьоками
+        k.box(11.5, .8, 9.5, snow, 0, 8.7, 0, H); [[-4.7, 1.8, 1.5], [-3, 1.5, .8], [-1.5, 1.2, 1.3], [.4, 1.7, .6], [2.3, 1.3, 1.1], [4.4, 2, 1.8]].forEach(([x, w, h]) => k.box(w, h, .7, snow, x, 8.9 - h, 4.55, H));
+        [[-2.9, 2.2, 1.3], [-.4, 1.6, .7], [2.6, 2.4, 1.7]].forEach(([z, w, h]) => [-1, 1].forEach(s => k.box(.6, h, w, snow, s * 5.55, 8.9 - h, z * s, H)));
+        // бурульки: підборіддя, боки, край худі
+        const D = Math.PI; put([[-4.9, .3, 4, 2.3, .5], [-3.6, .3, 4.2, 1.3, .36], [-2.3, .3, 4.1, 2.9, .5], [-.9, .3, 4.2, 1.1, .32], [.6, .3, 4.2, 1.7, .4], [2.1, .3, 4.1, 1, .32], [3.4, .3, 4.2, 2.5, .48], [4.9, .3, 4, 1.6, .4], [5, .3, 1.8, 1.4, .4], [5, .3, -.6, 2.2, .46], [5, .3, -3, 1.3, .38], [-5, .3, 1.6, 1.8, .42], [-5, .3, -1, 1.1, .36], [-5, .3, -3.2, 2, .44]].map(a => [...a, D, 0]), hang, H, .12);
+        put([[-3.4, 4.4, 2.6, 1.6, .4], [3.2, 4.4, 2.6, 1.3, .36], [-3.5, 4.4, -2.2, 1.4, .38], [3.5, 4.4, -1, 1.7, .4], [.6, 4.4, -2.6, 1.2, .36]].map(a => [...a, D, 0]), hang, null, .12);
+        // грудна клітка: темна порожнина, ребра й крижане серце
+        k.box(5.6, 3.9, .5, dark, 0, 5.1, 2.85); k.box(6.1, .45, .7, hang, 0, 8.9, 2.9); k.box(.7, 3.6, .5, bone, 0, 5.2, 3.3);
+        [8, 6.9, 5.8].forEach((y, i) => [-1, 1].forEach(s => { const w = 2.3 - i * .3, r = k.box(w, .5, .6, bone, s * (w / 2 + .3), y, 3.32); r.rotation.z = s * -.16; }));
+        const heart = new T.Mesh(crystals(T, [[0, -.95, 0, 2.1, .85, 0, 0]], .5), new T.MeshBasicMaterial({ color: '#bff9ff' })); heart.position.set(1.15, 7.05, 3.25); heart.rotation.z = .3; k.rig.add(heart);
+        const hg = k.glow(k.rig, '#35d4ff', 4.4, 1.15, 7.1, 3.6, { k: 1 }), beat = t => { const p = t * 1.1 % 1; return Math.exp(-p * 9) + .7 * Math.exp(-Math.abs(p - .24) * 16); };
+        k.tick(t => { const b = beat(t); heart.scale.setScalar(.92 + b * .2); hg.material.uniforms.k.value = (T.hd ? .75 : .6) + b * .6; });
+        // подерте худі й примерзлий комір
+        [[-3.3, 1.3, 1.5], [-1.7, 1.5, .9], [0, 1.4, 1.7], [1.7, 1.5, 1], [3.3, 1.3, 1.6]].forEach(([x, w, h]) => k.box(w, h, .4, rag, x, 4.9 - h, 3.05)); k.box(8.3, .5, 6.3, rag, 0, 4.5, 0);
+        // наморозь і кігті на руках (руки зомбі витягнуті вперед, тож «вниз» для них — це −z)
+        k.arms.forEach((a, i) => { const s = i ? 1 : -1; k.box(2.05, 1, 2.45, snow, 0, -.7, 0, a); put([[-.5, -2.6, -.9, 1.5, .34, -D / 2, 0], [.4, -3.4, -.9, 1, .3, -D / 2, 0], [0, -1.6, -.9, .9, .28, -D / 2, 0]], hang, a, .12); put([[-.5, -4.7, .5, 1.5, .28, D, 0], [0, -4.7, .6, 1.8, .3, D, 0], [.5, -4.7, .5, 1.5, .28, D, 0]], gem, a, .3); if (s > 0) put([[.8, .1, 0, 1.8, .5, 0, -.5], [.5, .1, -.7, 1.3, .4, -.4, -.2]], gem, a); });
+        [-1.9, 1.9].forEach((x, i) => put([[x - .7, 1.9, 1.7, .9 + i * .3, .34, .3, .3], [x + .6, 1.9, 1.2, 1.2, .36, .1, -.35]], gem));
+        // холодне світло екрана й пара з рота
+        k.glow(H, '#4fdcff', 6.5, 0, 4.6, 4.7, { k: .28, pulse: .3, sp: 1.8, push: .3 });
+        const br = new T.Group(); br.position.set(-.4, 2.2, 5); H.add(br); k.swarm(br, { n: 9, mv: 4, sh: 6, c: '#cdf6ff', c2: '#ffffff', size: 1.7, sp: .3, k: .55 });
       } },
-    'costume-wizard': { name: 'Магістр Бамбалейо', c: ['#3b4a9f', '#ffc928', '#2a2f4a'], glow: '#9fe8ff', phones: false, fx: 'legend', fxc: '#8fe3ff', anim: 'wizard',
+    'costume-wizard': { name: 'Магістр Бамбалейо', c: ['#3b4a9f', '#ffc928', '#2a2f4a'], glow: '#9fe8ff', phones: false, fx: 'legend', fxc: '#8fe3ff', fxs: 'magic', fxc2: '#c79bff', anim: 'wizard',
       extra(k) {
         const robe = k.mats.hoodie, star = k.m('#ffc928', '#7a5200'), beard = k.m('#f1f1f1'), staffM = k.m('#7a4a22');
         k.box(9, 8.6, 7, robe, 0, .3, 0);
@@ -226,15 +363,16 @@
         k.box(1.3, 1.3, 1.3, star, 0, 11.4, 0, staff);
         const crys = new k.T.Mesh(new k.T.OctahedronGeometry(1.7, 0), new k.T.MeshStandardMaterial({ color: '#c9f6ff', emissive: '#3fd0ff', emissiveIntensity: 1.3, roughness: .1 }));
         crys.position.set(0, 13.6, 0); staff.add(crys);
+        k.glow(staff, '#3fd0ff', 5.4, 0, 13.6, 0, { pulse: .5, sp: 4 });
         const orb = new k.T.Group(); orb.position.set(0, 13.6, 0); staff.add(orb);
         const spk = [];
-        for (let i = 0; i < 10; i++) { const p = new k.T.Mesh(new k.T.BoxGeometry(.45, .45, .45), new k.T.MeshBasicMaterial({ color: i % 2 ? '#8fe3ff' : '#ffffff', transparent: true })); orb.add(p); spk.push(p); }
+        for (let i = 0; i < 10; i++) { const p = new k.T.Mesh(new k.T.OctahedronGeometry(.3, 0), new k.T.MeshBasicMaterial({ color: i % 2 ? '#8fe3ff' : '#ffffff', transparent: true })); orb.add(p); spk.push(p); }
         k.tick(t => {
           crys.rotation.y = t * 1.6; crys.material.emissiveIntensity = 1.1 + Math.sin(t * 4) * .5;
           spk.forEach((p, i) => { const a = t * 2.2 + i / spk.length * Math.PI * 2, r = 2.2 + Math.sin(t * 3 + i) * .5; p.position.set(Math.cos(a) * r, Math.sin(t * 2 + i) * 1.4, Math.sin(a) * r); p.rotation.set(t * 3, t * 2, 0); p.material.opacity = .55 + .45 * Math.sin(t * 5 + i); });
         });
       } },
-    'costume-kawaii': { name: 'Аніме-няшка', c: ['#ffb3d6', '#ffffff', '#ff7eb9'], glow: '#ff8fd0', phones: false, fx: 'rare', fxc: '#ff8cc6', anim: 'kawaii',
+    'costume-kawaii': { name: 'Аніме-няшка', c: ['#ffb3d6', '#ffffff', '#ff7eb9'], glow: '#ff8fd0', phones: false, fx: 'rare', fxc: '#ff8cc6', fxs: 'heart', fxc2: '#ffd0e8', anim: 'kawaii',
       extra(k) {
         const pink = k.m('#ff4fa0'), soft = k.m('#ffd6ea'), white = k.m('#ffffff');
         // котячі вушка
@@ -264,7 +402,7 @@
         }
         k.tick(t => hs.forEach(g => { const u = g.userData, ph = (t * .28 + u.off) % 1; g.position.set(Math.cos(u.a + t * .4) * 8.5, 6 + ph * 16, Math.sin(u.a + t * .4) * 5); g.children[0].material.opacity = Math.sin(ph * Math.PI); g.rotation.y = Math.sin(t * 2 + u.a) * .5; }));
       } },
-    'costume-kpop': { name: 'K-pop Айдол', c: ['#f3f0fb', '#9b7bff', '#ffffff'], glow: '#d7b8ff', phones: false, fx: 'epic', fxc: '#c9a7ff', anim: 'kpop',
+    'costume-kpop': { name: 'K-pop Айдол', c: ['#f3f0fb', '#9b7bff', '#ffffff'], glow: '#d7b8ff', phones: false, fx: 'epic', fxc: '#c9a7ff', fxs: 'star', fxc2: '#8ff0ff', anim: 'kpop',
       extra(k) {
         const hA = k.m('#c8b4ff'), hB = k.m('#9ff0dc'), dark = k.m('#2a2a30');
         // волосся: лавандове з м'ятним пасмом
@@ -284,7 +422,7 @@
         const seq = k.m('#e7dcff', '#b48cff');
         [[-3, 7.6], [2.9, 6.4], [-2.6, 5.2], [3.1, 8.3], [0, 8.6]].forEach(([x, y]) => k.box(.45, .45, .2, seq, x, y, 3.08));
       } },
-    'costume-rock': { name: 'Неформал', c: ['#1d1d24', '#e0245e', '#111114'], glow: '#ff3d7f', phones: false, fx: 'rare', fxc: '#ff3d7f', anim: 'rock',
+    'costume-rock': { name: 'Неформал', c: ['#1d1d24', '#e0245e', '#111114'], glow: '#ff3d7f', phones: false, fx: 'rare', fxc: '#ff3d7f', fxs: 'ember', fxc2: '#ffb020', anim: 'rock',
       extra(k) {
         const hair = k.m('#d4145a'), black = k.m('#16161b');
         const silver = new k.T.MeshStandardMaterial({ color: '#dfe3ea', metalness: .9, roughness: .25 });
@@ -313,40 +451,21 @@
       } }
   };
 
-  /* Спецефекти рідкісності: rare — іскри, epic — + світне кільце, legend — + промінь і орбіта */
-  function addFx(T, root, kind, color, ticks) {
+  /* Ефекти рідкісності. rare — світло під ногами й частинки; epic — + кільце, сяйво за спиною; legend — + руни, стовп світла й дві комети.
+     Тема частинок — fxs у костюмі: sh форма, mv рух (див. PF і PV), c2 другий колір. */
+  const FXS = {
+    spark: { sh: 0 }, ember: { sh: 7, sp: .24 }, pixel: { sh: 2, sp: .2, size: .8 }, heart: { sh: 3, sp: .13 }, star: { sh: 4, sp: .12 }, bubble: { sh: 5, sp: .12, size: 1.05 }, snow: { sh: 1, mv: 1, sp: .09, size: 1 },
+    ice: { sh: 1, mv: 1, sp: .08, size: .95, ring: 3, mist: '#bfeaff' }, magic: { sh: 0, sp: .14 }
+  };
+  function addFx(T, root, kind, color, ticks, cos) {
+    if (!T.ShaderMaterial) return;
     const g = new T.Group(); root.add(g);
-    const n = kind === 'legend' ? 26 : kind === 'epic' ? 18 : 11;
-    const parts = [];
-    for (let i = 0; i < n; i++) {
-      const sz = .35 + (i % 3) * .15;
-      const p = new T.Mesh(new T.BoxGeometry(sz, sz, sz), new T.MeshBasicMaterial({ color: i % 4 === 0 ? '#ffffff' : color, transparent: true, depthWrite: false }));
-      const a = i / n * Math.PI * 2 + i, r = 6.5 + (i % 4) * 1.3;
-      p.userData = { a, r, sp: .6 + (i % 5) * .15, off: (i * 0.37) % 1 };
-      g.add(p); parts.push(p);
-    }
-    let ring = null, beam = null, halo = null;
-    if (kind !== 'rare') {
-      ring = new T.Mesh(new T.RingGeometry(6.2, 7.6, 48), new T.MeshBasicMaterial({ color, transparent: true, opacity: .55, side: T.DoubleSide, depthWrite: false }));
-      ring.rotation.x = -Math.PI / 2; ring.position.y = .08; g.add(ring);
-    }
-    if (kind === 'legend') {
-      beam = new T.Mesh(new T.CylinderGeometry(6.4, 7.4, 26, 32, 1, true), new T.MeshBasicMaterial({ color, transparent: true, opacity: .12, side: T.DoubleSide, depthWrite: false }));
-      beam.position.y = 13; g.add(beam);
-      halo = new T.Group(); halo.position.y = 22.5; g.add(halo);
-      for (let i = 0; i < 8; i++) { const c = new T.Mesh(new T.BoxGeometry(.8, .8, .8), new T.MeshBasicMaterial({ color })); const a = i / 8 * Math.PI * 2; c.position.set(Math.cos(a) * 3.2, 0, Math.sin(a) * 3.2); halo.add(c); }
-    }
-    ticks.push(t => {
-      parts.forEach(p => {
-        const u = p.userData, k2 = (t * u.sp * .18 + u.off) % 1;
-        p.position.set(Math.cos(u.a + t * .3) * u.r, k2 * 22, Math.sin(u.a + t * .3) * u.r);
-        p.material.opacity = Math.sin(k2 * Math.PI) * .95;
-        p.rotation.set(t * 2 + u.a, t * 1.5, 0);
-      });
-      if (ring) { const s = 1 + Math.sin(t * 2.4) * .06; ring.scale.set(s, s, s); ring.material.opacity = .4 + Math.sin(t * 2.4) * .2; }
-      if (beam) beam.material.opacity = .09 + Math.sin(t * 1.7) * .05;
-      if (halo) { halo.rotation.y = t * 1.2; halo.position.y = 22.5 + Math.sin(t * 2) * .4; }
-    });
+    const f = FXS[cos.fxs] || FXS.spark, c2 = cos.fxc2 || '#ffffff', big = kind !== 'rare', leg = kind === 'legend';
+    floorFx(T, g, color, c2, f.ring || (leg ? 2 : big ? 1 : 0), ticks);
+    if (big) aura(T, g, color, T.hd ? (leg ? .5 : .42) : .5, ticks);
+    swarm(T, g, { n: leg ? 34 : big ? 28 : 18, mv: f.mv, sh: f.sh, c: color, c2, size: (f.size || .95) * (leg ? 1.1 : 1), sp: f.sp }, ticks);
+    if (f.mist) swarm(T, g, { n: 14, mv: 3, sh: 6, c: f.mist, c2: '#ffffff', size: 5, k: .5, order: 3 }, ticks);
+    if (leg) { shaft(T, g, color, ticks); swarm(T, g, { n: 70, mv: 2, sh: 0, c: color, c2: '#ffffff', size: 1.5, R: 8.6 }, ticks); }
   }
 
   function build(T, opts) {
@@ -415,8 +534,12 @@
     if (cos) {
       const cache = {};
       const m = (c, em) => cache[c + (em || '')] || (cache[c + (em || '')] = new T.MeshStandardMaterial({ color: c, roughness: .55, flatShading: true, emissive: em || '#000000', emissiveIntensity: em ? .25 : 0 }));
-      cos.extra({ T, box, head, rig, mats, m, arms, tick: f => ticks.push(f) });
-      if (cos.fx) addFx(T, root, cos.fx, cos.fxc || '#ffffff', ticks);
+      const sh = {}, fx = !!T.ShaderMaterial;
+      cos.extra({ T, box, head, rig, mats, m, arms, tick: f => ticks.push(f),
+        ice: (q, i) => iceMat(T, q, i, sh), swarm: (par, i) => swarm(T, par, i, ticks),
+        glow: (par, c, size, x, y, z, i) => fx ? glowAt(T, par, c, size, x, y, z, i, ticks) : null });
+      if (sh.t) ticks.push(t => { sh.t.value = t; });
+      if (cos.fx) addFx(T, root, cos.fx, cos.fxc || '#ffffff', ticks, cos);
     }
     const anim = cos && cos.anim;
     let fr = null;                                      // кадр анімованої емоції

@@ -81,7 +81,8 @@ class Drop {
   }
   makeItem(it) {
     const g = grp(this.item);
-    if (it.av) { const b = this.bot = robot(it.av); b.root.scale.setScalar(3.5 / 20); b.root.position.y = -1.75; g.add(b.root); return; }
+    if (it.av) { const b = this.bot = robot(it.av); b.root.traverse(o => { if (o.userData.fx === 2) o.visible = false; });   // зі скрині й так б'є світло: кола на підлозі та стовп тут зайві
+      b.root.scale.setScalar(3.5 / 20); b.root.position.y = -1.75; g.add(b.root); return; }
     const t = canvasTex(8, 8, () => {}); t.dispose(); const im = new Image(); im.onload = () => {
       if (this.dead) return; const c = document.createElement('canvas'); c.width = c.height = 640; c.getContext('2d').drawImage(im, 0, 0, 640, 640); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8;
       if (it.card) { add(g, new THREE.BoxGeometry(3.5, 3.5, .16), new THREE.MeshPhysicalMaterial({ color: '#1b1e2a', metalness: .8, roughness: .35 }), 0, 0, -.1); add(g, new THREE.PlaneGeometry(3.24, 3.24), new THREE.MeshBasicMaterial({ map: x, toneMapped: false }), 0, 0, .0); const n = emi(this.c1, 1.5); for (const [w, h, a, b] of [[3.5, .06, 0, 1.72], [3.5, .06, 0, -1.72], [.06, 3.5, 1.72, 0], [.06, 3.5, -1.72, 0]]) add(g, new THREE.BoxGeometry(w, h, .2), n, a, b, -.08); return; }
