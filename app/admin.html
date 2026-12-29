@@ -209,6 +209,10 @@ body{background:var(--bg);font-size:15px}
 .scrim{display:none}
 .hbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:10px;min-height:56px;padding:8px clamp(14px,2.4vw,28px);background:rgba(245,246,250,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--bd)}
 .hbar h1{font:800 17px/1.2 Manrope,system-ui,sans-serif;margin:0;flex:1}
+.dayb{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px;border-radius:999px;background:#fff;border:1px solid var(--bd);font:800 13px/1.2 Manrope,system-ui,sans-serif;white-space:nowrap}.dayb::before{content:"";width:10px;height:10px;border-radius:50%;background:#b8bfd6}.dayb.les::before{background:#2fb457}.dayb.off{background:#c62f22;border-color:#c62f22;color:#fff}.dayb.off::before{background:#fff}.dayb[hidden]{display:none}
+.dm{display:grid;gap:18px}.dm h3{font:800 16px/1.3 Manrope,system-ui,sans-serif;text-transform:none;letter-spacing:0;margin:0 0 8px}.dm p{margin:0}.dm .mut{font-size:13px;font-weight:600;color:#5b6385}.dm-n{border-radius:16px;padding:16px;background:#eef1fb;display:grid;gap:12px}.dm-n.off{background:#ffe5e0}.dm-n b{font-size:18px}.dm-n .row{display:flex;flex-wrap:wrap;gap:8px}.dm .pill{min-height:44px}
+.dm-l{list-style:none;margin:0;padding:0;display:grid}.dm-l li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:9px 0;border-top:1px solid var(--bd);font-weight:700;font-size:14px}.dm-l li>span:first-child{flex:1 1 210px}.dm-l small{display:block;font-weight:600;font-size:13px;color:#5b6385}.dm-l button{font-weight:800;color:var(--blue);min-height:40px;padding:0 6px}
+.dm-f{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:10px}.dm-f label{font-size:13px;font-weight:700;display:grid;gap:4px}.dm-f input{border:1px solid #c9d0e6;border-radius:10px;padding:9px 10px;font:600 15px Manrope,system-ui,sans-serif;background:#fff}
 .hbar .crumb{font-size:12px;font-weight:700;color:var(--mut);display:block}
 .burger{display:none;width:38px;height:38px;border-radius:10px;font-size:18px;border:1px solid var(--bd);background:#fff;flex:none}
 .wrap{max-width:1240px;margin:0;padding:18px clamp(14px,2.4vw,28px) 110px}
@@ -258,7 +262,7 @@ button.pill:hover:not(:disabled),a.pill:hover{transform:none;box-shadow:none;fil
   body{font-size:14px}
   .wrap{padding:14px 12px 110px}
   .hbar{padding:8px 12px}
-  .hbar h1{font-size:16px}
+  .hbar h1{font-size:16px}.dayb{padding:6px 11px}.dayb .lg{display:none}
   .ttl{font-size:16px}
   .modal{padding:0;align-items:end}
   .modal .box{width:100%!important;max-height:92vh;border-radius:16px 16px 0 0;padding:18px 16px 26px}
@@ -486,7 +490,7 @@ function shell() {
     <div class="scrim" id="scrim"></div>
     <div class="main">
       <header class="hbar"><button class="burger" id="burger" aria-label="Меню" aria-controls="side" aria-expanded="false">☰</button>
-        <h1 id="ttl"></h1><span id="acts" class="row"></span></header>
+        <h1 id="ttl"></h1><button type="button" id="dayB" class="dayb" hidden></button><span id="acts" class="row"></span></header>
       <main class="wrap" id="v"></main>
     </div></div>`;
   const nav = on => { $('#adm').classList.toggle('nav-on', on); $('#burger').setAttribute('aria-expanded', on); };
@@ -494,7 +498,50 @@ function shell() {
   $('#scrim').onclick = () => nav(false);
   $('#nav').onclick = e => { const a = e.target.closest('[data-t]'); if (!a) return; e.preventDefault(); nav(false); go(a.dataset.t); };
   $('#lo').onclick = async () => { try { await rpc('admin_logout', { p_token: token }); } catch {} token = null; store.set(TK, null); gate(false); };
-  view(); ideasCount(); problemsCount(); clearInterval(window._pbT); window._pbT = setInterval(() => { if (token && document.visibilityState === 'visible') problemsCount(); }, 60000); chatPoll();
+  $('#dayB').onclick = dayM; view(); dayLoad(); ideasCount(); problemsCount(); clearInterval(window._pbT); window._pbT = setInterval(() => { if (token && document.visibilityState === 'visible') { problemsCount(); dayLoad(); } }, 60000); chatPoll();
+}
+/* ---------- «уроку немає» і розклад на день ----------
+   Активність учнів пишеться завжди; ці позначки лише вирішують, чи рахувати її «на уроці». */
+let dayJ = null;
+const kv = t => new Date(t).toLocaleString('sv-SE', { timeZone: 'Europe/Kyiv' }).slice(0, 16), kvT = t => kv(t).slice(11), dDM = d => d.slice(8, 10) + '.' + d.slice(5, 7);
+const brWhen = b => { const a = kv(b.start), e = kv(b.end); return b.open ? `${dDM(a)}, з ${a.slice(11)}, ще триває` : a.slice(0, 10) === e.slice(0, 10) ? `${dDM(a)}, ${a.slice(11)}–${e.slice(11)}` : e.endsWith('00:00') && kvT(b.start) === '00:00' ? (kv(new Date(b.end) - 6e4).slice(0, 10) === a.slice(0, 10) ? `${dDM(a)}, увесь день` : `${dDM(a)}–${dDM(kv(new Date(b.end) - 6e4))}`) : `${dDM(a)} ${a.slice(11)} – ${dDM(e)} ${e.slice(11)}`; };
+function dayDraw() {
+  const b = $('#dayB'); if (!b || !dayJ) return;
+  const now = kvT(Date.now()), day = kv(Date.now()).slice(0, 10), off = dayJ.open || dayJ.breaks.find(x => new Date(x.start) <= Date.now() && Date.now() < new Date(x.end)), l = dayJ.today === day && dayJ.slots.filter(x => x.start <= now && now <= x.end);
+  b.hidden = false; b.className = 'dayb' + (off ? ' off' : l && l.length ? ' les' : '');
+  b.innerHTML = off ? `Уроку немає<span class="lg"> · ${esc(off.reason)}</span>` : l && l.length ? `Урок ${esc(l.map(x => x.class).join(', '))}<span class="lg"> до ${l[0].end}</span>` : 'Перерва';
+}
+async function dayLoad() { try { dayJ = await rpc('admin_day', { p_token: token }); dayDraw(); } catch {} }
+async function daySet(fn, args, msg) { dayJ = await act(fn, args, msg); dayDraw(); dayM(); if (tab === 'an') analytics(true); }
+const dsRow = x => `<div class="slot"><input class="ti" name="c" aria-label="Клас" value="${esc(x.class)}" placeholder="7А" style="width:80px"> <input class="ti" type="time" name="s" aria-label="Початок" value="${esc(x.start)}" style="width:auto"> – <input class="ti" type="time" name="e" aria-label="Кінець" value="${esc(x.end)}" style="width:auto"> <button class="pill p-soft rm" type="button" aria-label="Прибрати урок">×</button></div>`;
+function dayM() {
+  const J = dayJ; if (!J) return dayLoad().then(() => dayJ ? dayM() : toast('⚠️ Немає зв’язку'));
+  const o = J.open, zz = J.breaks.find(x => new Date(x.start) <= Date.now() && Date.now() < new Date(x.end)), sl = l => l.map(x => `${esc(x.class)} ${x.start}–${x.end}`).join(', ');
+  openM(`<div class="dm"><h2 style="margin:0">Урок зараз</h2>
+    <div class="dm-n ${o ? 'off' : ''}">${o ? `<div><b>Уроку немає: ${esc(o.reason)}, з ${kvT(o.start)}</b><p class="mut">Усе, що роблять учні, рахується «поза уроком». Опівночі позначка зніметься сама.</p></div><div class="row"><button type="button" class="pill p-lime" id="dOn">Знову за розкладом</button></div>`
+      : `<div><b>${zz ? `Уроку немає: ${esc(zz.reason)}, ${brWhen(zz)}` : 'Усе за розкладом'}</b><p class="mut">Урок не відбувається? Вибери причину. Активність учнів записуватиметься далі, але не як «на уроці».</p></div><div class="row"><button type="button" class="pill p-red" data-off="Тривога">Тривога</button><button type="button" class="pill p-ink" data-off="Немає світла">Немає світла</button><button type="button" class="pill p-ink" data-off="Урок скасовано">Урок скасовано</button></div>`}</div>
+    <section><h3>Коли уроків не було</h3>${J.breaks.length ? `<ul class="dm-l">${J.breaks.map(b => `<li><span>${esc(b.reason)}: ${brWhen(b)}<small>${b.students ? `на сайті були ${b.students} уч., разом ${hm(b.secs)}` : 'на сайті нікого не було'}</small></span><button type="button" data-be="${b.id}">Змінити</button><button type="button" data-bd="${b.id}">Видалити</button></li>`).join('')}</ul>` : '<p class="mut">Поки що записів немає.</p>'}
+      <form class="dm-f" id="bF"><input type="hidden" name="id"><label>Початок<input type="datetime-local" name="s" required></label><label>Кінець<input type="datetime-local" name="e"></label><label>Причина<input name="r" maxlength="60" value="Тривога" style="width:150px"></label><button class="pill p-blue" id="bS">Додати</button></form></section>
+    <section><h3>Розклад на окремий день</h3><p class="mut">Замінює звичайний розклад лише на цю дату. Сьогодні: ${sl(J.slots) || 'уроків немає'}.</p>
+      ${J.days.length ? `<ul class="dm-l">${J.days.map(d => `<li><span>${dDM(d.day)}<small>${sl(d.slots)}</small></span><button type="button" data-de="${d.day}">Змінити</button><button type="button" data-dd="${d.day}">Повернути звичайний</button></li>`).join('')}</ul>` : ''}
+      <div class="dm-f"><label>Дата<input type="date" id="dD" value="${J.today}"></label></div><div id="dS" style="margin-top:10px"></div>
+      <div class="row" style="margin-top:4px"><button type="button" class="pill p-soft" id="dA">+ Ще урок</button><button type="button" class="pill p-blue" id="dSv">Зберегти день</button></div></section>
+    <div class="row"><button type="button" class="pill" onclick="closeM()">Закрити</button></div></div>`);
+  document.activeElement && document.activeElement.blur();
+  const fill = d => { const c = J.days.find(x => x.day === d); $('#dD').value = d; $('#dS').innerHTML = (c ? c.slots : d === J.today ? J.slots : J.days[0] ? J.days[0].slots : []).map(dsRow).join('') || dsRow({ class: '', start: '08:30', end: '09:15' }); rm(); };
+  const rm = () => $$('#dS .rm').forEach(b => b.onclick = () => b.closest('.slot').remove());
+  fill(J.today); $('#dD').onchange = e => e.target.value && fill(e.target.value);
+  const run = (el, f) => async () => { el.disabled = true; try { await f(); } catch { el.disabled = false; } };
+  if ($('#dOn')) $('#dOn').onclick = run($('#dOn'), () => daySet('admin_break', { p_on: false }, 'Урок знову рахується'));
+  $$('[data-off]').forEach(b => b.onclick = run(b, () => daySet('admin_break', { p_on: true, p_reason: b.dataset.off }, 'Позначено: уроку немає')));
+  $$('[data-bd]').forEach(b => b.onclick = () => { if (confirm('Видалити запис? Цей час знову рахуватиметься за розкладом.')) run(b, () => daySet('admin_break_delete', { p_id: +b.dataset.bd }, 'Запис видалено'))(); });
+  $$('[data-be]').forEach(b => b.onclick = () => { const x = J.breaks.find(k => k.id === +b.dataset.be), f = $('#bF'); f.id.value = x.id; f.s.value = kv(x.start).replace(' ', 'T'); f.e.value = x.open ? '' : kv(x.end).replace(' ', 'T'); f.r.value = x.reason; $('#bS').textContent = 'Зберегти'; f.s.focus(); });
+  $('#bF').onsubmit = e => { e.preventDefault(); const f = e.target; if (f.e.value && f.e.value <= f.s.value) return toast('Кінець має бути пізніше за початок'); if (!f.id.value && !f.e.value) return toast('Вкажи кінець'); run($('#bS'), () => daySet('admin_break_save', { p_id: +f.id.value || null, p_start: f.s.value, p_end: f.e.value || null, p_reason: f.r.value }, 'Збережено, статистику перераховано'))(); };
+  $$('[data-de]').forEach(b => b.onclick = () => { fill(b.dataset.de); $('#dD').scrollIntoView({ block: 'center' }); });
+  $$('[data-dd]').forEach(b => b.onclick = run(b, () => daySet('admin_save_day', { p_day: b.dataset.dd, p_slots: [] }, 'День знову за звичайним розкладом')));
+  $('#dA').onclick = () => { $('#dS').insertAdjacentHTML('beforeend', dsRow({ class: '', start: '', end: '' })); rm(); };
+  $('#dSv').onclick = () => { const l = $$('#dS .slot').map(x => ({ class: $('[name=c]', x).value.trim(), start: $('[name=s]', x).value, end: $('[name=e]', x).value })).filter(x => x.class && x.start && x.end);
+    if (!$('#dD').value || !l.length) return toast('Вкажи дату й хоча б один урок'); if (l.some(x => x.end <= x.start)) return toast('Кінець уроку має бути пізніше за початок'); run($('#dSv'), () => daySet('admin_save_day', { p_day: $('#dD').value, p_slots: l }, 'Розклад дня збережено'))(); };
 }
 function go(t) { if (!MODULES.find(m => m.id === t)) return; tab = t; store.set('in4.admin.tab', t); history.replaceState(null, '', '#' + t); scrollTo(0, 0); view(); }
 function view() {
@@ -1773,7 +1820,8 @@ ${R.seg}${R.gen}`,
     set: () => `  <p class="sect">Розклад уроків інформатики</p>
   <div class="card"><p class="muted" style="font-weight:700;font-size:13px;margin-bottom:10px">Усе, що учень робив у ці проміжки, рахується як «на уроці», решта — «поза уроком». Назва класу — як у списку учнів (${classes.map(esc).join(', ') || '—'}).</p>
     <div id="slots">${(D.slots.length ? D.slots : [{ class: classes[0] || '', dow: 1, start: '08:30', end: '09:15' }]).map(slotRow).join('')}</div>
-    <div class="row" style="margin-top:10px"><button class="pill p-soft" id="sAdd">+ Ще урок</button><button class="pill p-blue" id="sSave">Зберегти розклад</button></div></div>`
+    <div class="row" style="margin-top:10px"><button class="pill p-soft" id="sAdd">+ Ще урок</button><button class="pill p-blue" id="sSave">Зберегти розклад</button></div></div>
+  <div class="card" style="margin-top:12px"><p style="font-weight:700;margin-bottom:10px">Скорочені уроки, тривога чи інша причина, чому уроку не було?</p><button class="pill p-ink" onclick="dayM()">Розклад на день і скасовані уроки</button></div>`
   };
   $('#v').innerHTML = `
   <div class="atabs" role="tablist">${[['sum', 'Огляд'], ['dyn', 'Динаміка'], ['stu', 'Учні'], ['task', 'Завдання'], ['shop', 'Магазин'], ['set', 'Розклад']].map(([k, t]) => `<button role="tab" data-at="${k}" aria-selected="${anTab === k}">${t}</button>`).join('')}</div>
@@ -1814,10 +1862,10 @@ ${R.seg}${R.gen}`,
 async function exportAll() {
   const b = $('#xAll'); b.disabled = true; b.textContent = 'Збираю дані…';
   try {
-    const [A, I, X, Ls, It, Nt] = await Promise.all([rpc('admin_analytics', { p_token: token, p_from: null, p_to: null }), rpc('admin_insights', { p_token: token }), rpc('admin_export_raw', { p_token: token }), lessonsOf(), rpc('admin_items', { p_token: token }).catch(() => null), rpc('admin_notes', { p_token: token }).catch(() => null)]);
+    const [A, I, X, Ls, It, Nt, Dy] = await Promise.all([rpc('admin_analytics', { p_token: token, p_from: null, p_to: null }), rpc('admin_insights', { p_token: token }), rpc('admin_export_raw', { p_token: token }), lessonsOf(), rpc('admin_items', { p_token: token }).catch(() => null), rpc('admin_notes', { p_token: token }).catch(() => null), rpc('admin_day', { p_token: token }).catch(() => null)]);
     const S = enrich(available(A, Ls)).students; segment(S);
-    const out = { about: 'in4матика: експорт аналітики. sec_* і sec — секунди активного часу. Тестові акаунти виключено, справжніх імен немає. student_id і sid — той самий учень. daily_by_student: outs — поза уроком, study — навчання поза уроком, looks — натискання на товари, opens — відкриття магазину. item_views — хто який товар бачив (seen), натискав (taps), хотів, але не вистачило (wants), відкривав купівлю (buys). teacher_notes — суб’єктивна характеристика від учителя: tags — риси, grade — звичайні шкільні оцінки (12-бальна шкала), comment — коментар, behavior — поведінка, mood — психологічний стан; це спостереження вчителя, а не виміри.',
-      exported_at: new Date().toISOString(), ...A, students: S.map(({ name, ...x }) => x), daily_by_student: I.days, item_views: I.views, raw: X, items: It, teacher_notes: Nt && Nt.filter(n => S.some(s => s.id === n.student_id)) };
+    const out = { about: 'in4матика: експорт аналітики. sec_* і sec — секунди активного часу. Тестові акаунти виключено, справжніх імен немає. student_id і sid — той самий учень. daily_by_student: outs — поза уроком, study — навчання поза уроком, looks — натискання на товари, opens — відкриття магазину. item_views — хто який товар бачив (seen), натискав (taps), хотів, але не вистачило (wants), відкривав купівлю (buys). teacher_notes — суб’єктивна характеристика від учителя: tags — риси, grade — звичайні шкільні оцінки (12-бальна шкала), comment — коментар, behavior — поведінка, mood — психологічний стан; це спостереження вчителя, а не виміри. lesson_breaks — коли уроку за розкладом не було (тривога тощо): активність у цей час рахується поза уроком, students і secs — хто й скільки був тоді на сайті. special_days — дні зі зміненим розкладом, він замінює slots на цю дату.',
+      exported_at: new Date().toISOString(), ...A, students: S.map(({ name, ...x }) => x), daily_by_student: I.days, item_views: I.views, raw: X, items: It, lesson_breaks: Dy && Dy.breaks, special_days: Dy && Dy.days, teacher_notes: Nt && Nt.filter(n => S.some(s => s.id === n.student_id)) };
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: 'application/json' })); a.download = `in4-analityka-${todayK()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     toast('Файл збережено');
   } catch (e) { toast('⚠️ ' + e.message); }
