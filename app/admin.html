@@ -338,6 +338,11 @@ button.pill:hover:not(:disabled),a.pill:hover{transform:none;box-shadow:none;fil
 .wstage .v3{height:340px;border-radius:12px;background:radial-gradient(circle at 50% 40%,#f4f6ff,#cfd8fb);overflow:hidden}
 .wstage .v3.dark{background:radial-gradient(circle at 50% 40%,#3a3f5c,#14151f)}
 .wstage h3{font:800 18px/1.2 Manrope,system-ui,sans-serif;text-transform:none}
+.pets{display:grid;grid-template-columns:minmax(290px,370px) minmax(0,1fr);gap:20px;align-items:start}.pets>div:first-child{position:sticky;top:84px}
+.petl{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:20px}.petl .wc img{max-width:96px}.petl .wc.off img{filter:grayscale(1);opacity:.5}
+.pcol{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pcol button{width:36px;height:36px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--bd);background:var(--c)}.pcol button[aria-pressed=true]{box-shadow:0 0 0 3px var(--blue)}.pcol input{width:52px;height:36px;padding:2px;border:2px solid var(--bd);border-radius:10px;background:#fff;cursor:pointer}
+.pets textarea{resize:vertical}.pets input[type=range]{width:100%;accent-color:var(--blue);padding:0;border:0}
+@media(max-width:860px){.pets{grid-template-columns:minmax(0,1fr)}.pets>div:first-child{position:static}}
 .wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .wgrid.em{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
 .wc{position:relative;background:#fff;border:2px solid var(--bd);border-radius:14px;padding:10px;display:grid;gap:6px;justify-items:center;align-content:start;text-align:center;font-weight:800;font-size:13px;line-height:1.25}
@@ -545,7 +550,7 @@ function dayM() {
   $('#dSv').onclick = () => { const l = $$('#dS .slot').map(x => ({ class: $('[name=c]', x).value.trim(), start: $('[name=s]', x).value, end: $('[name=e]', x).value })).filter(x => x.class && x.start && x.end);
     if (!$('#dD').value || !l.length) return toast('Вкажи дату й хоча б один урок'); if (l.some(x => x.end <= x.start)) return toast('Кінець уроку має бути пізніше за початок'); run($('#dSv'), () => daySet('admin_save_day', { p_day: $('#dD').value, p_slots: l }, 'Розклад дня збережено'))(); };
 }
-function go(t) { if (!MODULES.find(m => m.id === t)) return; tab = t; store.set('in4.admin.tab', t); history.replaceState(null, '', '#' + t); scrollTo(0, 0); view(); }
+function go(t) { if (!MODULES.find(m => m.id === t) || (tab === 'pt' && t !== 'pt' && !petLeave())) return; tab = t; store.set('in4.admin.tab', t); history.replaceState(null, '', '#' + t); scrollTo(0, 0); view(); }
 function view() {
   const m = MODULES.find(x => x.id === tab) || MODULES[0]; tab = m.id;
   $$('#nav [data-t]').forEach(b => b.dataset.t === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
@@ -2131,6 +2136,49 @@ function problemsDraw() {
     $('[data-del]', el).onclick = async () => { if (!confirm(`Видалити запис від ${x.student}? Повернути його не можна.`)) return; try { await act('admin_problem_delete', { p_id: x.id }, 'Видалено'); PBS = PBS.filter(i => i !== x); problemsDraw(); problemsCount(); } catch {} };
   });
 }
+/* ---------- улюбленці: картки, які побачать учні після «БІГ Апдейту» ----------
+   3D-моделі важкі, тож вантажаться лише тут. Поля картки й тексти за замовчуванням — assets/pets/cards.js. */
+let petRows = null, petId = 'colgate', petStage = null, petDirty = false, petLib = null, petPh = 0;
+const petSrc = u => new Promise((ok, no) => { const e = document.createElement('script'); e.src = u; e.onload = ok; e.onerror = () => no(new Error('Не вдалося завантажити 3D-моделі. Перевірте інтернет і спробуйте ще раз.')); document.head.append(e); });
+const petLoad = () => petLib || (petLib = (async () => { for (const f of ['gltf', 'pets', 'cards']) await petSrc(`assets/pets/${f}.js?v=1`); await In4PetCards.load(); })().catch(e => { petLib = null; throw e; }));
+addEventListener('beforeunload', e => { if (petDirty && tab === 'pt') e.preventDefault(); });
+const petLeave = () => !petDirty || confirm('Є незбережені зміни в картці. Покинути їх?');
+async function petsTab(keep) {
+  actions(''); if (!keep) { petDirty = false; $('#v').innerHTML = '<div style="display:grid;place-items:center;gap:12px;padding:40px"><span class="spin"></span><span class="muted">Завантажую 3D-моделі…</span></div>'; }
+  try { const [, r] = await Promise.all([petLoad(), act('admin_pets', {})]); petRows = r; } catch (e) { if (tab === 'pt' && $('#v')) $('#v').innerHTML = `<div class="card err">${esc(e.message || 'Не вдалося завантажити 3D-моделі.')}</div>`; return; }
+  if (tab !== 'pt') return;
+  const P = In4PetCards, row = id => petRows.find(r => r.id === id), so = id => { const r = row(id); return r && r.sort != null ? r.sort : 100 + P.IDS.indexOf(id); };
+  const ids = [...P.IDS].sort((a, b) => so(a) - so(b)), cardOf = id => P.full(id, row(id) && row(id).card);
+  let c = cardOf(petId); petDirty = false; petPh = 0;
+  $('#v').innerHTML = `<div class="petl">${ids.map(id => { const k = cardOf(id); return `<button type="button" class="wc ${k.on ? '' : 'off'}" data-p="${id}" aria-pressed="${id === petId}"><img alt="" src="${P.thumb(id)}">${esc(k.name)}${k.on ? '' : '<span class="chip">сховано</span>'}</button>`; }).join('')}</div>
+    <div class="pets"><div><div id="pC">${P.html(c)}</div><p class="hint" style="margin-top:10px">Так картку побачать учні. Улюбленця можна крутити мишкою чи пальцем, репліки змінюються самі.</p></div>
+    <form class="card form" id="pF">
+      <div class="two"><label class="field">Імʼя<input name="name" maxlength="24" required></label><label class="field">Рідкісність<select name="rarity">${Object.entries(P.RAR).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label></div>
+      <label class="field">Опис<textarea name="text" rows="2" maxlength="160"></textarea></label>
+      <label class="field">Репліки, кожна з нового рядка<textarea name="phrases" rows="5"></textarea></label><p class="hint" style="margin-top:-4px">До 8 реплік, до 60 символів кожна.</p>
+      <div class="field">Колір картки<div class="pcol" id="pB">${P.COLORS.map(x => `<button type="button" data-c="${x}" style="--c:${x}" aria-label="Колір ${x}"></button>`).join('')}<input type="color" name="bg" aria-label="Інший колір" title="Інший колір"></div></div>
+      <div class="two"><label class="field">Розмір<input type="range" name="size" min="0.6" max="1.4" step="0.05"></label><label class="field">Поворот<input type="range" name="turn" min="-180" max="180" step="5"></label></div>
+      <div class="chk"><label><input type="checkbox" name="on">Показувати учням після запуску улюбленців</label></div>
+      <div class="err" id="pE"></div>
+      <div class="row"><button class="pill p-lime" id="pS">Зберегти</button><button type="button" class="pill" id="pR">Повернути початкові</button><button type="button" class="pill" id="pL">← Раніше</button><button type="button" class="pill" id="pN">Пізніше →</button></div>
+    </form></div>`;
+  const f = $('#pF'), el = $('#pC .petc');
+  const mark = () => { $$('#pB button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === c.bg)); $('#pS').disabled = !petDirty; };
+  const fill = () => { ['name', 'rarity', 'text', 'bg', 'size', 'turn'].forEach(k => { f[k].value = c[k]; }); f.phrases.value = (c.phrases || []).join('\n'); f.on.checked = c.on; P.paint(el, c); mark(); };
+  const read = () => ({ name: f.name.value.trim(), rarity: f.rarity.value, text: f.text.value.trim(), phrases: f.phrases.value.split('\n').map(x => x.trim().slice(0, 60)).filter(Boolean).slice(0, 8), bg: f.bg.value, size: +f.size.value, turn: +f.turn.value, on: f.on.checked });
+  const upd = () => { c = read(); petDirty = true; petPh = 0; P.paint(el, c); petStage && petStage.set(c); mark(); };
+  if (petStage) petStage.destroy();
+  try { petStage = P.mount($('canvas', el), petId, c); } catch { petStage = null; $('canvas', el).replaceWith(Object.assign(new Image(), { src: P.thumb(petId), alt: '' })); }
+  fill(); f.oninput = upd;
+  $$('#pB button').forEach(b => b.onclick = () => { f.bg.value = b.dataset.c; upd(); });
+  $('canvas', el) && $('canvas', el).addEventListener('pointerup', () => { if (!petStage || Math.abs(petStage.turn() - c.turn) < 5) return; f.turn.value = petStage.turn(); upd(); });
+  $$('[data-p]').forEach(b => b.onclick = () => { if (b.dataset.p === petId || !petLeave()) return; petId = b.dataset.p; petsTab(true); });
+  f.onsubmit = async e => { e.preventDefault(); $('#pE').textContent = ''; $('#pS').disabled = true; try { await act('admin_save_pet', { p_id: petId, p_card: read() }, 'Картку збережено'); petDirty = false; petsTab(true); } catch (x) { if ($('#pE')) { $('#pE').textContent = x.message; $('#pS').disabled = false; } } };
+  $('#pR').onclick = async () => { if (!confirm(`Повернути картці «${c.name}» початкові тексти, колір і вигляд?`)) return; try { await act('admin_save_pet', { p_id: petId, p_card: null }, 'Повернуто початкові'); petDirty = false; petsTab(true); } catch {} };
+  const at = ids.indexOf(petId), move = d => async () => { if (!petLeave()) return; const o = [...ids]; o.splice(at + d, 0, o.splice(at, 1)[0]); try { await act('admin_order_pets', { p_ids: o }, 'Порядок змінено'); petDirty = false; petsTab(true); } catch {} };
+  $('#pL').disabled = !at; $('#pN').disabled = at === ids.length - 1; $('#pL').onclick = move(-1); $('#pN').onclick = move(1);
+  clearInterval(petsTab.iv); petsTab.iv = setInterval(() => { if (!el.isConnected) return clearInterval(petsTab.iv); const n = (c.phrases || []).length; if (n > 1) P.paint(el, c, c.phrases[petPh = (petPh + 1) % n]); }, 2800);
+}
 const PDEV = { phone: 'Телефон', tablet: 'Планшет', desktop: 'Комп’ютер' };
 
 /* ---------- розділи адмінки (новий розділ = ще один registerModule) ---------- */
@@ -2142,6 +2190,7 @@ registerModule({ id: 'nw', group: 'Комунікація', icon: '📣', label:
 registerModule({ id: 'pb', group: 'Комунікація', icon: '🆘', label: 'Проблеми учнів', render: problemsTab, count: () => pbNew });
 registerModule({ id: 'id', group: 'Комунікація', icon: '💡', label: 'Ідеї учнів', render: ideasTab, count: () => idNew });
 registerModule({ id: 'an', group: 'Дані', icon: '📊', label: 'Аналітика', render: () => analytics(true) });
+registerModule({ id: 'pt', group: 'Дані', icon: '🐾', label: 'Улюбленці', render: () => petsTab() });
 registerModule({ id: 'lg', group: 'Дані', icon: '🧾', label: 'Журнал', render: ledger });
 
 In4Badges.load();
