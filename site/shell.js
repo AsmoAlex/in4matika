@@ -67,7 +67,7 @@
     ideas: '<path d="M9 17.500c0-2-3-3.300-3-7.500a6 6 0 0 1 12 0c0 4.200-3 5.500-3 7.500zM9.500 21h5"/>',
     out: '<path d="M10 4H5v16h5M14.500 8l4 4-4 4M18 12H9.500"/>' };
   const ic = k => `<svg class="sh-ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
-  const TOP = [['*', 'Уроки', '', '#3a5ff0'], ['code', 'Редактор', 'code/', '#d92f7c'], ['lb', 'Рейтинг', 'app/#lb', '#b87900'], ['shop', 'Магазин', 'app/#shop', '#7a4fe0'], ['news', 'Новини', 'novyny.html', '#e0401f']];
+  const TOP = [['*', 'Уроки', '', '#7f9bff'], ['code', 'Редактор', 'code/', '#ff6fb0'], ['lb', 'Рейтинг', 'app/#lb', '#ffc928'], ['shop', 'Магазин', 'app/#shop', '#b98bff'], ['news', 'Новини', 'novyny.html', '#ff7a5c']];
   const ALL = [['home', 'Головна', ''], ...TOP, ['about', 'Про in4', 'oznaiomlennia.html']];
   let page = PAGE;
   const cur = id => id === page ? ' aria-current="page"' : '';
