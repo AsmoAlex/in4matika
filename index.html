@@ -82,7 +82,8 @@ a.les.intro-c{background:var(--pink);color:#fff;box-shadow:10px 10px 0 var(--ink
 a.les:hover{transform:translate(-4px,-6px) rotate(-1deg);box-shadow:16px 16px 0 var(--blue)}
 a.les.prac{background:var(--pink);box-shadow:10px 10px 0 var(--ink)}a.les.prac:hover{box-shadow:16px 16px 0 var(--ink)}
 a.les.lab{background:var(--vio);box-shadow:10px 10px 0 var(--lime)}a.les.lab:hover{box-shadow:16px 16px 0 var(--lime)}
-a.les.boss{background:#c81e2b;color:#fff;box-shadow:10px 10px 0 var(--ink)}a.les.boss:hover{box-shadow:16px 16px 0 var(--ink)}
+a.les.boss{background:radial-gradient(120% 90% at 100% 100%,#5a0d16,transparent 62%) var(--ink);color:#fff;box-shadow:10px 10px 0 #e0202f}a.les.boss:hover{box-shadow:16px 16px 0 #e0202f}
+a.les.boss:not(.closed) .num,a.les.boss .go{background:#d81c2b;color:#fff}a.les.boss h3 em{font-style:normal}a.les.boss:not(.closed) h3 em{color:#ff4a55}
 .les.prac .num{background:var(--lime);color:var(--ink)}
 a.les.closed{padding-bottom:70px;background:#e9ecf7!important;box-shadow:10px 10px 0 #c9cfe6!important;color:#6b7280}
 a.les.closed,a.les.closed:hover{cursor:not-allowed;transform:rotate(var(--r,0deg))}a.les.closed h3{color:#9aa3c8}a.les.closed .go{display:none}
@@ -201,8 +202,8 @@ a.les.closed::after{content:"⏸ Поки що закрито";position:absolute
         <span class="pill p-ink go">Відкрити урок <svg><use href="#i-arrow"/></svg></span>
       </a>
       <a class="les boss rv" data-lesson="boss1" href="boss-01.html" style="--r:-1deg;--d:.11s">
-        <span class="num">Урок 5 · Боссфайт</span>
-        <h3>Бос №1: Краб-404</h3>
+        <span class="num">Урок 5 · Босфайт</span>
+        <h3>Бос №1: Краб-<em>404</em></h3>
         <p>П'ять хвиль проти велетенського робота-краба. Його броню пробиває лише правильний код.</p>
         <span class="pill p-ink go">До бою <svg><use href="#i-arrow"/></svg></span>
       </a>
