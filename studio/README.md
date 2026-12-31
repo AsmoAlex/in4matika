@@ -19,3 +19,5 @@
 
 ## Обкладинка новорічного подарунка
 `src/gift.js` — два роботи на горі Байтсів, `python3 studio/bake_gift.py` → `app/assets/news/ny2027.webp`. Костюми й пози — `OPT` у `bake_gift.py`.
+
+Ефекти персонажа (`avatar.effect`): `EFX` в `app/assets/robot-new.js`, вмикає `build()` у `robot.js`. Чернетки костюмів, ефектів, фонів і бейджів запускає лише вчитель: адмінка → Магазин → «В розробці».

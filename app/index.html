@@ -337,11 +337,11 @@ body{min-height:100vh}
 <div class="modal" id="buyModal" role="dialog" aria-modal="true"><div class="box" id="buyBox"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="assets/robot.js?v=28"></script>
+<script src="assets/robot.js?v=29"></script>
 <script src="assets/chest-sound.js?v=3"></script>
-<script src="assets/robot-new.js?v=25"></script>
-<script src="assets/badges.js?v=19"></script>
-<script src="assets/bg.js?v=24"></script>
+<script src="assets/robot-new.js?v=26"></script>
+<script src="assets/badges.js?v=20"></script>
+<script src="assets/bg.js?v=25"></script>
 <script src="assets/in4.js?v=18"></script>
 <script src="assets/news.js?v=19"></script>
 <script>
@@ -355,7 +355,7 @@ function topBar() { In4Shell.set(me); In4Shell.page(me && ['shop', 'lb'].include
 function saveFace() {
   if (!me || !window.THREE || !In4Shell.needFace()) return;
   const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'); g.fillStyle = '#dfe5ff'; g.fillRect(0, 0, 96, 96); g.drawImage(im, 58, 52, 140, 140, 0, 0, 96, 96); try { In4Shell.face(c.toDataURL('image/png')); } catch {} };
-  im.src = In4Robot.snapshot(Object.assign({}, DEF, me.avatar || {}), 256);
+  im.src = In4Robot.snapshot(Object.assign({}, DEF, me.avatar || {}, { effect: null }), 256);
 }
 /* після входу повертаємо туди, звідки учень прийшов */
 function goNext() {
@@ -748,7 +748,7 @@ function lightStage(el, av) {
 let stageN = null, studioP = null;
 const loadStudio = () => studioP || (studioP = new Promise((ok, no) => {
   const c = document.createElement('canvas'), gl = c.getContext('webgl2'); if (!gl) return no(new Error('WebGL2')); gl.getExtension('WEBGL_lose_context')?.loseContext();
-  const s = document.createElement('script'); s.src = 'assets/studio.js?v=7'; s.onload = () => window.In4Studio ? ok() : no(new Error('studio')); s.onerror = () => { studioP = null; no(new Error('studio')); }; document.body.append(s);
+  const s = document.createElement('script'); s.src = 'assets/studio.js?v=8'; s.onload = () => window.In4Studio ? ok() : no(new Error('studio')); s.onerror = () => { studioP = null; no(new Error('studio')); }; document.body.append(s);
 }));
 function flatStage(el, av) {
   if (window.In4Bg) bgL = In4Bg.attach(el, (av || {}).bg, GY);
@@ -758,7 +758,8 @@ function flatStage(el, av) {
 }
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (me && TABS.includes(h) && h !== tab) go(h); else if (TABS.includes(h)) tab = h; });
 function go(t) { tab = t; history.replaceState(null, '', '#' + t); topBar(); render(); scrollTo({ top: 0, behavior: 'smooth' }); gifts().then(() => news('poll')); }
-const DEF = { hoodie: 'blue', accent: 'lime', shoes: 'white', emotion: 'normal', costume: null, bg: null };
+const DEF = { hoodie: 'blue', accent: 'lime', shoes: 'white', emotion: 'normal', costume: null, bg: null, effect: null };
+const EFX = () => (window.In4Robot && In4Robot.EFFECTS) || {}, wears = (it, av) => (it.kind === 'bg' ? av.bg : it.kind === 'effect' ? av.effect : av.costume) === it.id;
 const curAv = () => Object.assign({}, DEF, me.avatar || {});
 const RAR = { common: 'Звичайне', rare: 'Рідкісне', epic: 'Епічне', legend: 'Легендарне' };
 const show = () => (me.showcase || []).filter(id => me.badges.some(b => b.id === id));
@@ -771,7 +772,7 @@ function stickers(s) {
 function itemPic(it, av, size, emo) {
   if (it.kind === 'badge') return svgUrl(In4Badges.svg({ id: it.badge_id, art: it.art, name: it.name, emoji: it.emoji || '🏅', design: it.design }, size));
   if (it.kind === 'bg') return In4Bg.url(it.id, size, size, 'bg', size * GY);
-  return In4Robot.snapshot(Object.assign({}, av, { costume: it.id }, emo ? { emotion: emo } : {}), size);
+  return In4Robot.snapshot(Object.assign({}, av, it.kind === 'effect' ? { effect: it.id } : { costume: it.id, effect: null }, emo ? { emotion: emo } : {}), size);
 }
 /* вміст картинки товару: для фону — фон + робот + передній план */
 function picHTML(it, av, size, extra) {
@@ -913,7 +914,7 @@ function robotTab() {
   const C = In4Robot.COLORS, EM = In4Robot.EMOTIONS, COS = In4Robot.COSTUMES, lvl = me.level;
   let st = curAv(), open = 'cos';
   const owned = (me.items || []).filter(id => COS[id]);
-  const ownedBg = (me.items || []).filter(id => In4Bg.has(id));
+  const ownedBg = (me.items || []).filter(id => In4Bg.has(id)), FX = EFX(), ownedFx = (me.items || []).filter(id => FX[id]);
   $('#view').innerHTML = `<div class="rlay">
     <div><div class="rstage" id="rs"><div class="acts"><button class="pill" id="wv">👋</button><button class="pill" id="sp">↻</button></div></div>
       <div class="savebar"><button class="pill p-lime" id="sv" disabled>Зберегти</button><button class="pill" id="rv" disabled>Скасувати</button></div></div>
@@ -928,11 +929,13 @@ function robotTab() {
       `<div class="sw">${Object.entries(C).map(([id, [n, h, l]]) => `<button title="${n}${l > lvl ? ' — з ' + l + ' рівня' : ''}" aria-label="${n}" aria-pressed="${st[k] === id}" data-k="${k}" data-id="${id}" ${l > lvl ? `class="lock" data-l="${l} рів."` : ''} style="background:${h}"></button>`).join('')}</div>`;
     $('#pn').innerHTML =
       grp('cos', 'Костюм', st.costume ? COS[st.costume].name : 'без костюма', '',
-        `<div class="cos"><button data-c="" aria-pressed="${!st.costume}"><span class="none">🙂</span>Без костюма</button>${owned.map(id => `<button data-c="${id}" aria-pressed="${st.costume === id}"><img alt="" src="${In4Robot.snapshot(Object.assign({}, st, { costume: id }), 160)}">${esc(COS[id].name)}</button>`).join('')}</div>
+        `<div class="cos"><button data-c="" aria-pressed="${!st.costume}"><span class="none">🙂</span>Без костюма</button>${owned.map(id => `<button data-c="${id}" aria-pressed="${st.costume === id}"><img alt="" src="${In4Robot.snapshot(Object.assign({}, st, { costume: id, effect: null }), 160)}">${esc(COS[id].name)}</button>`).join('')}</div>
          ${owned.length ? '' : '<p class="empty" style="margin-top:10px">Костюми купуються в <a href="#" onclick="go(\'shop\');return false">магазині</a> за Байтси.</p>'}`) +
       grp('bg', 'Фон', st.bg ? In4Bg.LIST[st.bg].name : 'стандартний', '',
         `<div class="cos bgs"><button data-bg="" aria-pressed="${!st.bg}"><span class="none std"></span>Стандартний</button>${ownedBg.map(id => `<button data-bg="${id}" aria-pressed="${st.bg === id}"><span class="bgth" style="background-image:url(${In4Bg.url(id, 160, 160, 'bg', 128)})"></span>${esc(In4Bg.LIST[id].name)}</button>`).join('')}</div>
          ${ownedBg.length ? '' : '<p class="empty" style="margin-top:10px">Фони купуються в <a href="#" onclick="shopCat=\'bg\';go(\'shop\');return false">магазині</a>.</p>'}`) +
+      (ownedFx.length ? grp('fx', 'Ефект', FX[st.effect] ? FX[st.effect].name : 'без ефекту', '',
+        `<div class="cos"><button data-fx="" aria-pressed="${!st.effect}"><span class="none">🙂</span>Без ефекту</button>${ownedFx.map(id => `<button data-fx="${id}" aria-pressed="${st.effect === id}"><img alt="" src="${In4Robot.snapshot(Object.assign({}, st, { effect: id }), 160)}">${esc(FX[id].name)}</button>`).join('')}</div>`) : '') +
       grp('hoodie', 'Худі', C[st.hoodie][0], C[st.hoodie][1], sw('hoodie'), cosOn) +
       grp('accent', 'Акцент', C[st.accent][0], C[st.accent][1], sw('accent'), cosOn) +
       grp('shoes', 'Взуття', C[st.shoes][0], C[st.shoes][1], sw('shoes'), cosOn) +
@@ -948,6 +951,7 @@ function robotTab() {
     $$('.grp h3').forEach(h => h.onclick = () => { const k = h.parentElement.dataset.g; open = open === k ? '' : k; draw(); });
     $$('.sw button').forEach(b => b.onclick = () => { if (b.classList.contains('lock')) return toast('Відкриється на ' + b.dataset.l.replace(' рів.', '') + ' рівні'); st[b.dataset.k] = b.dataset.id; upd(); });
     $$('.cos button[data-c]').forEach(b => b.onclick = () => { st.costume = b.dataset.c || null; upd(); });
+    $$('.cos button[data-fx]').forEach(b => b.onclick = () => { st.effect = b.dataset.fx || null; upd(); });
     $$('.cos button[data-bg]').forEach(b => b.onclick = () => { st.bg = b.dataset.bg || null; upd(); });
     $('#sv').disabled = $('#rv').disabled = !changed();
   }
@@ -960,6 +964,7 @@ function robotTab() {
     try {
       me = await rpc('student_set_avatar', { p_token: token, p_hoodie: st.hoodie, p_accent: st.accent, p_shoes: st.shoes, p_emotion: st.emotion, p_costume: st.costume || null });
       if ((st.bg || null) !== ((me.avatar || {}).bg || null)) me = await rpc('student_set_bg', { p_token: token, p_bg: st.bg || null });
+      if ((st.effect || null) !== ((me.avatar || {}).effect || null)) me = await rpc('student_set_effect', { p_token: token, p_effect: st.effect || null });
       toast('Збережено! Тепер так тебе бачать у рейтингу ✨'); stage && stage.wave(); draw();
     } catch (e) { toast('⚠️ ' + e.message); b.disabled = false; }
   };
@@ -971,7 +976,8 @@ async function shop() {
   $('#view').innerHTML = '<div style="display:grid;place-items:center;padding:40px"><span class="spin"></span></div>';
   let list;
   try { list = await rpc('shop_list', { p_token: token }); } catch (e) { return $('#view').innerHTML = `<div class="card err">${esc(e.message)}</div>`; }
-  const av = curAv(), CATS = [['all', 'Всі товари'], ...(list.some(i => i.sale_pct) ? [['sale', '🔥 Знижки']] : []), ['costume', 'Костюми'], ['badge', 'Бейджі'], ['bg', 'Фони']];
+  const av = curAv(), CATS = [['all', 'Всі товари'], ...(list.some(i => i.sale_pct) ? [['sale', '🔥 Знижки']] : []), ['costume', 'Костюми'], ['badge', 'Бейджі'], ['bg', 'Фони'], ...(list.some(i => i.kind === 'effect') ? [['effect', 'Ефекти']] : [])];
+  if (!CATS.some(c => c[0] === shopCat)) shopCat = 'all';
   if (shopCat === 'sale' && !list.some(i => i.sale_pct)) shopCat = 'all';
   const inCat = (it, k) => k === 'all' || (k === 'sale' ? !!it.sale_pct : it.kind === k);
   const view = list.filter(it => inCat(it, shopCat));
@@ -980,15 +986,15 @@ async function shop() {
     <div class="cats" role="tablist">${CATS.map(([k, n]) => `<button role="tab" data-cat="${k}" aria-selected="${shopCat === k}">${n}<small>${list.filter(i => inCat(i, k)).length}</small></button>`).join('')}</div>
     <span class="bal"><span class="coin"></span>${fmt(me.coins)} Байтсів</span></div></div>
   <div class="shop">${view.map(it => {
-    const lockL = me.level < it.min_level, poor = me.coins < it.price, on = it.kind === 'bg' ? av.bg === it.id : av.costume === it.id;
+    const lockL = me.level < it.min_level, poor = me.coins < it.price, on = wears(it, av);
     const btn = it.owned ? (it.kind === 'badge' ? '<button class="pill p-soft buy" disabled>✓ У колекції</button>'
-        : on ? `<button class="pill p-soft buy" disabled>✓ ${it.kind === 'bg' ? 'Встановлено' : 'Одягнено'}</button>`
-        : `<button class="pill p-blue buy" data-wear="${it.id}">${it.kind === 'bg' ? 'Поставити' : 'Одягнути'}</button>`)
+        : on ? `<button class="pill p-soft buy" disabled>✓ ${it.kind === 'bg' ? 'Встановлено' : it.kind === 'effect' ? 'Увімкнено' : 'Одягнено'}</button>`
+        : `<button class="pill p-blue buy" data-wear="${it.id}">${it.kind === 'bg' ? 'Поставити' : it.kind === 'effect' ? 'Увімкнути' : 'Одягнути'}</button>`)
       : lockL ? `<button class="pill buy" disabled>🔒 з ${it.min_level} рівня</button>`
       : poor ? `<button class="pill buy" disabled>Не вистачає ${fmt(it.price - me.coins)} <span class="coin"></span></button>`
       : `<button class="pill p-lime buy" data-buy="${it.id}">Купити · <span class="price"><span class="coin"></span>${fmt(it.price)}</span></button>`;
     const sale = it.sale_pct && !it.owned;
-    return `<div class="item r-${esc(it.rarity)}${sale ? ' onsale' : ''}" data-item="${esc(it.id)}" data-st="${it.owned ? 'own' : lockL || poor ? 'want' : 'tap'}"><span class="rar">${RAR[it.rarity] || ''}</span>${it.kind === 'badge' ? '<span class="kd">бейдж</span>' : it.kind === 'bg' ? '<span class="kd">фон</span>' : ''}${sale ? `<span class="sale">−${it.sale_pct}%</span>` : ''}
+    return `<div class="item r-${esc(it.rarity)}${sale ? ' onsale' : ''}" data-item="${esc(it.id)}" data-st="${it.owned ? 'own' : lockL || poor ? 'want' : 'tap'}"><span class="rar">${RAR[it.rarity] || ''}</span>${it.kind === 'badge' ? '<span class="kd">бейдж</span>' : it.kind === 'bg' ? '<span class="kd">фон</span>' : it.kind === 'effect' ? '<span class="kd">ефект</span>' : ''}${sale ? `<span class="sale">−${it.sale_pct}%</span>` : ''}
       <div class="pic ${it.kind === 'badge' ? 'bp' : it.kind === 'bg' ? 'bgp' : ''}">${picHTML(it, av, 300, 'loading="lazy"')}</div>
       <h3>${esc(it.name)}</h3><p>${esc(it.description)}</p>
       ${it.owned ? '' : `<span class="price">${sale ? `<s class="old">${fmt(it.old_price)}</s>` : ''}<span class="coin"></span>${fmt(it.price)}${sale && it.sale_until ? `<span class="till">${saleTill(it)}</span>` : ''}${it.min_level > 1 ? `<span class="muted" style="font-size:12px;margin-left:6px">· з ${it.min_level} рів.</span>` : ''}</span>`}
@@ -1013,6 +1019,7 @@ async function wear(id) {
   const a = curAv(); ev('wear', id);
   try {
     if (In4Bg.has(id)) { me = await rpc('student_set_bg', { p_token: token, p_bg: id }); toast('Фон встановлено!'); }
+    else if (EFX()[id]) { me = await rpc('student_set_effect', { p_token: token, p_effect: id }); toast('Ефект увімкнено!'); }
     else { me = await rpc('student_set_avatar', { p_token: token, p_hoodie: a.hoodie, p_accent: a.accent, p_shoes: a.shoes, p_emotion: a.emotion, p_costume: id }); toast('Одягнено!'); }
     topBar(); go('me');
   }
@@ -1043,7 +1050,7 @@ function unbox(it, gift) {
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, el = document.createElement('div'), R = RAR[it.rarity] ? it.rarity : 'common', av = curAv(), back = document.activeElement;
   el.className = 'ub ' + R; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', (gift ? 'Тобі вручили бейдж: ' : 'Твоя покупка: ') + it.name);
   el.innerHTML = `<div class="ub-c"></div><i class="ub-f"></i>${gift ? '<div class="ub-h"><b>Тобі вручили бейдж!</b><small>Подарунок від учителя</small></div>' : ''}<button class="ub-t" type="button">Відкрити скриню</button>
-    <div class="ub-p"><span>${gift ? 'Тобі вручили бейдж!' : RAR[R] + ' · тепер твоє!'}</span><h3>${esc(it.name)}</h3>${gift && gift.reason ? `<p class="ub-w"><small>Учитель пише:</small>${esc(gift.reason)}</p>` : ''}<div class="row"><button class="pill p-lime" id="uW">${gift && !gift.full ? 'Поставити на вітрину' : it.kind === 'badge' ? 'До бейджів' : it.kind === 'bg' ? 'Поставити зараз' : 'Одягнути зараз'}</button><button class="pill" id="uL">${!gift ? 'Пізніше' : gift.left ? 'Далі: ще ' + gift.left : 'Закрити'}</button></div></div>
+    <div class="ub-p"><span>${gift ? 'Тобі вручили бейдж!' : RAR[R] + ' · тепер твоє!'}</span><h3>${esc(it.name)}</h3>${gift && gift.reason ? `<p class="ub-w"><small>Учитель пише:</small>${esc(gift.reason)}</p>` : ''}<div class="row"><button class="pill p-lime" id="uW">${gift && !gift.full ? 'Поставити на вітрину' : it.kind === 'badge' ? 'До бейджів' : it.kind === 'bg' ? 'Поставити зараз' : it.kind === 'effect' ? 'Увімкнути зараз' : 'Одягнути зараз'}</button><button class="pill" id="uL">${!gift ? 'Пізніше' : gift.left ? 'Далі: ще ' + gift.left : 'Закрити'}</button></div></div>
     <button class="ub-s" type="button" aria-label="Звук" hidden><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z"/><path class="w" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="x" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>`;
   document.body.append(el); document.documentElement.style.overflow = 'hidden';
   const q = s => el.querySelector(s), host = q('.ub-c'); let ch = null, seen = false, done = false, gone = false, open = () => {}, T = [];
@@ -1069,7 +1076,7 @@ function unbox(it, gift) {
   const slow = new Promise((_, no) => later(() => no(new Error('slow')), 5000));
   Promise.race([loadStudio(), slow]).then(() => {
     if (gone) return;
-    ch = In4Studio.chest(host, { rarity: R, item: it.kind === 'costume' ? { av: Object.assign({}, av, { costume: it.id, emotion: 'wow' }) } : { img: itemPic(it, av, 640), card: it.kind === 'bg' },
+    ch = In4Studio.chest(host, { rarity: R, item: it.kind === 'costume' || it.kind === 'effect' ? { av: Object.assign({}, av, it.kind === 'effect' ? { effect: it.id } : { costume: it.id, effect: null }, { emotion: 'wow' }) } : { img: itemPic(it, av, 640), card: it.kind === 'bg' },
       on: (e, t) => { if (/^(fly|land|open|burst)$/.test(e)) In4Box.play(e, t); if (e === 'ready') ready(); else if (e === 'open') el.classList.remove('rd'); else if (e === 'burst') flash(); else if (e === 'reveal') reveal(); } });
     open = () => ch.open();
     later(() => { if (!seen && !done) { slow3d = true; ch.destroy(); ch = null; lite(); } }, 5000);   // приліт мав зайняти ~2 с

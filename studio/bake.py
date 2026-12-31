@@ -1,5 +1,5 @@
 """Мініатюри фонів і широкі кадри з глибиною (-w, -z) для рейтингу: рендер порожніх сцен у app/assets/bg.
-`bake.py lb` — лише кадри для рейтингу. Потрібні playwright, Chrome і Pillow."""
+`bake.py lb` — лише кадри для рейтингу, `bake.py bg-egypt` — усе для одного фону. Потрібні playwright, Chrome і Pillow."""
 import base64, functools, http.server, io, os, sys, threading
 from PIL import Image, ImageFilter
 from playwright.sync_api import sync_playwright
@@ -17,12 +17,13 @@ with sync_playwright() as p:
         if z:
             d = png(g.evaluate("a=>In4Studio.depth(a,1000,800,{size:.5,feet:.8})", av)).convert('L').filter(ImageFilter.MaxFilter(7)).resize((500, 400), Image.LANCZOS).filter(ImageFilter.GaussianBlur(3.2)); d.save(f'{OUT}/{z}-z.webp', quality=90, method=6)
         print(name)
-    ids = ['bg-lesson', 'bg-winter', 'bg-space', 'bg-hell', 'bg-disco']
+    ids = ['bg-lesson', 'bg-winter', 'bg-space', 'bg-hell', 'bg-disco', 'bg-egypt']
     if len(sys.argv) < 2 or 'lb' in sys.argv:
         for i in ids: wide(i, {'bg': i}, i)
         for n, c in enumerate(g.evaluate('In4Studio.CYC')): wide('std-' + c[1:], {'cyc': c}, '' if n else 'std')
         if 'lb' in sys.argv: sys.exit()
     for i in sys.argv[1:] or ids:
+        if sys.argv[1:]: wide(i, {'bg': i}, i)
         for suf, w, h, size, feet in [('', 640, 640, .625, .8), ('-lb', 720, 676, .686, .863)]:
             d = g.evaluate("async([id,w,h,size,feet])=>(await In4Studio.photo({bg:id},w,h,{size,feet,empty:true,samples:48,ms:1e9})).toDataURL('image/png')", [i, w, h, size, feet])
             Image.open(io.BytesIO(base64.b64decode(d.split(',')[1]))).convert('RGB').save(f'{OUT}/{i}{suf}.webp', quality=84, method=6); print(i + suf)

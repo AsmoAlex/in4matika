@@ -69,6 +69,16 @@
     const G = ['.#####.', '##...##', '##.....', '##.####', '##...##', '##...##', '.#####.']; p.m(G, 7, 7 + (f % 4 < 2 ? 0 : -1), 'y'); p.m(G, 18, 7 + (f % 4 < 2 ? -1 : 0), 'y');
     [[2, 'p'], [6, 'g'], [11, '#'], [16, 'o'], [21, 'p'], [26, 'g'], [29, '#']].forEach(([x, c], i) => p.s(x, (i * 7 + f * 2.5) % 20, c)); } };
 
+  /* ==================== ІДЕЇ УЧНІВ (грудень 2026) ==================== */
+  EMO.smirk = { name: 'Ухмилка', lvl: 3, n: 20, fps: 6, note: 'Впевнений погляд і піднята брова', draw(p, f) {
+    const b = f > 9 && f < 16 ? -1 : 0; p.r(4, 4, 9, 2); p.l(19, 3 + b, 27, 1 + b, '#', 2); [5, 20].forEach(x => { p.r(x, 7, 7, 4); p.r(x + (f < 10 ? 2 : 4), 7, 2, 3, 'k'); });
+    p.r(10, 15, 9, 2); p.r(19, 14, 2, 2); p.r(21, 12 + (b ? 0 : 1), 2, 2); } };
+  EMO.puppy = { name: 'Милі очі', lvl: 2, n: 24, fps: 6, note: 'Великі блискучі очі, носик ворушиться', draw(p, f) {
+    if (f === 17) { [5, 20].forEach(x => p.r(x, 8, 7, 2)); } else [8, 23].forEach(x => { p.e(x, 7.5, 4, 5.2, 'w'); p.e(x, 8, 3, 4.2, 'k'); p.r(x - 2, 5, 2, 2, 'w'); p.r(x + 1, 9, 1, 1, 'w'); });
+    const w = f % 6 < 3 ? 0 : 1; p.r(14, 13 - w, 4, 2, 'p'); p.r(15, 15 - w, 2, 1, 'p'); p.r(13, 16, 2, 1); p.r(17, 16, 2, 1); } };
+  EMO.panic = { name: 'Паніка', lvl: 3, n: 10, fps: 10, note: 'Очі тремтять, зуби стукотять', draw(p, f) {
+    const s = f % 2; [7, 22].forEach(x => { p.e(x + s * .5, 7, 4.4, 4.4, 'w'); p.r(x + s, 6 + (f % 3 ? 0 : 1), 2, 2, 'k'); }); p.r(8, 13 + s, 16, 5); p.r(9, 15 + s, 14, 1, 'k'); for (let i = 0; i < 7; i++) p.r(10 + i * 2, 13 + s, 1, 5, 'k'); if (f > 4) p.r(28, 2 + (f - 5), 2, 3, 'b'); } };
+
   Object.keys(EMO).forEach(id => { R.EMOTIONS[id] = Object.assign({ wip: true }, EMO[id]); });
 
   /* ==================== КОСТЮМИ: помічники ==================== */
@@ -345,6 +355,194 @@
       k.tick(t => leds.forEach(([m, i]) => { const a = ((i / 14 - t * .7) % 1 + 1) % 1; const b = a < .4 ? 1 : .28; m.color.setRGB(b, .83 * b, 0); }));
     } };
 
+  /* ---------- Зубрила ---------- */
+  COS['costume-nerd'] = { name: 'Зубрила', c: ['#ffdcb8', '#3c8d5a', '#5b3a26'], glow: '#aee8ff', phones: false, plain: true, fx: 'rare', fxc: '#5fc8ff', fxs: 'spark', fxc2: '#ffe27a',
+    info: { description: 'Окуляри, два зуби й формули навколо голови', price: 280, level: 2, rarity: 'rare', emotion: 'smile' },
+    anim(t, { rig, head, arms }) { const p = t % 5, u = p < 1.4 ? sin(p / 1.4 * PI) : 0; head.rotation.x = .05 + u * -.07; head.rotation.z = sin(t * 1.3) * .05; arms[1].rotation.x = -2.35 * u; arms[1].rotation.z = -.45 * u; arms[0].rotation.x = -.75; arms[0].rotation.z = -.08; rig.position.y = Math.abs(sin(t * 1.6)) * .18; },
+    extra(k) {
+      const hr = k.m('#6b3f22'), h2 = k.m('#8a5530'), fr = k.m('#17181c'), wh = k.m('#ffffff'), gr = k.m('#3c8d5a'), rd = k.m('#e23d3d'), br = k.m('#5b3a26'), H = k.head;
+      // волосся: проділ і впертий чубчик
+      k.box(11.6, 1.6, 9.7, hr, 0, 8.4, -.1, H); k.box(11.6, 5, 1, hr, 0, 4, -4.7, H); k.box(6.8, .8, 9, h2, 2, 9.9, -.1, H); k.box(3.2, .5, 8.8, hr, -3.6, 9.9, -.1, H); [-1, 1].forEach(s => k.box(.8, 3.4, 6.6, hr, s * 5.6, 5.2, -1.2, H));
+      const tuft = grp(k, -.6, 10.3, -2.6, H); [[-.5, .5], [.1, .1], [.7, -.35]].forEach(([x, r], i) => rot(k.box(.55, 2.6 - i * .4, .55, hr, x, 0, 0, tuft), -.25, 0, r));
+      [-1, 1].forEach(s => { k.box(1, 2.3, 1.6, 'hoodie', s * 5.9, 3, .2, H); [[0, 0], [.7, -.5], [1.1, .3]].forEach(([a, b]) => k.box(.3, .3, .12, k.m('#c98654'), s * (3.4 + a), 1.35 + b, 4.63, H)); });
+      // великі круглі окуляри, скріплені пластирем
+      [-1, 1].forEach(s => { const r = mesh(k, new k.T.TorusGeometry(2.15, .36, 10, 28), fr, s * 2.45, 5, 5.05, H); r.castShadow = false; const gl = mesh(k, new k.T.CircleGeometry(2.05, 28), new k.T.MeshBasicMaterial({ color: '#dff6ff', transparent: true, opacity: .14, depthWrite: false }), s * 2.45, 5, 5.06, H); gl.castShadow = false; rot(k.box(.35, 1.9, .08, new k.T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .45 }), s * 2.45 - .7, 4.6, 5.12, H), 0, 0, -.6); k.box(.4, .45, 5.4, fr, s * 5.55, 5.1, 2.3, H); k.box(1.2, .45, .5, fr, s * 5.05, 5.1, 5, H); });
+      k.box(1.1, .5, .5, fr, 0, 5, 5.1, H); rot(k.box(.9, 1.05, .62, k.m('#fff4dc'), 0, 4.75, 5.12, H), 0, 0, .2);
+      // зуби
+      k.box(3, .3, .4, k.m('#b3473f'), 0, .72, 4.7, H); [-.62, .62].forEach(x => k.box(1.12, 1.75, .5, wh, x, -.95, 4.8, H));
+      // сорочка, жилет у ромби, метелик, ручки в кишені
+      k.box(8.15, 5.3, 6.15, wh, 0, 4.2, 0); k.box(8.5, 4.4, 6.5, gr, 0, 4.4, 0); k.box(8.6, .5, 6.6, k.m('#2c6b43'), 0, 4.2, 0);
+      decal(k, 7.6, 3.6, 60, (g, w, h) => { const s = h / 2; for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) { const x = i * s * .95 + s * .4, y = j * s + s / 2; g.fillStyle = (i + j) % 2 ? '#ffd23f' : '#e9f5dc'; g.beginPath(); g.moveTo(x, y - s * .46); g.lineTo(x + s * .36, y); g.lineTo(x, y + s * .46); g.lineTo(x - s * .36, y); g.fill(); } }, 0, 6.7, 3.28);
+      [-1, 1].forEach(s => rot(k.box(3, 1.2, .5, wh, s * 1.8, 8.3, 3.2), 0, 0, s * .25)); const bow = grp(k, 0, 8.5, 3.75); k.box(.7, .8, .6, rd, 0, -.4, 0, bow); [-1, 1].forEach(s => { k.box(1.1, 1.3, .45, rd, s * .9, -.65, 0, bow); k.box(.45, 1.7, .45, rd, s * 1.6, -.85, 0, bow); });
+      [['#3a5ff0', 2.4], ['#e23d3d', 2.85], ['#17181c', 3.3]].forEach(([c, x]) => k.box(.28, 1.3, .28, k.m(c), x, 5.9, 3.5)); k.box(1.7, 1.2, .3, k.m('#2c6b43'), 2.85, 5.1, 3.35);
+      k.arms.forEach(a => { k.box(2, 3.4, 2.4, wh, 0, -3.5, 0, a); k.box(2.1, .5, 2.5, k.m('#dfe6f0'), 0, -3.6, 0, a); });
+      // короткі штани й білі шкарпетки
+      [-1.9, 1.9].forEach(x => { k.box(3.2, 1.5, 3.2, k.m('#8d6b48'), x, 2.9, 0); k.box(2.6, 1, 2.6, wh, x, 1.8, 0); k.box(2.66, .22, 2.66, rd, x, 2.3, 0); });
+      // стос книжок під рукою
+      const bk = grp(k, -.4, -4.4, 1.3, k.arms[0]); bk.rotation.x = .75; [['#e2553d', 4.4], ['#3a5ff0', 4], ['#ffc928', 4.2]].forEach(([c, w], i) => { k.box(w, .95, 3.2, k.m(c), (i % 2) * .2, i * 1, 0, bk); k.box(w - .3, .6, 3.1, wh, (i % 2) * .2 + .25, i + .17, .12, bk); });
+      // формули літають довкола
+      const F = [['x²', '#ffd23f'], ['π', '#5fe0ff'], ['if', '#d3f75b'], ['√9', '#ff9ec8'], ['a+b', '#ffffff']].map(([s, c], i) => { const q = decal(k, 3.2, 2.2, 60, (g, w, h) => txt(g, s, w / 2, h / 2, h * .66, c, { f: 'Manrope,sans-serif', st: '#1c2550', sw: h * .16, max: w * .92 }), 0, 0, 0, 0, null, true); return [q, i]; });
+      k.tick(t => { F.forEach(([q, i]) => { const a = t * .5 + i / 5 * PI * 2; q.position.set(cos(a) * 9.4, 13 + sin(t * 1.3 + i * 2) * 2.6, sin(a) * 6 + .5); q.rotation.y = 0; }); bow.rotation.z = sin(t * 2.2) * .06; tuft.rotation.z = sin(t * 3) * .08; });
+    } };
+
+  /* ---------- Двієчник ---------- */
+  COS['costume-dvoika'] = { name: 'Двієчник', c: ['#e5383b', '#17181c', '#ffffff'], glow: '#ffe27a', phones: false, plain: true, fx: 'rare', fxc: '#ff4a3a', fxs: 'ember', fxc2: '#ffd23f',
+    info: { description: 'Кепка назад, жуйка й худі з написом «КРУТИЙ»', price: 300, level: 3, rarity: 'rare', emotion: 'smirk' },
+    anim(t, { rig, head, arms }) { const b = sin(t * 3.4); rig.rotation.z = .05 + b * .02; rig.position.y = Math.max(0, b) * .2; head.rotation.z = -.09 + b * .04; head.rotation.x = -.05 + Math.max(0, b) * .09; arms[0].rotation.z = -.5; arms[0].rotation.x = -.45; arms[1].rotation.x = -.15 + b * .1; arms[1].rotation.z = .16; },
+    extra(k) {
+      const bl = k.m('#17181c'), dk = k.m('#33363f'), wh = k.m('#ffffff'), rd = 'hoodie', dr = k.m('#b52428'), bu = k.m('#2f4fb0'), b2 = k.m('#24408f'), ye = k.m('#ffd23f'), sk = k.m('#ffd0a6'), hr = k.m('#e0a03a'), st = metal(k), H = k.head;
+      // обличчя світле, капюшон позаду, чуб з-під кепки
+      k.mats.base.color.set('#1b1c22'); k.box(11.2, 6.6, .4, sk, 0, 0, 4.2, H); k.box(11.25, 7.2, 8.2, sk, 0, 0, .1, H);
+      [[-4.2, .2], [-2.4, -.15], [-.4, .1], [1.8, -.2], [3.8, .12]].forEach(([x, r], i) => rot(k.box(2.1, 1.9 + (i % 2) * .5, .8, hr, x, 6.5, 4.7, H), 0, 0, r)); [-1, 1].forEach(s => k.box(.6, 2.4, 5, hr, s * 5.7, 5.2, -.8, H));
+      // кепка козирком назад
+      k.box(11.9, 2.6, 9.9, bl, 0, 7.6, -.1, H); k.box(10.4, 1.3, 8.6, bl, 0, 10.2, -.1, H); k.box(8, .8, 6.6, dk, 0, 11.4, -.1, H); k.box(8.4, .6, 4.6, k.m('#e5383b'), 0, 7.7, -7, H); k.box(1, .5, 1, k.m('#e5383b'), 0, 12.1, -.1, H); k.box(4.6, .7, .5, ye, 0, 7.8, 4.9, H);
+      decal(k, 3.6, 2, 60, (g, w, h) => txt(g, 'YO', w / 2, h / 2, h * .8, '#ffd23f', { f: 'Manrope,sans-serif', i: 1 }), 5.97, 8.9, -.4, PI / 2, H); decal(k, 3.6, 2, 60, (g, w, h) => txt(g, 'YO', w / 2, h / 2, h * .8, '#ffd23f', { f: 'Manrope,sans-serif', i: 1 }), -5.97, 8.9, -.4, -PI / 2, H);
+      // великі навушники
+      k.box(13.6, .9, 1.8, dk, 0, 12, .6, H); [-1, 1].forEach(s => { k.box(.9, 5.6, 1.6, dk, s * 6.5, 6.6, .6, H); cyl(k, 2.5, 1.5, bl, s * 6.3, 4.6, .6, H, 'x'); cyl(k, 1.75, .5, k.m('#e5383b'), s * 7.2, 4.6, .6, H, 'x'); cyl(k, .8, .3, ye, s * 7.5, 4.6, .6, H, 'x'); });
+      // пластир і жуйка
+      rot(k.box(2, .7, .15, k.m('#f2c49a'), 3.4, 1.1, 4.68, H), 0, 0, .5); const gum = mesh(k, new k.T.SphereGeometry(1, 20, 14), new k.T.MeshStandardMaterial({ color: '#ff7ab8', roughness: .15, emissive: '#ff4a9a', emissiveIntensity: .25 }), -.4, 1.2, 5.2, H);
+      // худі: напис, кишеня, шнурки, ланцюг
+      decal(k, 7.6, 2.5, 80, (g, w, h) => { txt(g, 'КРУТИЙ', w / 2, h * .5, h * .74, '#ffffff', { f: 'Unbounded,Manrope,sans-serif', st: '#17181c', sw: h * .13, max: w * .94 }); }, 0, 7, 3.09);
+      k.box(5, 1.4, .4, dr, 0, 4.4, 3); k.box(8.3, .6, 6.3, dr, 0, 4.1, 0); k.box(9, 1.6, 2.2, dr, 0, 8.3, -3.2); [-1.5, 1.5].forEach(x => k.box(.35, 1.4, .3, wh, x, 7.9, 3.25)); for (let i = 0; i < 7; i++) { const a = i / 6 * PI; k.box(.5, .5, .4, ye, -cos(a) * 2.6, 9 - sin(a) * .75, 3.3); }
+      k.arms.forEach(a => { k.box(2, .6, 2.4, dr, 0, -3.9, 0, a); k.box(1.6, 1.1, 1.9, sk, 0, -4.95, 0, a); });
+      // широчезні штани, розв'язані кросівки
+      [-1.95, 1.95].forEach((x, i) => { k.box(3.7, 2.6, 3.9, bu, x, 1.7, .1); k.box(3.9, .6, 4.1, b2, x, 1.45, .1); k.box(1.3, 1.1, .2, b2, x + (i ? .6 : -.6), 2.7, 2.1); rot(k.box(.22, .22, 1.6, k.m('#e5383b'), x + .7, .7, 2.9), 0, .5, 0); rot(k.box(.22, .22, 1.4, k.m('#e5383b'), x - .6, .5, 3), 0, -.6, 0); });
+      // рюкзак на одному плечі, з нього стирчить щоденник із двійкою
+      const bp = grp(k, 1, 4.6, -4.6); bp.rotation.z = -.14; k.box(6.2, 5, 2.8, k.m('#2f9e6e'), 0, 0, 0, bp); k.box(4.6, 2.4, .8, k.m('#267f58'), 0, .4, -1.7, bp); k.box(1.1, 5.4, 6.8, k.m('#267f58'), 2.6, .2, 4.4, bp);
+      const page = (g, w, h) => { g.fillStyle = '#fffdf2'; g.fillRect(0, 0, w, h); g.strokeStyle = '#a9c8f5'; g.lineWidth = 3; for (let y = 22; y < h; y += 26) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } txt(g, '2', w / 2, h * .54, h * .86, '#e5141c', { f: 'Manrope,sans-serif', i: 1 }); };
+      const pg = grp(k, 7.4, 13.8, -3.4); decal(k, 3, 3.6, 60, page, 0, 0, .02, 0, pg); decal(k, 3, 3.6, 60, page, 0, 0, -.02, PI, pg);
+      k.tick(t => { const p = t % 4.2, s = p < 3 ? .1 + p / 3 * 1.75 : p < 3.12 ? 2.3 : .01; gum.scale.setScalar(s); gum.position.z = 4.9 + s * .8; gum.visible = s > .05; pg.position.y = 13.8 + sin(t * 1.6) * .9; pg.position.x = 8 + sin(t * .8) * .6; pg.rotation.set(sin(t) * .15, sin(t * 1.1) * .5, sin(t * 1.4) * .22); });
+    } };
+
+  /* ---------- Петрик, капусточка ---------- */
+  COS['costume-petryk'] = { name: 'Петрик, капусточка', c: ['#9b6a43', '#c79468', '#9b6a43'], glow: '#fff1dc', phones: false, plain: true, fx: 'rare', fxc: '#8fdc5a', fxs: 'heart', fxc2: '#ffd0e0',
+    info: { description: 'Йому пропонують капусточку, а він відвертається', price: 320, level: 3, rarity: 'rare', emotion: 'puppy' },
+    anim(t, { rig, head, arms }) { const p = t % 8, s = p < 4 ? 1 : -1, q = p % 4, u = Math.min(1, Math.max(0, (q - .9) / .5)) * Math.min(1, Math.max(0, (3.8 - q) / .4)); rig.rotation.y = -s * u * .5; head.rotation.y = -s * u * .55; head.rotation.z = -s * u * .07 + sin(t * 1.4) * .02; head.rotation.x = -u * .08; arms[0].rotation.x = arms[1].rotation.x = -.95; arms[0].rotation.z = .3; arms[1].rotation.z = -.3; rig.position.y = Math.max(0, sin(t * 5)) * (1 - u) * .35; },
+    extra(k) {
+      const f2 = k.m('#c79468'), dk = k.m('#7a4f2f'), wh = k.m('#fff6ea'), pk = k.m('#ff9fb8', '#ff6f98'), H = k.head;
+      // вуха ланцюжком, щоб згиналися
+      const ears = [-1, 1].map(s => { const e = grp(k, s * 2.7, 8.8, -.6, H); k.box(3, 3.4, 1.7, 'hoodie', 0, 0, 0, e); k.box(1.7, 3.3, .3, pk, 0, .1, .85, e); const u = grp(k, 0, 3.3, 0, e); k.box(2.9, 2.6, 1.6, 'hoodie', 0, 0, 0, u); k.box(1.6, 2.2, .3, pk, 0, 0, .8, u); const v = grp(k, 0, 2.4, 0, u); k.box(2.2, 1.8, 1.4, dk, 0, 0, 0, v); return [e, u, v, s]; });
+      // мордочка: щічки, носик, вусики, зубки
+      k.box(11.3, 3, 8, f2, 0, -.1, -.2, H); [-1, 1].forEach(s => { k.box(2.7, 1.7, 1.1, wh, s * 1.35, -.4, 4.9, H); k.box(1.4, .6, .2, k.m('#ff9fb8'), s * 4.6, 1.2, 4.62, H); [-.25, .35].forEach((y, i) => rot(k.box(3, .13, .13, k.m('#4b3222'), s * 4, .5 + y, 5.2, H), 0, s * -.25, s * (i ? .16 : -.08))); });
+      const nose = k.box(1.5, .95, .6, pk, 0, .95, 5.35, H); [-.33, .33].forEach(x => k.box(.6, .9, .35, k.m('#ffffff'), x, -1.1, 5, H)); k.box(4.4, 1.6, 1, 'hoodie', 0, 8.3, 4, H);
+      // біле черевце, пухкі лапи, хвостик
+      k.box(5.6, 4.8, .5, wh, 0, 4.3, 3); k.box(4.2, 1.1, .6, wh, 0, 8.6, 3); [-1.9, 1.9].forEach(x => { k.box(3.4, 1.2, 5.2, f2, x, .2, 1.2); [-.8, 0, .8].forEach(i => k.box(.18, .5, .2, dk, x + i, .4, 3.85)); }); k.arms.forEach(a => { k.box(2, 1.3, 2.3, wh, 0, -5, 0, a); });
+      [[0, 0, 1.5], [.7, .6, 1], [-.6, .5, 1.1], [0, -.7, 1]].forEach(([x, y, r]) => mesh(k, new k.T.SphereGeometry(r, 10, 8), wh, x, 5.3 + y, -3.9));
+      // капусточка: качан із листям, під'їжджає то зліва, то справа
+      const C = new k.T.Group(); k.rig.parent.add(C); const g = ['#b8ec7a', '#93d858', '#6fbf3f', '#57a632'].map(c => k.m(c)); const ic = mesh(k, new k.T.SphereGeometry(1.9, 12, 9), g[0], 0, 0, 0, C); ic.scale.y = .92;
+      [[4, 1.9, .1, 1], [5, 2.1, -.5, 2], [6, 2.3, -1.1, 3]].forEach(([n, r, y, m]) => { for (let i = 0; i < n; i++) { const a = i / n * PI * 2 + m, l = mesh(k, new k.T.SphereGeometry(1.25, 9, 6), g[m], cos(a) * r * .72, y, sin(a) * r * .72, C); l.scale.set(1.25, 1.2, .3); l.position.y = y * .55 + .1; l.rotation.set(.18 + m * .16, PI / 2 - a, 0, 'YXZ'); } });
+      const say = decal(k, 7.4, 2.4, 60, (q, w, h) => { rr(q, 5, 5, w - 10, h * .74, h * .3); q.fillStyle = '#ffffff'; q.fill(); q.lineWidth = 6; q.strokeStyle = '#57a632'; q.stroke(); txt(q, 'капусточка?', w / 2, h * .39, h * .36, '#2f6b1c', { f: 'Manrope,sans-serif', max: w * .86 }); }, 0, 4, 0, 0, C, true);
+      k.tick(t => { const p = t % 8, s = p < 4 ? 1 : -1, q = p % 4, i = Math.min(1, q / .8), o = Math.max(0, (q - 3.4) / .6), e = 1 - Math.pow(1 - i, 3); C.position.set(s * (16 - e * 7.4 + o * o * 9), 6.6 + sin(t * 6) * .4, 5.5); C.rotation.z = sin(t * 9) * .12; C.scale.setScalar(Math.max(.01, Math.min(1, q * 3) * (1 - o))); say.visible = q > .7 && q < 3.4;
+        nose.position.y = nose.userData.y == null ? (nose.userData.y = nose.position.y) : nose.userData.y + (sin(t * 11) > 0 ? .12 : 0); ears.forEach(([a, b, c, s2]) => { const w = sin(t * 2 + s2) * .05, d = s2 > 0 ? .85 + sin(t * 1.1) * .15 : .05; a.rotation.set(-.1, 0, -s2 * .12 + w); b.rotation.set(d * .7, 0, -s2 * d * .25); c.rotation.x = d * 1.1; }); });
+    } };
+
+  /* ---------- Дуже підозрілий ---------- */
+  COS['costume-sus'] = { name: 'Дуже підозрілий', c: ['#c9a26b', '#7a1f2b', '#3b2a20'], glow: '#ff5a4a', phones: false, plain: true, fx: 'rare', fxc: '#ff5a4a', fxs: 'spark', fxc2: '#ffd23f',
+    info: { description: 'Плащ, капелюх і лупа. Хтось тут не той, за кого себе видає', price: 340, level: 3, rarity: 'rare', emotion: 'sus' },
+    anim(t, { rig, head, arms }) { const p = t % 6, l = p < 2.4 ? -1 : p < 3 ? (p - 2.4) / .3 - 1 : p < 5.4 ? 1 : 1 - (p - 5.4) / .3; rig.rotation.y = l * .28; head.rotation.y = l * .3; head.rotation.x = .07; rig.position.y = Math.abs(sin(t * 5)) * .22; rig.scale.y = .97 + sin(t * 5) * .01; arms[1].rotation.x = -1.55 + sin(t * 1.7) * .1; arms[1].rotation.z = -.2; arms[0].rotation.x = -.5; arms[0].rotation.z = .25; },
+    extra(k) {
+      const co = 'hoodie', d1 = k.m('#a37f4c'), d2 = k.m('#5a3f28'), rb = k.m('#7a1f2b'), bl = k.m('#17181c'), wh = k.m('#f4efe2'), ye = k.m('#ffc928', '#7a5200'), st = metal(k), H = k.head;
+      k.mats.base.color.set('#1a1512'); k.box(11.3, 5, 9.2, k.m('#2a211b'), 0, 4, -.1, H);
+      // федора
+      k.box(16, .8, 14.4, d2, 0, 8.5, .3, H); k.box(14.4, .5, 12.8, d2, 0, 9.1, .3, H); k.box(10.8, 4, 9, d2, 0, 9.3, 0, H); k.box(11, 1.4, 9.2, rb, 0, 9.4, 0, H); k.box(9.6, .9, 3.4, d2, 0, 13.3, 2.4, H); k.box(9.6, .9, 3.4, d2, 0, 13.3, -2.4, H); rot(k.box(.5, 3.6, 1.4, k.m('#e23d3d'), 5.8, 9.8, -1, H), .3, 0, -.25);
+      // піднятий комір закриває пів обличчя, приклеєні вуса
+      [-1, 1].forEach(s => { rot(k.box(1, 4.6, 7.4, co, s * 5.8, -1.6, .6, H), 0, 0, s * -.1); k.box(1.02, .5, 7.5, d1, s * 6, 2.7, .6, H); rot(k.box(4, 2.6, 1, co, s * 3.7, -2, 4.7, H), 0, s * -.12, s * .2); rot(k.box(2.7, .75, .5, bl, s * 1.45, 1.4, 5, H), 0, 0, s * -.22); rot(k.box(1, .6, .5, bl, s * 3, 1.5, 5, H), 0, 0, s * .5); });
+      k.box(.8, .6, .6, bl, 0, 1.6, 5.05, H); k.box(11, 4.6, 1, co, 0, -1.4, -4.6, H);
+      // плащ до землі, пояс, ґудзики, погони
+      k.box(8.6, 5.4, 6.6, co, 0, 4.2, 0); k.box(9.2, 3, 7.2, co, 0, 1.5, 0); k.box(.35, 7.2, .3, d1, 0, 1.6, 3.62); k.box(8.9, .95, 6.9, d2, 0, 5.1, 0); k.box(1.8, 1.4, .4, ye, 0, 4.9, 3.6); [[-1.4, 7.2], [1.4, 7.2], [-1.4, 3.5], [1.4, 3.5]].forEach(([x, y]) => cyl(k, .36, .3, d2, x, y, 3.65, null, 'z')); [-1, 1].forEach(s => { rot(k.box(2.4, 3, .35, d1, s * 2.2, 6.6, 3.35), 0, 0, s * .3); k.box(2.2, .35, .4, d1, s * 2.9, 3.9, 3.65); });
+      k.arms.forEach(a => { k.box(2.1, 4, 2.5, co, 0, -3.8, 0, a); k.box(2.3, .8, 2.7, d1, 0, -3.8, 0, a); k.box(1.7, 1.2, 2, bl, 0, -5, 0, a); k.box(2.3, .4, 2, d1, 0, .1, 0, a); });
+      // лупа
+      const lu = grp(k, 0, -5.4, .6, k.arms[1]); k.box(.7, 3.4, .7, d2, 0, -3, 0, lu); const ring = mesh(k, new k.T.TorusGeometry(2.1, .32, 10, 30), ye, 0, -5.2, 0, lu); ring.rotation.x = 0; const gl = mesh(k, new k.T.CircleGeometry(2, 30), new k.T.MeshBasicMaterial({ color: '#bfeeff', transparent: true, opacity: .32, depthWrite: false, side: 2 }), 0, -5.2, 0, lu); gl.castShadow = false; lu.rotation.set(-1.5, 0, 0);
+      // «цілком таємно» у другій руці
+      const fo = grp(k, .3, -5, 1.2, k.arms[0]); fo.rotation.set(.45, .1, .1); k.box(4.2, 5, .5, k.m('#e6bb6a'), 0, -2.4, 0, fo); decal(k, 3.6, 2, 70, (g, w, h) => { g.strokeStyle = '#d2202a'; g.lineWidth = 8; g.strokeRect(6, 6, w - 12, h - 12); txt(g, 'ТАЄМНО', w / 2, h / 2, h * .36, '#d2202a', { f: 'Manrope,sans-serif', max: w * .8 }); }, 0, .3, .28, 0, fo).rotation.z = .12;
+      const Q = [0, 1, 2].map(i => decal(k, 2, 2.6, 60, (g, w, h) => txt(g, i === 1 ? '!' : '?', w / 2, h / 2, h * .85, i === 1 ? '#ffd23f' : '#ff5a4a', { f: 'Manrope,sans-serif', st: '#2a0c0c', sw: h * .14 }), 0, 0, 0, 0, null, true));
+      k.tick(t => { Q.forEach((q, i) => { const p = (t * .35 + i / 3) % 1; q.position.set((i - 1) * 8.4 + sin(t + i) * .5, 17 + p * 7, 2); q.material.opacity = sin(p * PI); q.scale.setScalar(.7 + p * .5); }); });
+    } };
+
+  /* ---------- Останній дзвінок ---------- */
+  COS['costume-survivor'] = { name: 'Останній дзвінок', c: ['#ffd9b5', '#d6452f', '#2a2d38'], glow: '#d8ffb0', phones: false, plain: true, fx: 'epic', fxc: '#9dff6a', fxs: 'magic', fxc2: '#5fd8a0',
+    info: { description: 'Школа, сирена, зомбі. Каструля на голові й швабра напоготові', price: 420, level: 4, rarity: 'epic', emotion: 'panic' },
+    anim(t, { rig, head, arms }) { const p = t % 5, l = p > 3 && p < 4.4 ? sin((p - 3) / 1.4 * PI) : 0, j = sin(t * 34) * .035; rig.position.x = j; rig.rotation.y = -l * .55; head.rotation.y = -l * .8; head.rotation.z = sin(t * 26) * .02; rig.position.y = Math.abs(sin(t * 3)) * .15; arms[1].rotation.x = -1.1 + sin(t * 2.4) * .12; arms[1].rotation.z = -.05; arms[0].rotation.x = -1.35 + sin(t * 2.4 + 1) * .08; arms[0].rotation.z = .3; },
+    extra(k) {
+      const hr = k.m('#2b2430'), nv = k.m('#27345f'), n2 = k.m('#1c2747'), wh = k.m('#ffffff'), rd = k.m('#d6452f'), pot = metal(k, '#c9d0da', .25), tp = k.m('#a8b0bd'), wd = k.m('#c98d4e'), ye = k.m('#ffc928'), H = k.head;
+      k.box(11.6, 2.4, 9.6, hr, 0, 7, -.1, H); k.box(11.6, 7, 1, hr, 0, 1, -4.7, H); [-1, 1].forEach(s => { k.box(.8, 6.6, 5.4, hr, s * 5.6, 1.4, -1.8, H); k.box(.9, 2, 1.5, 'hoodie', s * 5.8, 3, 1.4, H); }); [[-3.6, .3], [-1.4, -.2], [1, .15], [3.4, -.3]].forEach(([x, r]) => rot(k.box(2.2, 1.7, .7, hr, x, 6.6, 4.8, H), 0, 0, r));
+      // каструля-шолом
+      cyl(k, 6.3, 4.4, pot, 0, 11, 0, H); cyl(k, 6.7, .5, pot, 0, 8.9, 0, H); [-1, 1].forEach(s => { k.box(2, .6, 2.6, k.m('#17181c'), s * 7.2, 10.8, 0, H); }); k.box(.5, 9.6, .8, rd, 5.85, -.4, 2.6, H); k.box(.5, 9.6, .8, rd, -5.85, -.4, 2.6, H); k.box(8, .6, .8, rd, 0, -.7, 3.6, H);
+      decal(k, 4.4, 2.4, 60, (g, w, h) => { g.fillStyle = '#ffc928'; g.fillRect(0, h * .1, w, h * .8); txt(g, '11-Б', w / 2, h / 2, h * .62, '#17181c', { f: 'Manrope,sans-serif' }); }, 0, 11.2, 6.45, 0, H);
+      rot(k.box(2.2, .7, .15, k.m('#f7e3c8'), -3.6, 1, 4.65, H), 0, 0, -.35); k.box(1.2, .3, .15, k.m('#7a5a40'), 3.6, .7, 4.65, H);
+      // шкільна форма: піджак, краватка, картатий низ
+      k.box(8.15, 5.3, 6.15, wh, 0, 4.2, 0); [-1, 1].forEach(s => { k.box(3, 5, 6.5, nv, s * 2.75, 4.1, 0); rot(k.box(1.3, 3, .4, n2, s * 1.7, 6.2, 3.2), 0, 0, s * .26); }); k.box(8.4, 5, 1, nv, 0, 4.1, -2.9); k.box(1, 1, .5, rd, 0, 8.1, 3.3); k.box(1.2, 3, .4, rd, 0, 5, 3.25); k.box(1.4, 1.5, .3, ye, 2.9, 6.6, 3.3);
+      const pl = (g, w, h) => { g.fillStyle = '#7c2533'; g.fillRect(0, 0, w, h); for (let i = 0; i < 5; i++) { g.fillStyle = 'rgba(20,30,70,.5)'; g.fillRect(i * w / 4 - 8, 0, 18, h); g.fillRect(0, i * h / 4 - 8, w, 18); g.fillStyle = 'rgba(255,214,120,.75)'; g.fillRect(i * w / 4 + 16, 0, 4, h); g.fillRect(0, i * h / 4 + 16, w, 4); } };
+      [-1.9, 1.9].forEach((x, i) => { k.box(3.1, 2.3, 3.1, k.m('#7c2533'), x, 1.9, 0); decal(k, 3.1, 2.3, 50, pl, x, 3.05, 1.57); decal(k, 3.1, 2.3, 50, pl, x + (i ? 1.57 : -1.57), 3.05, 0, i ? PI / 2 : -PI / 2); k.box(2.5, 1.5, .7, ye, x, 2.1, 1.7); k.box(3.3, .3, 3.4, n2, x, 2.7, .1); });
+      // скотч, подушка-броня, рюкзак
+      k.arms.forEach((a, i) => { k.box(2, 3.9, 2.4, nv, 0, -3.8, 0, a); [-1.4, -2.6].forEach(y => k.box(2.4, .55, 2.8, tp, 0, y, 0, a)); k.box(1.6, 1.1, 1.9, 'hoodie', 0, -5, 0, a); k.box(2.8, 1.6, 3.2, k.m('#d9a066'), 0, -.6, 0, a); }); k.box(6.4, 5.2, 2.6, k.m('#d6452f'), 0, 4.2, -4.4); k.box(4.4, 2.2, .8, k.m('#a83320'), 0, 4.6, -5.9); cyl(k, .9, 6.6, k.m('#4a7d5a'), 0, 10.2, -4.5, null, 'x');
+      // кришка-щит і швабра
+      const sh = grp(k, -.5, -5.2, .2, k.arms[0]); sh.rotation.x = 1.35; const lid = cyl(k, 3.6, .5, pot, 0, 0, 1.4, sh, 'z'); cyl(k, 3, .4, pot, 0, 0, 1.75, sh, 'z'); cyl(k, .7, .8, k.m('#17181c'), 0, 0, 2.2, sh, 'z'); [.6, -.2].forEach((y, i) => rot(k.box(2.4 - i, .2, .15, k.m('#7d8794'), .8, y + .5, 2, sh), 0, 0, .7));
+      const mo = grp(k, .2, -5, .2, k.arms[1]); mo.rotation.x = 1.1; k.box(.6, 15, .6, wd, 0, -4.6, 0, mo); k.box(4.4, .8, 1.4, rd, 0, 10.4, 0, mo); for (let i = 0; i < 7; i++) rot(k.box(.55, 2.8, .7, wh, -1.8 + i * .6, 11, 0, mo), 0, 0, (i - 3) * -.1);
+      k.glow(H, '#9dff6a', 5, 0, 4.6, 4.8, { k: .2, pulse: .6, sp: 6, push: .3 }); k.tick(t => { sh.position.x = -.5 + sin(t * 30) * .06; lid.visible = true; });
+    } };
+
+  /* ---------- Фіналіст арени ---------- */
+  COS['costume-arena'] = { name: 'Фіналіст арени', c: ['#6a35e8', '#ffb31a', '#ffffff'], glow: '#ffd84a', phones: false, plain: true, fx: 'epic', fxc: '#a86bff', fxs: 'pixel', fxc2: '#ffd84a',
+    info: { description: 'Шоу на вибування: не наступи на червону плитку!', price: 450, level: 4, rarity: 'epic', emotion: 'normal' },
+    anim(t, { rig, head, arms }) { const p = t % 3, u = p > 2.1 ? sin((p - 2.1) / .9 * PI) : 0, r = Math.floor(t / 3); rig.position.y = u * 4.4 + Math.abs(sin(t * 4)) * .15; rig.scale.y = p > 1.95 && p < 2.15 ? .9 : 1; rig.rotation.y = u * .3 * (r % 2 ? 1 : -1); arms[0].rotation.z = -.35 - u * 1.7; arms[1].rotation.z = .35 + u * 1.7; arms[0].rotation.x = arms[1].rotation.x = -.35 * (1 - u); head.rotation.x = .1 * (1 - u); head.rotation.z = sin(t * 2) * .03; },
+    extra(k) {
+      const vi = 'hoodie', dv = k.m('#4418ad'), or = k.m('#ffb31a'), wh = k.m('#ffffff'), bl = k.m('#17132a'), ne = glowM(k, '#ffd84a'), nv = glowM(k, '#c79bff'), st = metal(k, '#d5daf0', .25), H = k.head;
+      // шолом із гребенем-таймером
+      k.box(9.8, .9, 7.8, vi, 0, 9, 0, H); k.box(3.2, 1.5, 10, or, 0, 9.2, -.2, H); k.box(3.2, 7.6, 1, or, 0, 1.4, -4.9, H); const bars = []; for (let i = 0; i < 7; i++) { const a = i / 6, b = k.box(1.2, 2.6 - Math.abs(i - 2) * .22, 1.1, new k.T.MeshBasicMaterial({ color: '#ffd84a' }), 0, 10.6 - Math.max(0, i - 4) * .9, 3.6 - i * 1.5, H); rot(b, -a * .5, 0, 0); bars.push(b); }
+      [-1, 1].forEach(s => { k.box(.7, 7.4, 6.4, dv, s * 5.7, .8, -.4, H); cyl(k, 1.8, .8, or, s * 6.2, 4.6, -.4, H, 'x'); cyl(k, 1, .4, ne, s * 6.65, 4.6, -.4, H, 'x'); rot(k.box(.5, 3.6, 2, st, s * 6.4, 6.4, -2.2, H), -.5, 0, s * -.2); k.box(.35, 7.4, .5, nv, s * 4.95, .8, 4.6, H); });
+      k.box(10.4, .8, 1, dv, 0, 8.1, 4.4, H); k.box(8.6, 1.3, 1, dv, 0, -.4, 4.5, H); k.box(3, .5, .3, ne, 0, 0, 5, H); for (let i = -1; i < 2; i++) k.box(.5, .7, .3, bl, i * 3.1, -.1, 5, H); k.glow(H, '#ffd84a', 4, 0, 11.6, 0, { k: .16, pulse: .4, sp: 5 });
+      // костюм: діагональ, циферблат на грудях
+      k.box(8.3, 1.5, 6.3, or, 0, 8, 0); k.box(8.3, .8, 6.3, bl, 0, 4.1, 0); [-1, 1].forEach(s => { k.box(1.2, 4, 6.35, wh, s * 3.6, 4.6, 0); });
+      const dial = decal(k, 4.4, 4.4, 90, () => {}, 0, 6.5, 3.5, 0, null, true); cyl(k, 2.35, .5, st, 0, 6.5, 3.1, null, 'z'); cyl(k, 2.1, .12, bl, 0, 6.5, 3.4, null, 'z'); const cv = dial.material.map.image, dg = cv.getContext('2d'); let last = -1;
+      const dr = n => { if (n === last) return; last = n; const w = cv.width; dg.clearRect(0, 0, w, w); dg.lineCap = 'round'; for (let i = 0; i < 24; i++) { const a = i / 24 * PI * 2 - PI / 2; dg.strokeStyle = i / 24 < n / 10 ? (n < 4 ? '#ff4a5a' : '#ffd84a') : '#3a3260'; dg.lineWidth = w * .04; dg.beginPath(); dg.moveTo(w / 2 + cos(a) * w * .38, w / 2 + sin(a) * w * .38); dg.lineTo(w / 2 + cos(a) * w * .44, w / 2 + sin(a) * w * .44); dg.stroke(); } txt(dg, String(n), w / 2, w * .53, w * .5, n < 4 ? '#ff4a5a' : '#ffffff', { f: 'Unbounded,Manrope,sans-serif', max: w * .56 }); dial.material.map.needsUpdate = true; }; dr(7);
+      // наплічники, рукавички, черевики
+      k.arms.forEach((a, i) => { const s = i ? 1 : -1; rot(k.box(3.2, 1.8, 3.4, or, s * .4, -.7, 0, a), 0, 0, s * -.18); k.box(3, .35, 3.5, ne, s * .4, -.9, 0, a); k.box(2, .6, 2.4, wh, 0, -2.6, 0, a); k.box(2, 1.7, 2.3, or, 0, -5, 0, a); });
+      [-1.9, 1.9].forEach(x => { k.box(3.1, 2.1, 3.1, bl, x, 2.1, 0); k.box(2.6, 1.2, .8, or, x, 2.5, 1.5); k.box(3.2, .3, 4.6, ne, x, .5, .9); }); k.mats.sole.color.set('#6a35e8');
+      // плитки: щотакту одна стає червоною
+      const T3 = []; const root = k.rig.parent; for (let i = 0; i < 9; i++) if (i !== 4) { const m = new k.T.MeshBasicMaterial({ color: '#5cff9a', transparent: true, opacity: .8 }); const q = mesh(k, new k.T.BoxGeometry(5.2, .3, 5.2), m, (i % 3 - 1) * 5.9, .05, (Math.floor(i / 3) - 1) * 5.9, root); q.castShadow = false; T3.push([q, i]); }
+      k.tick(t => { const b = Math.floor(t / 1.5); T3.forEach(([q, i], j) => { const bad = (b * 5 + j * 3) % 8 < 3, f = t / 1.5 % 1; q.material.color.set(bad ? '#ff3b5c' : '#4a2aa8'); q.material.opacity = bad ? .55 + .4 * Math.abs(sin(f * PI * 3)) : .75; q.position.y = bad ? -.15 : .05; }); dr(10 - Math.floor(t % 10)); const n = t % 10 / 10; bars.forEach((q, i) => q.material.color.set(i / 7 < 1 - n ? (n > .6 ? '#e8303f' : '#e8a51a') : '#40306e')); });
+    } };
+
+  /* ---------- Лимончик Хі-Хі: милий, але не завжди ---------- */
+  /* ==================== ЕФЕКТИ: крутяться навколо будь-якого робота, з костюмом чи без ==================== */
+  const EFX = {};
+  EFX['effect-larper'] = { name: 'Ларпер', info: { description: 'Навколо тебе кружляють шахові фігури', price: 260, level: 3, rarity: 'epic' }, build(k) {
+    const W = k.m('#fff4dc', '#6a4a1c'), B = k.m('#3a2a5e', '#5a2cff'), go = k.m('#ffc928', '#a06a00');
+    const base = (g, m) => { cyl(k, 1.35, .5, m, 0, .25, 0, g); cyl(k, 1.1, .4, m, 0, .7, 0, g); }, body = (g, m, h) => cyl(k, .85, h, m, 0, .9 + h / 2, 0, g, 0, .45), S = (g, m, r, y) => mesh(k, new k.T.SphereGeometry(r, 14, 10), m, 0, y, 0, g);
+    const P = [ // король, ферзь, тура, слон, кінь, пішак
+      (g, m) => { base(g, m); body(g, m, 2.5); cyl(k, 1, .35, m, 0, 3.5, 0, g); cyl(k, .6, 1, m, 0, 4.1, 0, g, 0, .85); k.box(.3, 1.3, .3, go, 0, 4.6, 0, g); k.box(.95, .3, .3, go, 0, 5.1, 0, g); },
+      (g, m) => { base(g, m); body(g, m, 2.4); cyl(k, .95, .3, m, 0, 3.4, 0, g); cyl(k, .5, 1, m, 0, 4, 0, g, 0, .95); for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; mesh(k, new k.T.SphereGeometry(.24, 8, 6), go, cos(a) * .85, 4.65, sin(a) * .85, g); } S(g, go, .35, 4.8); },
+      (g, m) => { base(g, m); cyl(k, .95, 2.1, m, 0, 1.95, 0, g, 0, .75); cyl(k, 1.1, .7, m, 0, 3.3, 0, g); for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2; rot(k.box(.55, .55, .45, m, cos(a) * .8, 3.6, sin(a) * .8, g), 0, -a, 0); } },
+      (g, m) => { base(g, m); body(g, m, 2.1); cyl(k, .8, .3, m, 0, 3.1, 0, g); const s = S(g, m, .8, 3.9); s.scale.y = 1.3; rot(k.box(.2, .9, 1.4, go, .3, 3.8, .2, g), 0, 0, -.5); S(g, go, .25, 5.05); },
+      (g, m) => { base(g, m); rot(k.box(1.3, 2.6, 1.5, m, 0, .9, -.1, g), .12, 0, 0); rot(k.box(1.1, 1.2, 2.5, m, 0, 3, .5, g), .25, 0, 0); k.box(1, .7, .9, m, 0, 2.75, 1.3, g); [-.3, .3].forEach(x => { mesh(k, new k.T.ConeGeometry(.25, .8, 4), m, x, 4.6, -.3, g); k.box(.12, .25, .25, go, x * 1.95, 3.7, .7, g); }); for (let i = 0; i < 4; i++) k.box(.35, .7, .5, go, 0, 1.6 + i * .7, -1.05 - i * -.06, g); },
+      (g, m) => { base(g, m); body(g, m, 1.4); cyl(k, .75, .25, m, 0, 2.4, 0, g); S(g, m, .78, 3.05); }];
+    const G = P.map((f, i) => { const g = grp(k, 0, 0, 0, k.root); f(g, i % 2 ? B : W); return g; });
+    const fl = decal(k, 25, 25, 24, (g, w) => { const n = 10, s = w / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const d = Math.hypot(i - 4.5, j - 4.5) / 5; if (d > 1) continue; g.fillStyle = (i + j) % 2 ? `rgba(122,80,255,${.75 * (1 - d * d)})` : `rgba(255,240,200,${.75 * (1 - d * d)})`; g.fillRect(i * s, j * s, s, s); } }, 0, .1, 0, 0, k.root, true); fl.rotation.set(-PI / 2, 0, 0); fl.renderOrder = 1;
+    return t => { G.forEach((g, i) => { const a = t * .75 + i / 6 * PI * 2; g.position.set(cos(a) * 10.6, 5.5 + sin(t * 1.5 + i * 1.7) * 2.6, sin(a) * 8.6); g.rotation.set(sin(t + i) * .15, t * 1.2 + i, sin(t * 1.3 + i) * .15); }); };
+  } };
+  EFX['effect-aura'] = { name: '+1000 аура', info: { description: 'Аура росте на очах', price: 300, level: 3, rarity: 'epic' }, build(k) {
+    const N = [['+1000', '#ffd84a'], ['аура', '#c79bff'], ['+67', '#5fe0ff'], ['+500', '#8dff7a'], ['сігма', '#ff9ad0'], ['+9999', '#ffffff']].map(([s, c], i) => { const q = decal(k, 6, 2.4, 56, (g, w, h) => txt(g, s, w / 2, h / 2, h * .74, c, { f: 'Unbounded,Manrope,sans-serif', st: '#2a0f5c', sw: h * .17, max: w * .9 }), 0, 0, 0, 0, k.root, true); q.renderOrder = 8; return q; });
+    k.swarm(k.root, { n: 26, mv: 0, sh: 7, c: '#b06bff', c2: '#ffd84a', size: 2.1, sp: .42, R: 7 }); if (k.glow) { const g = k.glow(k.root, '#a24dff', 19, 0, 10, 0, { k: .6, push: -13, pulse: .5, sp: 3 }); }
+    const R3 = [0, 1, 2].map(i => { const m = new k.T.MeshBasicMaterial({ color: i % 2 ? '#ffd84a' : '#b06bff', transparent: true, depthWrite: false }); const r = mesh(k, new k.T.TorusGeometry(8, .16, 6, 60), m, 0, 0, 0, k.root); r.rotation.x = PI / 2; r.castShadow = false; return r; });
+    return t => { N.forEach((q, i) => { const p = (t * .22 + i / 6) % 1, s = i % 2 ? 1 : -1; q.position.set(s * (8.6 + (i % 3) * 1.1), 4 + p * 19, 3 - (i % 3) * 2); q.material.opacity = Math.min(1, p * 6, (1 - p) * 4); q.scale.setScalar(.75 + Math.min(1, p * 3) * .35); }); R3.forEach((r, i) => { const p = (t * .5 + i / 3) % 1; r.position.y = p * 20; r.scale.setScalar(1.1 - p * .35); r.material.opacity = sin(p * PI) * .8; }); };
+  } };
+  EFX['effect-lag'] = { name: 'Лаги', info: { description: 'Зачекайте, іде завантаження учня…', price: 220, level: 2, rarity: 'rare' }, build(k) {
+    const g = grp(k, 0, 24.5, 0, k.root), D = []; for (let i = 0; i < 10; i++) { const m = new k.T.MeshBasicMaterial({ color: '#ffffff', transparent: true }); const a = i / 10 * PI * 2, q = mesh(k, new k.T.SphereGeometry(.52, 10, 8), m, cos(a) * 2.4, sin(a) * 2.4, 0, g); q.castShadow = false; D.push(m); }
+    const mk = (w, h, f, x, y, z) => { const q = decal(k, w, h, 50, f, x, y, z, 0, k.root, true); q.renderOrder = 8; return q; };
+    const win = (g, w, h, a, b, c) => { rr(g, 4, 4, w - 8, h - 8, 16); g.fillStyle = '#f4f5fb'; g.fill(); g.lineWidth = 6; g.strokeStyle = '#17181c'; g.stroke(); g.fillStyle = c; g.fillRect(8, 8, w - 16, h * .26); txt(g, '✕', w - h * .19, h * .16, h * .17, '#fff', { f: 'sans-serif' }); txt(g, a, w / 2, h * .5, h * .19, '#17181c', { f: 'Manrope,sans-serif', max: w * .84 }); txt(g, b, w / 2, h * .76, h * .16, '#5b6385', { f: 'Manrope,sans-serif', max: w * .84 }); };
+    const w1 = mk(8, 4.4, (g, w, h) => win(g, w, h, 'Учень не відповідає', 'Почекати · Ще почекати', '#e23d3d'), -10.6, 15.6, 4), w2 = mk(7, 3.6, (g, w, h) => win(g, w, h, 'ping 999 ms', 'мозок: офлайн', '#3a5ff0'), 9.6, 8.6, 4), w3 = mk(6.4, 3.4, (g, w, h) => win(g, w, h, 'Error 404', 'ДЗ не знайдено', '#7a4fe0'), 9, 17.5, -1);
+    const bar = grp(k, -9.4, 5.6, 4.4, k.root); k.box(6.6, 1.1, .3, k.m('#17181c'), 0, 0, 0, bar); const fill = k.box(6.2, .7, .35, glowM(k, '#5cff8a'), 0, .2, .05, bar);
+    return t => { const n = Math.floor(t * 9); D.forEach((m, i) => { m.opacity = .15 + .85 * (((i - n) % 10 + 10) % 10) / 9; }); const q = Math.floor(t * 3) / 3; [w1, w2, w3].forEach((w, i) => { const s = (q * .5 + i / 3) % 1; w.visible = s > .08; w.position.y = [15.6, 8.6, 17.5][i] + sin(q * 2 + i) * .5; w.rotation.z = sin(q * 1.5 + i * 2) * .05; }); const p = Math.min(.99, (t * .16 % 1) * 1.4) * (Math.floor(t * 4) % 5 ? 1 : .92); fill.scale.x = Math.max(.02, p); fill.position.x = -3.1 * (1 - p); };
+  } };
+  EFX['effect-npc'] = { name: 'NPC із квестом', info: { description: 'Жовтий знак оклику й репліки по колу', price: 240, level: 2, rarity: 'rare' }, build(k) {
+    const ye = k.m('#ffd22e', '#b86a00'), g = grp(k, 0, 23, 0, k.root), dk = k.m('#1d1430'); [[dk, 1.28, -.5], [ye, 1, 0]].forEach(([m, s, z]) => { mesh(k, new k.T.CylinderGeometry(1.35 * s, .7 * s, 4.4 * (s > 1 ? 1.12 : 1), 6), m, 0, 3.6, z, g); mesh(k, new k.T.OctahedronGeometry(1.1 * s, 0), m, 0, 0, z, g); });
+    const L = ['Гарна погода, правда?', 'А ти зробив ДЗ?', 'Принеси 10 Байтсів', 'Я тут просто стою'], B = L.map(s => { const q = decal(k, 11, 3.4, 50, (c, w, h) => { rr(c, 5, 5, w - 10, h - 10, 24); c.fillStyle = 'rgba(18,16,34,.94)'; c.fill(); c.lineWidth = 7; c.strokeStyle = '#ffc928'; c.stroke(); txt(c, 'УЧЕНЬ_042', w * .25, h * .27, h * .17, '#ffc928', { f: 'Manrope,sans-serif' }); txt(c, s, w / 2, h * .63, h * .25, '#ffffff', { f: 'Manrope,sans-serif', max: w * .88 }); }, -7.6, 4.2, 6.4, 0, k.root, true); q.renderOrder = 8; return q; });
+    k.swarm(k.root, { n: 14, mv: 0, sh: 0, c: '#ffc928', c2: '#ffffff', size: 1.2, sp: .16 });
+    return t => { g.position.y = 23 + sin(t * 2.6) * .7; g.rotation.y = sin(t * 1.8) * .5; const n = Math.floor(t / 2.6) % 4, p = t / 2.6 % 1; B.forEach((q, i) => { q.visible = i === n; q.scale.setScalar(Math.min(1, p * 8)); }); };
+  } };
+  R.EFFECTS = EFX;
+
   Object.keys(COS).forEach(id => { R.COSTUMES[id] = Object.assign({ wip: true }, COS[id]); });
-  R.WIP = { emotions: Object.keys(EMO), costumes: Object.keys(COS) };
+  R.WIP = { emotions: Object.keys(EMO), costumes: Object.keys(COS), effects: Object.keys(EFX), bgs: ['bg-egypt'] };
 })();

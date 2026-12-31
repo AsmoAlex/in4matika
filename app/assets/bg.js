@@ -178,12 +178,21 @@
     }
   }
 
+  // Єгипет (запасний плаский варіант): захід сонця, піраміди, дюни
+  function egypt(g, w, h, t, gy) {
+    const s = g.createLinearGradient(0, 0, 0, gy); s.addColorStop(0, '#2a1c5e'); s.addColorStop(.5, '#b8487a'); s.addColorStop(1, '#ffa24a'); g.fillStyle = s; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#fff0b8'; g.beginPath(); g.arc(w * .74, gy * .66, w * .06, 0, 7); g.fill();
+    [[.2, .5, .52, '#c98346', '#8a4f2c'], [.62, .34, .36, '#d99a55', '#9c5c33']].forEach(([x, k, H, a, b]) => { const X = w * x, B = gy * .98, T = B - gy * H, D = w * k / 2; g.fillStyle = a; g.beginPath(); g.moveTo(X, T); g.lineTo(X - D, B); g.lineTo(X + D * .3, B); g.fill(); g.fillStyle = b; g.beginPath(); g.moveTo(X, T); g.lineTo(X + D * .3, B); g.lineTo(X + D, B); g.fill(); });
+    [['#d18a48', .93], ['#eab067', 1]].forEach(([c, y], i) => { g.fillStyle = c; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += w / 24) g.lineTo(x, gy * y + Math.sin(x / w * 6 + i * 2) * gy * .02); g.lineTo(w, h); g.fill(); });
+  }
+
   const LIST = {
     'bg-lesson': { name: 'На уроці', paint: lesson, fg: lessonFg, anim: false },
     'bg-winter': { name: 'Зимовий', paint: winter, anim: true },
     'bg-space': { name: 'Космічний', paint: space, anim: true },
     'bg-hell': { name: 'Пекельний', paint: hell, anim: true },
-    'bg-disco': { name: 'Disco', paint: disco, anim: true }
+    'bg-disco': { name: 'Disco', paint: disco, anim: true },
+    'bg-egypt': { name: 'Єгипет', paint: egypt, anim: false, wip: { description: 'Піраміди, Сфінкс і пальми на заході сонця', price: 280, level: 3, rarity: 'epic' } }
   };
   const has = id => !!LIST[id];
   function paint(g, w, h, t, id, gy) { const b = LIST[id]; if (b) b.paint(g, w, h, t, gy == null ? h * .8 : gy); }

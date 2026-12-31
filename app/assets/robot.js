@@ -542,12 +542,19 @@
       if (sh.t) ticks.push(t => { sh.t.value = t; });
       if (cos.fx) addFx(T, root, cos.fx, cos.fxc || '#ffffff', ticks, cos);
     }
+    // ефект навколо робота (robot-new.js → EFX), працює з будь-яким костюмом
+    const efx = o.effect && window.In4Robot && In4Robot.EFFECTS && In4Robot.EFFECTS[o.effect];
+    if (efx) {
+      const c2 = {}, em = (c, e) => c2[c + (e || '')] || (c2[c + (e || '')] = new T.MeshStandardMaterial({ color: c, roughness: .4, flatShading: false, emissive: e || '#000000', emissiveIntensity: e ? .3 : 0 }));
+      const f = efx.build({ T, box, root, rig, head, m: em, swarm: (par, i) => T.ShaderMaterial && swarm(T, par, i, ticks), glow: (par, c, size, x, y, z, i) => T.ShaderMaterial ? glowAt(T, par, c, size, x, y, z, i, ticks) : null });
+      if (f) ticks.push(f);
+    }
     const anim = cos && cos.anim;
     let fr = null;                                      // кадр анімованої емоції
 
     return {
       root, rig, head, arms, mats, screen, tex, faceC, o,
-      cos: o.costume || null,
+      cos: o.costume || null, efx: o.effect || null,
       tick(t) { ticks.forEach(f => f(t)); },
       /* рухи для дошки пошани: name, p — від 0 до 1 */
       act(name, p) {
@@ -682,7 +689,7 @@
     };
     requestAnimationFrame(loop);
     return {
-      set(o) { if (o && 'costume' in o && (o.costume || null) !== bot.cos) swap(o); else bot.set(o); },
+      set(o) { if (o && (('costume' in o && (o.costume || null) !== bot.cos) || ('effect' in o && (o.effect || null) !== bot.efx))) swap(o); else bot.set(o); },
       get() { return Object.assign({}, bot.o); },
       wave() { wave = performance.now() + 1200; },
       spin() { target += Math.PI * 2; },
@@ -697,11 +704,11 @@
   function snapshot(opts, size, ang) {
     const T = window.THREE; if (!T) return '';
     size = size || 200;
-    const o = norm(opts), key = [o.hoodie, o.accent, o.shoes, o.emotion, o.costume || '', size, ang || ''].join('|');
+    const o = norm(opts), key = [o.hoodie, o.accent, o.shoes, o.emotion, o.costume || '', o.effect || '', size, ang || ''].join('|');
     if (cache.has(key)) return cache.get(key);
     if (!shared) { shared = scene(T, size, size, true); shared.bot = build(T, o); shared.sc.add(shared.bot.root); }
     shared.renderer.setPixelRatio(1); shared.renderer.setSize(size, size, false);
-    if ((o.costume || null) !== shared.bot.cos) { shared.sc.remove(shared.bot.root); shared.bot = build(T, o); shared.sc.add(shared.bot.root); }
+    if ((o.costume || null) !== shared.bot.cos || (o.effect || null) !== shared.bot.efx) { shared.sc.remove(shared.bot.root); shared.bot = build(T, o); shared.sc.add(shared.bot.root); }
     shared.bot.still = true; shared.bot.set(o); shared.bot.pose(1.15, false); frame(shared.cam, size, size, ang || .62);
     shared.renderer.render(shared.sc, shared.cam);
     const url = shared.renderer.domElement.toDataURL('image/png');

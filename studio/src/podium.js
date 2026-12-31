@@ -16,7 +16,7 @@ const STANCE = [
   (b, t) => { b.arms[0].rotation.x = -1.35 + sin(t * 5) * .3; b.arms[1].rotation.x = -1.35 - sin(t * 5) * .3; b.rig.rotation.y = sin(t * 2.5) * .22; }
 ];
 /* частинки: [колір, другий колір, рух угору (+) чи вниз (−), розмір, кількість] */
-const AIR = { 'bg-winter': ['#ffffff', '#dfeaff', -.09, .42, 70], 'bg-hell': ['#ff9a3a', '#ff5a14', .13, .34, 46], 'bg-space': ['#9ff2ff', '#ff9ad5', .02, .26, 34], 'bg-disco': ['#ff5fb8', '#4fd8ff', -.07, .42, 42], 'bg-lesson': ['#fff0c8', '#ffe1a0', .015, .2, 26] };
+const AIR = { 'bg-egypt': ['#ffd28a', '#ffb45a', .02, .22, 34], 'bg-winter': ['#ffffff', '#dfeaff', -.09, .42, 70], 'bg-hell': ['#ff9a3a', '#ff5a14', .13, .34, 46], 'bg-space': ['#9ff2ff', '#ff9ad5', .02, .26, 34], 'bg-disco': ['#ff5fb8', '#4fd8ff', -.07, .42, 42], 'bg-lesson': ['#fff0c8', '#ffe1a0', .015, .2, 26] };
 
 export function podium(o = {}) {
   const base = o.base || 'assets/bg/', PHONE = matchMedia('(pointer: coarse)').matches, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -43,7 +43,7 @@ export function podium(o = {}) {
     const [map, dep] = await Promise.all([load(img + '-w'), load(id + '-z')]); if (!alive || !el.isConnected) return null;
     if (!look.has(key)) { const l = LOOK[id]({ ...av }); look.set(key, l); envs.set(key, environment(r, l.env)); }
     const cv = document.createElement('canvas'); cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .35s'; el.append(cv);
-    return { el, cv, g: cv.getContext('2d'), av, id, key, map, dep, ...(x && x.team ? { team: x.team.map((q, i) => ({ bot: robot({ ...q }, true), own: !(window.In4Robot.COSTUMES[q.costume] || {}).anim, st: (i + (x.first || 0)) % STANCE.length })) } : { bot: robot(av, true) }), turn: TURN, w: 0, h: 0 };
+    return { el, cv, g: cv.getContext('2d'), av, id, key, map, dep, ...(x && x.team ? { team: x.team.map((q, i) => ({ bot: robot({ ...q, effect: null }, true), own: !(window.In4Robot.COSTUMES[q.costume] || {}).anim, st: (i + (x.first || 0)) % STANCE.length })) } : { bot: robot(av, true) }), turn: TURN, w: 0, h: 0 };
   }
   function size(c) {
     const q = min(window.devicePixelRatio || 1, [1, 1, PHONE ? 1.5 : 1.75][max(0, lvl)]), w = Math.round(c.el.clientWidth * q), h = Math.round(c.el.clientHeight * q); if (!w || !h) return false;

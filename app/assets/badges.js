@@ -71,6 +71,27 @@
       <path d="M35 46 L24 40 M35 56 L22 56 M36 66 L25 73 M65 46 L76 40 M65 56 L78 56 M64 66 L75 73 M45 26 L39 18 M55 26 L61 18" stroke="${ink}" stroke-width="3.5" stroke-linecap="round"/>
       <circle cx="50" cy="50" r="28" fill="none" stroke="#ff4632" stroke-width="4"/><path d="M30 70 L70 30" stroke="#ff4632" stroke-width="4"/>`
   };
+  /* ---- мемні бейджі за ідеями учнів (власні малюнки) ---- */
+  const S3 = `stroke="${ink}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
+  const FUN = {
+    // «Останній у колі»: коло шторму звужується, з неба летить ящик з ноутбуком
+    'last-circle': c => `<circle cx="50" cy="50" r="46" fill="${ink}"/><clipPath id="${c}"><circle cx="50" cy="50" r="41.5"/></clipPath><g clip-path="url(#${c})"><rect width="100" height="100" fill="#5a2bd8"/>
+      <path d="M0 18 L22 30 L14 38 L34 52 M100 8 L80 24 L90 34 L74 46 M6 84 L20 72 L16 64" fill="none" stroke="#c79bff" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="50" cy="56" r="33" fill="#6fd6ff"/><path d="M14 74 Q34 58 52 70 T90 68 V100 H14Z" fill="#58c33d"/><path d="M14 82 Q40 70 90 80 V100 H14Z" fill="#3a9a34"/>
+      <circle cx="50" cy="56" r="33" fill="none" stroke="#fff" stroke-width="4"/><circle cx="50" cy="56" r="37" fill="none" stroke="#e08bff" stroke-width="2.5" stroke-dasharray="6 5"/></g>
+      <path d="M27 38 C27 20 73 20 73 38 Q68 33 61.5 38 Q56 33 50 38 Q44 33 38.5 38 Q32 33 27 38Z" fill="#ffc928" ${S3}/><path d="M38.5 38 C38 27 44 24.5 50 24.5 C56 24.5 62 27 61.5 38 Q56 33 50 38 Q44 33 38.5 38Z" fill="#ff5a3c" ${S3}/>
+      <path d="M28 38 L39 56 M50 38 V56 M72 38 L61 56" stroke="${ink}" stroke-width="2"/>
+      <rect x="35" y="55" width="30" height="25" rx="3" fill="#e79a45" ${S3}/><path d="M35 63 H65" stroke="${ink}" stroke-width="2.5"/><path d="M41 55 V80 M59 55 V80" stroke="#b86a22" stroke-width="3"/><rect x="43" y="64" width="14" height="11" rx="2.5" fill="${ink}"/><path d="M46.5 67 l3 2.5 -3 2.5" fill="none" stroke="#d3f75b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M51.5 72 h3" stroke="#d3f75b" stroke-width="1.8" stroke-linecap="round"/>`,
+    // «Епічна поза»: робот завмер у кадрі, як у фіналі серії
+    'epic-pose': c => { let r = ''; for (let i = 0; i < 30; i++) { const a = i / 30 * 6.2832, w = .045 + (i * 7 % 5) * .012, R = 25 + (i * 11 % 7) * 1.6, P = (t, q) => (50 + q * Math.cos(t)).toFixed(1) + ' ' + (48 + q * Math.sin(t)).toFixed(1); r += `<path d="M${P(a, R)} L${P(a - w, 80)} L${P(a + w, 80)}Z"/>`; }
+      return `<rect x="4" y="4" width="92" height="92" rx="20" fill="${ink}"/><clipPath id="${c}"><rect x="8.5" y="8.5" width="83" height="83" rx="16"/></clipPath><g clip-path="url(#${c})"><rect width="100" height="100" fill="#ff4f9a"/><path d="M0 100 L100 0 V100Z" fill="#8a3df0"/><g fill="#ffe14a">${r}</g>
+      <g transform="rotate(-9 50 55)"><path d="M41 74 L30 96 M57 74 L70 82 L66 98" fill="none" stroke="${ink}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M41 74 L30 96 M57 74 L70 82 L66 98" fill="none" stroke="#2f55e8" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M62 60 L80 52 L73 36" fill="none" stroke="${ink}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="M62 60 L80 52 L73 36" fill="none" stroke="#3a5ff0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M36 54 H64 L60 78 H39Z" fill="#3a5ff0" ${S3}/><path d="M37.5 63 H62.5 L61.5 69 H38.5Z" fill="#d3f75b"/>
+      <rect x="28" y="19" width="42" height="34" rx="6" fill="#3a5ff0" ${S3}/><rect x="33" y="25" width="32" height="23" rx="3" fill="${ink}"/><path d="M37 32 L46 36.5 M61 32 L52 36.5" stroke="#d3f75b" stroke-width="3.6" stroke-linecap="round"/><path d="M45 43 h8" stroke="#d3f75b" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M38 60 L21 58 L30 42" fill="none" stroke="${ink}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="M38 60 L21 58 L30 42" fill="none" stroke="#5f80ff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="31" cy="40" r="5.5" fill="#fff" ${S3}/></g>
+      <path d="M8 78 L40 91.5 H8Z" fill="${ink}"/></g><path d="M80 15 l2.5 6 6 2.5 -6 2.5 -2.5 6 -2.5 -6 -6 -2.5 6 -2.5Z" fill="#fff" ${S3.replace('"3"', '"2"')}/>`; }
+  };
   function medal(b, size, inner) {
     const g = 'g' + (++uid), c = PAL[b.color] || PAL.lime;
     return wrap(size, b.name, grad(g, c),
@@ -169,6 +190,7 @@
     }
     if (ICON[a]) return milestone(b, size, ICON[a], a === 'beginner' ? 'lime' : a === 'hacker' ? 'blue' : 'red');
     if (a.startsWith('grade-')) return grade(b, size, +a.slice(6));
+    if (FUN[a]) return wrap(size, b.name, '', FUN[a]('f' + (++uid)));
     if (COL[a]) return collectible(b, size);
     if (SPECIAL[a]) return medal(b, size, SPECIAL[a]);
     // бейдж, створений вчителем: медаль з емодзі
@@ -197,5 +219,10 @@
     </svg>`;
   }
 
-  window.In4Badges = { svg, top, design, load, remember, SHAPES, PRESET };
+  /* бібліотека «В розробці»: учні не бачать, доки вчитель не запустить (admin_launch_badge) */
+  const WIP = [
+    { id: 'last-circle', name: 'Останній у колі', description: 'Коло звузилося, а ти досі тут', price: 140, level: 2, rarity: 'rare' },
+    { id: 'epic-pose', name: 'Епічна поза', description: 'Завмер у кадрі, як у фіналі серії', price: 160, level: 2, rarity: 'epic' }
+  ];
+  window.In4Badges = { WIP, svg, top, design, load, remember, SHAPES, PRESET };
 })();
