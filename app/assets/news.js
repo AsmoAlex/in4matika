@@ -1,5 +1,5 @@
 /* in4 — новини та дропи: поп-ап, картки, простий markdown. Самодостатній (стилі вбудовані).
-   In4News.popup(a, {onMore, onClose, preview}) · In4News.card(a) · In4News.md(text) · In4News.url(a) */
+   In4News.popup(a, {onMore, onClose, onClaim, onShop, preview}) · In4News.card(a) · In4News.md(text) · In4News.url(a) */
 (function () {
   const COLORS = { blue: ['#3a5ff0', '#fff'], lime: ['#d3f75b', '#16161b'], pink: ['#f2559b', '#fff'], vio: ['#9b7bf0', '#fff'], red: ['#ff5b3a', '#fff'], gold: ['#f5c032', '#16161b'], ink: ['#16161b', '#d3f75b'], mint: ['#3fd8a6', '#16161b'] };
   const KINDS = { drop: 'Новий дроп', update: 'Оновлення', news: 'Новина', event: 'Подія' };
@@ -49,6 +49,15 @@
 .in4n-bt a,.in4n-bt button{flex:1;display:inline-flex;justify-content:center;align-items:center;gap:6px;padding:13px 16px;border-radius:99px;font:800 15px Manrope,sans-serif;border:0;cursor:pointer;text-decoration:none;color:#16161b;background:#eef1ff;white-space:nowrap}
 .in4n-bt .go{background:#d3f75b;box-shadow:0 4px 0 #16161b}
 .in4n-bt .go:hover{transform:translateY(-1px)}
+.in4n-gift .in4n-hd img{animation:in4nz 9s ease-out both}
+.in4n-gift .in4n-bd p{font-size:16px;opacity:1}
+.in4n-gift .in4n-bt .go{flex:2}
+.in4n-bt .go:disabled{opacity:.6;cursor:default}
+.in4n-bt img,.in4n-won img{width:1.35em;height:1.35em;flex:none}
+.in4n-er{color:#b3261e;font-weight:700;font-size:14px}.in4n-er:empty{display:none}
+.in4n-won{display:flex;align-items:center;gap:10px;font:900 clamp(26px,8vw,38px)/1 Unbounded,'Arial Black',sans-serif;animation:in4np .5s cubic-bezier(.3,1.5,.5,1) both}
+.in4n-rain{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:3}
+.in4n-rain img{position:absolute;top:-60px;animation:in4nc 1.7s cubic-bezier(.5,.1,.8,.6) both}
 .in4n-card{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center;background:#fff;border-radius:20px;padding:12px;text-decoration:none;color:#16161b;transition:transform .2s}
 .in4n-card:hover{transform:translateY(-2px)}
 .in4n-card .ic{width:64px;height:64px;border-radius:16px;display:grid;place-items:center;font-size:32px;overflow:hidden}
@@ -61,19 +70,29 @@
 .in4n-md p{margin:0 0 12px;font-size:17px;line-height:1.6}
 .in4n-md ul{margin:0 0 12px;padding-left:22px;font-size:17px;line-height:1.6}
 .in4n-md a{color:#3a5ff0;font-weight:800}
+@keyframes in4nz{from{transform:scale(1.14)}}
+@keyframes in4nc{to{transform:translateY(calc(100vh + 120px)) rotate(540deg)}}
 @keyframes in4nf{from{opacity:0}}
 @keyframes in4np{from{transform:scale(.7) translateY(30px);opacity:0}}
 @keyframes in4nb{50%{transform:translateY(-6px) rotate(-4deg)}}
 @keyframes in4nr{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.in4n-ov,.in4n-pop,.in4n-hd .em,.in4n-hd .rays{animation:none}}`;
+@media (prefers-reduced-motion:reduce){.in4n-ov,.in4n-pop,.in4n-hd .em,.in4n-hd .rays,.in4n-gift .in4n-hd img,.in4n-won{animation:none}.in4n-rain{display:none}}`;
   function css() { if (!document.getElementById('in4n-css')) { const s = document.createElement('style'); s.id = 'in4n-css'; s.textContent = CSS; document.head.append(s); } }
 
   function head(a) {
     const [bg] = col(a.color);
     return `<div class="in4n-hd" style="background:${bg}">${a.cover ? `<img src="${e(a.cover)}" alt="">` : `<div class="rays"></div><span class="em">${e(a.emoji || '🚀')}</span>`}
-      <span class="in4n-kd">${e(KINDS[a.kind] || 'Новина')}</span></div>`;
+      <span class="in4n-kd">${a.coins > 0 ? 'Подарунок' : e(KINDS[a.kind] || 'Новина')}</span></div>`;
+  }
+  const COIN = `<img src="${BASE}app/assets/baitsy.svg" alt="">`;
+  function giftHTML(a) {
+    return `<div class="in4n-pop in4n-gift" role="dialog" aria-modal="true" aria-label="${e(a.title)}">
+      <button class="in4n-x" data-x aria-label="Закрити">×</button>${head(a)}
+      <div class="in4n-bd"><h2>${e(a.title)}</h2>${md(a.body || a.summary)}<p class="in4n-er" role="alert"></p>
+        <div class="in4n-bt"><button class="go" data-claim>Забрати +${+a.coins} ${COIN}</button><button data-x>Пізніше</button></div></div></div>`;
   }
   function popupHTML(a) {
+    if (a.coins > 0) return giftHTML(a);
     return `<div class="in4n-pop" role="dialog" aria-modal="true" aria-label="${e(a.title)}">
       <button class="in4n-x" data-x aria-label="Закрити">×</button>${head(a)}
       <div class="in4n-bd"><h2>${e(a.title)}</h2>${a.summary ? `<p>${e(a.summary)}</p>` : ''}
@@ -87,6 +106,22 @@
     addEventListener('keydown', key);
     ov.addEventListener('mousedown', ev => { if (ev.target === ov) close(); });
     ov.querySelectorAll('[data-x]').forEach(b => b.onclick = close);
+    const claim = ov.querySelector('[data-claim]');
+    if (claim) {
+      claim.onclick = async () => {
+        if (o.preview || claim.disabled) return;
+        claim.disabled = true; const er = ov.querySelector('.in4n-er'); er.textContent = '';
+        try {
+          const r = await o.onClaim(), bd = ov.querySelector('.in4n-bd');
+          bd.innerHTML = `<div class="in4n-won" role="status">${r.got > 0 ? '+' + (+r.got) : 'Вже твої'} ${COIN}</div><p>${r.got > 0 ? 'Байтси твої! ' : ''}Тепер у тебе ${+r.coins} Байтсів.</p>
+            <div class="in4n-bt"><button class="go" data-shop>До магазину →</button><button data-x>Закрити</button></div>`;
+          bd.querySelector('[data-x]').onclick = close; const sh = bd.querySelector('[data-shop]'); sh.onclick = () => { close(); o.onShop && o.onShop(); }; sh.focus();
+          if (r.got > 0) { const rn = document.createElement('div'); rn.className = 'in4n-rain'; rn.innerHTML = Array.from({ length: 34 }, () => { const z = 22 + Math.random() * 30; return `<img src="${BASE}app/assets/baitsy.svg" alt="" style="width:${z | 0}px;left:${(Math.random() * 100).toFixed(1)}%;animation-delay:${(Math.random() * .9).toFixed(2)}s">`; }).join(''); ov.append(rn); setTimeout(() => rn.remove(), 3000); }
+        } catch (x) { claim.disabled = false; er.textContent = x.message || 'Не вийшло. Спробуй ще раз.'; }
+      };
+      document.body.append(ov); setTimeout(() => claim.focus(), 80);
+      return close;
+    }
     const more = ov.querySelector('[data-more]');
     more.onclick = async ev => {
       if (o.preview) { ev.preventDefault(); return; }
@@ -100,7 +135,7 @@
   function card(a) {
     const [bg] = col(a.color);
     return `<a class="in4n-card" href="${e(url(a))}" data-news="${e(a.id)}"><span class="ic" style="background:${bg}">${a.cover ? `<img src="${e(a.cover)}" alt="">` : e(a.emoji || '🚀')}</span>
-      <span><span class="k">${e(KINDS[a.kind] || 'Новина')} · ${e(date(a.published_at))}</span>${a.seen === false ? '<span class="new">NEW</span>' : ''}<b>${e(a.title)}</b>${a.summary ? `<small>${e(a.summary)}</small>` : ''}</span></a>`;
+      <span><span class="k">${e(KINDS[a.kind] || 'Новина')} · ${e(date(a.published_at))}</span>${a.coins > 0 && a.claimed === false ? `<span class="new">+${+a.coins} Б</span>` : a.seen === false ? '<span class="new">NEW</span>' : ''}<b>${e(a.title)}</b>${a.summary ? `<small>${e(a.summary)}</small>` : ''}</span></a>`;
   }
 
   window.In4News = { popup, popupHTML, card, md, url, css, COLORS, KINDS, date };

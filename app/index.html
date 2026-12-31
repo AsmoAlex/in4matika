@@ -319,7 +319,7 @@ body{min-height:100vh}
 <link rel="stylesheet" href="../site/shell.css?v=26">
 </head>
 <body class="gridbg">
-<script src="../site/shell.js?v=32" data-page="me"></script>
+<script src="../site/shell.js?v=33" data-page="me"></script>
 <main id="app"><div id="loading"><span class="spin"></span></div></main>
 
 <div class="modal" id="nickModal" role="dialog" aria-modal="true" aria-labelledby="nickT">
@@ -343,7 +343,7 @@ body{min-height:100vh}
 <script src="assets/badges.js?v=19"></script>
 <script src="assets/bg.js?v=24"></script>
 <script src="assets/in4.js?v=18"></script>
-<script src="assets/news.js?v=18"></script>
+<script src="assets/news.js?v=19"></script>
 <script>
 const TK = 'in4.student';
 let token = store.get(TK), me = null, tab = 'me';
@@ -466,24 +466,31 @@ function openGift(g, left) {
       } });
   });
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') gifts(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') gifts().then(() => news('poll')); });
 
 /* новини й дропи: поп-ап при першому вході після публікації + стрічка «Що нового» */
-let NEWS = null, newsPopped = false;
-async function news() {
+let NEWS = null, newsAt = 0;
+const newsPopped = new Set(), covered = () => $('.in4n-ov') || $('.modal.on') || $('.ub') || $('.l4');
+async function news(force) {
+  if (!token || !me || !me.nickname || (force === 'poll' && Date.now() - newsAt < 20000)) return;
+  newsAt = Date.now();
   try { NEWS = await rpc('student_news', { p_token: token }); } catch (e) { return; }
   newsBox();
   const a = NEWS.popup;
-  if (a && !newsPopped) {
-    newsPopped = true;
-    setTimeout(() => {
-      if ($('.in4n-ov') || $('.modal.on') || $('.ub') || $('.l4')) return; // не перекриваємо інші вікна — покажемо наступного разу
-      In4News.popup(a, {
-        onMore: () => newsSeen(a.id, true),
-        onClose: () => { newsSeen(a.id, false); a.seen = true; const x = (NEWS.list || []).find(n => n.id === a.id); if (x) x.seen = true; newsBox(); }
-      });
-    }, 700);
-  }
+  if (a && !newsPopped.has(a.id)) setTimeout(() => {
+    if (covered() || newsPopped.has(a.id)) return; // не перекриваємо інші вікна — покажемо наступного разу
+    newsPopped.add(a.id); openNews(a);
+  }, 700);
+}
+function openNews(a) {
+  const x = (NEWS.list || []).find(n => n.id === a.id) || {};
+  In4News.popup(a, {
+    onMore: () => newsSeen(a.id, true),
+    onClose: () => { newsSeen(a.id, false); a.seen = x.seen = true; newsBox(); },
+    // подарунок учителя: Байтси нараховує сервер, один раз
+    onClaim: async () => { const r = await rpc('student_news_claim', { p_token: token, p_id: a.id }); a.claimed = x.claimed = true; me.coins = r.coins; topBar(); render(); return r; },
+    onShop: () => go('shop')
+  });
 }
 function newsSeen(id, opened) {
   return Promise.race([rpc('student_news_seen', { p_token: token, p_id: id, p_opened: !!opened }).catch(() => {}), new Promise(r => setTimeout(r, 1200))]);
@@ -492,7 +499,7 @@ function newsBox() {
   const box = $('#newsBox'); if (!box || !NEWS || !(NEWS.list || []).length) return;
   In4News.css();
   box.innerHTML = `<div class="card newsc"><h3>Що нового <span class="sub">${NEWS.list.filter(n => !n.seen).length || ''}</span></h3><div class="nlist">${NEWS.list.slice(0, 4).map(In4News.card).join('')}</div></div>`;
-  $$('[data-news]', box).forEach(a => a.onclick = async e => { e.preventDefault(); await newsSeen(a.dataset.news, true); location.href = a.href; });
+  $$('[data-news]', box).forEach(a => a.onclick = async e => { e.preventDefault(); const g = NEWS.list.find(n => n.id === a.dataset.news); if (g && g.coins > 0 && !g.claimed) return openNews(g); await newsSeen(a.dataset.news, true); location.href = a.href; });
 }
 
 /* події кабінету для навчальної аналітики (магазин, вкладки) */
@@ -750,7 +757,7 @@ function flatStage(el, av) {
   const fr = el.querySelector('.bgl.front'); if (fr) el.append(fr);
 }
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (me && TABS.includes(h) && h !== tab) go(h); else if (TABS.includes(h)) tab = h; });
-function go(t) { tab = t; history.replaceState(null, '', '#' + t); topBar(); render(); scrollTo({ top: 0, behavior: 'smooth' }); gifts(); }
+function go(t) { tab = t; history.replaceState(null, '', '#' + t); topBar(); render(); scrollTo({ top: 0, behavior: 'smooth' }); gifts().then(() => news('poll')); }
 const DEF = { hoodie: 'blue', accent: 'lime', shoes: 'white', emotion: 'normal', costume: null, bg: null };
 const curAv = () => Object.assign({}, DEF, me.avatar || {});
 const RAR = { common: 'Звичайне', rare: 'Рідкісне', epic: 'Епічне', legend: 'Легендарне' };

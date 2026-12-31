@@ -16,3 +16,6 @@
 
 ## Спільне 1 місце
 `podium.live(el, {hoodie}, { team: [аватари], first, moves })` — кілька роботів в одній сцені, у кожного своя стійка (`STANCE`). Картку збирає `crewCard()` в `app/index.html`; місця з однаковим XP рахуються як у `_rank_of` (етап 37).
+
+## Обкладинка новорічного подарунка
+`src/gift.js` — два роботи на горі Байтсів, `python3 studio/bake_gift.py` → `app/assets/news/ny2027.webp`. Костюми й пози — `OPT` у `bake_gift.py`.

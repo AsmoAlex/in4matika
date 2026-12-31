@@ -325,6 +325,7 @@ button.pill:hover:not(:disabled),a.pill:hover{transform:none;box-shadow:none;fil
 .chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;border-radius:99px;padding:2px 8px;background:#eceef5;color:var(--mut)}
 .chip.live{background:#dcf5e3;color:#1f7a3a}.chip.off{background:#ffe2dc;color:#c0392b}.chip.pin{background:#fdf0c9;color:#8a6400}
 .prog{height:6px;background:#eceef5;border-radius:9px;overflow:hidden;display:flex}.prog i{display:block;height:100%;background:var(--blue)}.prog i+i{background:var(--lime)}
+.nw-cl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0}.nw-cl .meta{width:100%}.nw-cl .pill{font-size:14px;padding:.5em 1em}
 .nw-ed{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px}
 .nw-pv{position:sticky;top:0;align-self:start;display:grid;gap:8px}
 .nw-pv .in4n-pop{box-shadow:4px 4px 0 #16161b;animation:none;max-height:none;width:100%}
@@ -411,7 +412,7 @@ button.pill:hover:not(:disabled),a.pill:hover{transform:none;box-shadow:none;fil
 <script src="assets/robot-new.js?v=25"></script>
 <script src="assets/badges.js?v=19"></script>
 <script src="assets/in4.js?v=18"></script>
-<script src="assets/news.js?v=18"></script>
+<script src="assets/news.js?v=19"></script>
 <script>
 const TK = 'in4.admin';
 let token = store.get(TK), data = { students: [], badges: [] }, tab = (location.hash.slice(1) || store.get('in4.admin.tab') || 'st'), sel = new Set(), q = '', cls = '';
@@ -1992,31 +1993,35 @@ async function newsTab() {
   try { NW = await rpc('admin_news', { p_token: token }); }
   catch (e) { if (e.hint === 'auth') { token = null; store.set(TK, null); return gate(false); } return $('#v').innerHTML = `<div class="card err">${esc(e.message)}</div>`; }
   const st = a => a.live ? '<span class="chip live">● Опубліковано</span>' : a.published_at ? '<span class="chip off">Завершено</span>' : '<span class="chip">Чернетка</span>';
-  const T = NW.students || 0;
+  const byRow = a => !a.by_class ? '' : `<div class="nw-cl"><span class="meta">Надіслати класу:</span>${(a.by || []).map(q => (a.classes || []).includes(q.c)
+      ? `<span class="chip live">✓ ${esc(q.c)} · ${a.coins ? 'забрали' : 'побачили'} ${q.got} з ${q.n}</span>` : `<button class="pill p-lime" data-send="${a.id}" data-c="${esc(q.c)}">${esc(q.c)}</button>`).join('')}${(a.classes || []).includes('ТЕСТ') ? '<span class="chip">✓ Тестовий акаунт</span>' : `<button class="pill" data-send="${a.id}" data-c="ТЕСТ" title="Побачать лише тестові акаунти">Тестовому акаунту</button>`}</div>`;
   $('#v').innerHTML = `<p class="hint" style="margin-bottom:12px;max-width:760px">Опубліковане сповіщення з’являється <b>поп-апом</b> у кожного учня при першому вході після публікації (один раз), у стрічці «Що нового» в кабінеті та на <b>головній сайту</b>. «Детальніше» веде на сторінку новини або на вашу власну сторінку.</p>
   ${NW.list.length ? `<div class="nw-grid">${NW.list.map(a => { const [bg] = In4News.COLORS[a.color] || In4News.COLORS.blue;
     return `<div class="ncard"><div class="hd" style="background:${bg}">${a.cover ? `<img src="${esc(a.cover)}" alt="">` : esc(a.emoji)}</div>
-      <div class="bd"><div class="row">${st(a)}<span class="chip">${esc((NKINDS.find(k => k[0] === a.kind) || [, ''])[1])}</span>${a.pinned ? '<span class="chip pin">📌 закріплено</span>' : ''}</div>
+      <div class="bd"><div class="row">${st(a)}<span class="chip">${esc((NKINDS.find(k => k[0] === a.kind) || [, ''])[1])}</span>${a.coins ? `<span class="chip">🎁 +${a.coins} Байтсів</span>` : ''}${a.pinned ? '<span class="chip pin">📌 закріплено</span>' : ''}</div>
         <b>${esc(a.title)}</b>${a.summary ? `<p>${esc(a.summary)}</p>` : ''}
         <span class="meta">${a.published_at ? 'Опубліковано ' + when(a.published_at) : 'Створено ' + when(a.created_at)}${a.expires_at ? ' · до ' + new Date(a.expires_at).toLocaleDateString('uk-UA') : ''}</span>
-        ${a.published_at ? `<div class="prog" title="Побачили / відкрили детальніше"><i style="width:${T ? 100 * a.opened / T : 0}%"></i><i style="width:${T ? 100 * (a.seen - a.opened) / T : 0}%"></i></div>
-        <span class="meta">👀 побачили ${a.seen} з ${T} · 👉 відкрили «${esc(a.cta)}» ${a.opened}</span>` : ''}
-        <div class="row">${a.live ? `<button class="pill" data-off="${a.id}">Зняти</button><button class="pill" data-again="${a.id}" title="Ще раз показати поп-ап усім">↻ Поп-ап знову</button>` : `<button class="pill p-lime" data-pub="${a.id}">Опублікувати</button>`}
-          <button class="pill" data-ed="${a.id}">Редагувати</button><button class="pill" data-pv="${a.id}">👁</button>${a.live ? `<a class="pill" href="${esc(In4News.url(a))}" target="_blank" rel="noopener">↗</a>` : ''}<button class="pill" data-del="${a.id}" title="Видалити"><span class="danger">✕</span></button></div>
+        ${byRow(a)}${a.published_at ? (T => `<div class="prog" title="Побачили / відкрили детальніше"><i style="width:${T ? 100 * a.opened / T : 0}%"></i><i style="width:${T ? 100 * (a.seen - a.opened) / T : 0}%"></i></div>
+        <span class="meta">👀 побачили ${a.seen} з ${T} · ${a.coins ? `🎁 забрали ${a.claimed}` : `👉 відкрили «${esc(a.cta)}» ${a.opened}`}</span>`)(a.aud ?? NW.students) : ''}
+        <div class="row">${a.live ? `<button class="pill" data-off="${a.id}">Зняти</button><button class="pill" data-again="${a.id}" title="Ще раз показати поп-ап усім">↻ Поп-ап знову</button>` : a.by_class ? '' : `<button class="pill p-lime" data-pub="${a.id}">Опублікувати</button>`}
+          <button class="pill" data-ed="${a.id}">Редагувати</button><button class="pill" data-pv="${a.id}">👁</button>${a.live && !a.by_class ? `<a class="pill" href="${esc(In4News.url(a))}" target="_blank" rel="noopener">↗</a>` : ''}<button class="pill" data-del="${a.id}" title="Видалити"><span class="danger">✕</span></button></div>
       </div></div>`; }).join('')}</div>`
     : `<div class="card empty-st"><b>Ще немає сповіщень</b><p class="muted" style="font-weight:600;margin-bottom:14px">Підготували новий дроп костюмів, бейджів чи функцій? Розкажіть про нього всім гравцям.</p><button class="pill p-blue" onclick="newsForm()">+ Створити перше</button></div>`}`;
   const A = id => NW.list.find(x => x.id === id);
   $$('[data-ed]').forEach(b => b.onclick = () => newsForm(A(b.dataset.ed)));
-  $$('[data-pv]').forEach(b => b.onclick = () => In4News.popup(A(b.dataset.pv), { preview: true }));
+  $$('[data-pv]').forEach(b => b.onclick = () => { const a = A(b.dataset.pv); In4News.popup({ ...a, title: a.title.replaceAll('{клас}', '7А'), body: (a.body || '').replaceAll('{клас}', '7А') }, { preview: true }); });
   $$('[data-pub]').forEach(b => b.onclick = async () => { if (!confirm('Опублікувати? Учні побачать поп-ап при наступному вході, новина з’явиться на головній.')) return;
     await act('admin_news_publish', { p_id: b.dataset.pub, p_on: true, p_again: false }, 'Опубліковано 🎉'); newsTab(); });
+  $$('[data-send]').forEach(b => b.onclick = async () => { const a = A(b.dataset.send), c = b.dataset.c, q = (a.by || []).find(x => x.c === c);
+    if (!confirm(c === 'ТЕСТ' ? 'Показати тестовим акаунтам? Учні нічого не побачать.' : `Надіслати «${a.title}» класу ${c}? ${q ? q.n + ' уч. ' : ''}${a.coins ? `Кожен зможе забрати +${a.coins} Байтсів у кабінеті.` : 'Побачать при наступному вході в кабінет.'}`)) return;
+    try { await act('admin_news_send', { p_id: a.id, p_class: c }, c === 'ТЕСТ' ? 'Надіслано тестовому акаунту' : `Надіслано: ${c} 🎉`); } catch {} newsTab(); });
   $$('[data-off]').forEach(b => b.onclick = async () => { await act('admin_news_publish', { p_id: b.dataset.off, p_on: false, p_again: false }, 'Знято з публікації'); newsTab(); });
   $$('[data-again]').forEach(b => b.onclick = async () => { if (!confirm('Показати поп-ап знову всім учням? Лічильники переглядів обнуляться.')) return;
     await act('admin_news_publish', { p_id: b.dataset.again, p_on: true, p_again: true }, 'Поп-ап покажеться всім знову'); newsTab(); });
   $$('[data-del]').forEach(b => b.onclick = async () => { if (!confirm(`Видалити «${A(b.dataset.del).title}»?`)) return; await act('admin_news_delete', { p_id: b.dataset.del }, 'Видалено'); newsTab(); });
 }
 function newsForm(a = {}) {
-  const N = Object.assign({ kind: 'drop', title: '', summary: '', body: '', emoji: '🚀', color: 'blue', cover: null, link_url: '', cta: 'Детальніше', show_popup: true, show_home: true, pinned: false, expires_at: null }, a);
+  const N = Object.assign({ kind: 'drop', title: '', summary: '', body: '', emoji: '🚀', color: 'blue', cover: null, link_url: '', cta: 'Детальніше', show_popup: true, show_home: true, pinned: false, expires_at: null, by_class: false, coins: 0 }, a);
   let own = !!N.link_url;
   openM(`<h3>${a.id ? 'Редагувати сповіщення' : 'Нове сповіщення'}</h3>
   <div class="nw-ed">
@@ -2036,16 +2041,19 @@ function newsForm(a = {}) {
         <input class="ti" id="wu" value="${esc(N.link_url || '')}" placeholder="https://in4matika.org.ua/…" style="margin-top:8px;${own ? '' : 'display:none'}"></div>
       <div class="two"><label class="field">Текст кнопки<input id="wa" value="${esc(N.cta)}" maxlength="24"></label>
         <label class="field">Показувати до <small>(необов’язково)</small><input id="wx" type="date" value="${N.expires_at ? N.expires_at.slice(0, 10) : ''}"></label></div>
+      <div class="two"><label class="field">Кому<select id="wy"><option value="0">Усім учням</option><option value="1" ${N.by_class ? 'selected' : ''}>Окремо по класах</option></select></label>
+        <label class="field">Подарунок, Байтсів<input id="wg" type="number" min="0" max="1000" step="1" value="${+N.coins || 0}"></label></div>
+      <p class="hint" style="margin-top:-6px">Якщо подарунок більший за 0, учень бачить у вікні детальний текст і кнопку «Забрати». Байтси нараховуються один раз. <code>{клас}</code> заміниться на клас учня.</p>
       <div class="chk"><label><input type="checkbox" id="wpp" ${N.show_popup ? 'checked' : ''}>Поп-ап учням</label><label><input type="checkbox" id="wph" ${N.show_home ? 'checked' : ''}>На головній і в «Що нового»</label><label><input type="checkbox" id="wpn" ${N.pinned ? 'checked' : ''}>📌 Закріпити першим</label></div>
       <div class="err" id="wE"></div>
-      <div class="row"><button class="pill p-blue" data-pub="0">Зберегти чернетку</button>${a.live ? '' : '<button class="pill p-lime" data-pub="1">Зберегти й опублікувати</button>'}<button type="button" class="pill" onclick="closeM()">Скасувати</button></div>
+      <div class="row"><button class="pill p-blue" data-pub="0">Зберегти чернетку</button>${a.live ? '' : '<button class="pill p-lime" id="wPub" data-pub="1">Зберегти й опублікувати</button>'}<button type="button" class="pill" onclick="closeM()">Скасувати</button></div>
     </form>
     <div class="nw-pv"><span class="sect">Попередній перегляд поп-апу</span><div id="wpv"></div></div>
   </div>`, true);
   const cur = () => ({ kind: $('#wk').value, title: $('#wt').value.trim() || 'Заголовок', summary: $('#ws').value.trim(), body: $('#wb').value, emoji: $('#we').value.trim() || '🚀',
     color: N.color, cover: N.cover, link_url: own ? $('#wu').value.trim() : '', cta: $('#wa').value.trim() || 'Детальніше', show_popup: $('#wpp').checked, show_home: $('#wph').checked,
-    pinned: $('#wpn').checked, expires_at: $('#wx').value ? $('#wx').value + 'T23:59:59+02:00' : null });
-  const paint = () => { In4News.css(); $('#wpv').innerHTML = In4News.popupHTML(Object.assign({ id: a.id || 'x' }, cur())); };
+    pinned: $('#wpn').checked, expires_at: $('#wx').value ? $('#wx').value + 'T23:59:59+02:00' : null, by_class: $('#wy').value === '1', coins: Math.max(0, Math.min(1000, Math.round(+$('#wg').value || 0))) });
+  const paint = () => { In4News.css(); const c = cur(), p = $('#wPub'); c.body = c.body.replaceAll('{клас}', '7А'); c.title = c.title.replaceAll('{клас}', '7А'); if (p) p.hidden = c.by_class; $('#wpv').innerHTML = In4News.popupHTML(Object.assign({ id: a.id || 'x' }, c)); };
   $$('#wf input,#wf textarea,#wf select').forEach(x => x.addEventListener('input', paint));
   $$('#wc button').forEach(x => x.onclick = () => { N.color = x.dataset.v; $$('#wc button').forEach(y => y.setAttribute('aria-pressed', y === x)); paint(); });
   $$('#wl button').forEach(x => x.onclick = () => { own = x.dataset.v === '1'; $$('#wl button').forEach(y => y.setAttribute('aria-pressed', y === x)); $('#wu').style.display = own ? '' : 'none'; paint(); });

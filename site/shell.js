@@ -151,12 +151,12 @@
       <div class="sh-fb"><span>© In4matika 2027. All rights reserved.</span><a href="${ROOT}privacy.html">Політика конфіденційності</a></div>`;
   }
   /* вчитель вручив бейдж: підказка на будь-якій сторінці, скриня чекає в кабінеті. Під час бою й 3D-ігор не заважаємо */
-  function giftNote(n) {
-    if (!n || PAGE === 'me' || /^(boss|lab)/.test(PAGE)) return;
-    try { if (sessionStorage.getItem('in4.giftx') === String(n)) return; } catch {}
+  function giftNote(n, c) {
+    if (!n && !c || PAGE === 'me' || /^(boss|lab)/.test(PAGE)) return;
+    try { if (sessionStorage.getItem('in4.giftx') === n + '/' + c) return; } catch {}
     const d = document.createElement('div'); d.className = 'sh-note sh-gift'; d.setAttribute('role', 'status');
-    d.innerHTML = `<a href="${ROOT}app/#me">🎁 ${n > 1 ? 'Тобі вручили бейджі: ' + (+n) : 'Тобі вручили бейдж!'} <b>Відкрити</b></a><button type="button" aria-label="Закрити">×</button>`;
-    d.querySelector('button').onclick = () => { try { sessionStorage.setItem('in4.giftx', String(n)); } catch {} d.remove(); };
+    d.innerHTML = `<a href="${ROOT}app/#me">🎁 ${c ? `Тобі подарунок: +${+c} Байтсів` : n > 1 ? 'Тобі вручили бейджі: ' + (+n) : 'Тобі вручили бейдж!'} <b>Відкрити</b></a><button type="button" aria-label="Закрити">×</button>`;
+    d.querySelector('button').onclick = () => { try { sessionStorage.setItem('in4.giftx', n + '/' + c); } catch {} d.remove(); };
     document.body.append(d);
   }
   function note(t) { const n = document.createElement('div'); n.className = 'sh-note'; n.setAttribute('role', 'status'); n.textContent = t; document.body.append(n); setTimeout(() => n.remove(), 7000); }
@@ -210,5 +210,5 @@
   const chat = () => { if (chatOn || !get(TK)) return; chatOn = true; const s = document.createElement('script'); s.src = ROOT + 'site/chat.js?v=2'; s.async = true; document.head.append(s); };
   chat(); setInterval(chat, 5000);
   const tk = get(TK);
-  if (tk) rpc('student_brief', { p_token: tk }).then(m => { if (get(TK) === tk) { set(m); giftNote(m.gifts); } }).catch(e => { if (e.hint === 'auth' || e.hint === 'blocked') { if (get(TK) === tk) put(TK, null); set(null); } });
+  if (tk) rpc('student_brief', { p_token: tk }).then(m => { if (get(TK) === tk) { set(m); giftNote(m.gifts || 0, m.gift_coins || 0); } }).catch(e => { if (e.hint === 'auth' || e.hint === 'blocked') { if (get(TK) === tk) put(TK, null); set(null); } });
 })();
