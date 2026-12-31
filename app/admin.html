@@ -82,6 +82,10 @@ td.num,th.num{text-align:right;white-space:nowrap}
 .lv-p{font-size:13px;font-weight:600;color:#424a68;margin:0}.lvc ul,.lv-f{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:13px;font-weight:600}.lvc li,.lv-f li{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:6px;align-items:baseline}.lvc li span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lvc li time,.lv-f time{font-size:12px;color:#5b6385;white-space:nowrap}
 .chl{height:min(44vh,380px);overflow-y:auto;display:flex;flex-direction:column;gap:8px;background:var(--soft);border-radius:16px;padding:12px;margin:10px 0}.chl p{margin:0;max-width:84%;align-self:flex-start;background:#fff;border-radius:16px;border-bottom-left-radius:4px;padding:9px 13px;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere}.chl p.me{align-self:flex-end;background:#2b50ec;color:#fff;border-radius:16px;border-bottom-right-radius:4px}.chl p small{display:block;font-size:12px;margin-top:3px;color:#5b6385}.chl p.me small{color:#e3e9ff}.chl i{font-style:normal;font-weight:700;font-size:13px;color:#5b6385;text-align:center;margin:6px auto;max-width:34ch}
 .chf{display:flex;gap:8px;align-items:flex-end}.chf textarea{flex:1;min-width:0;border:2px solid #c9cfe6;border-radius:14px;padding:10px 12px;font:600 16px/1.4 inherit;font-family:inherit;resize:none}
+.chl p code,.rpl code{display:block;margin-top:8px;background:#16161b;color:#fff;border-radius:10px;padding:10px 12px;font:500 13px/1.5 "JetBrains Mono",Menlo,monospace;white-space:pre;overflow-x:auto}.chl p b{display:block;font-size:12.5px;margin-bottom:3px}
+.kod{font:500 14px/1.5 "JetBrains Mono",Menlo,monospace!important;white-space:pre;overflow-x:auto;tab-size:4;background:#16161b!important;color:#fff!important}
+.rpl{display:grid;gap:8px}.rpl>div{background:#eef2ff;border-radius:12px;padding:10px 13px;font-size:15px;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}.rpl small{display:block;margin-top:5px;font-size:13px;font-weight:600;color:#4b5268}
+.rpf{display:grid;gap:10px;background:#f6f7fc;border-radius:12px;padding:13px}.rpf textarea{width:100%;border:1px solid #c5cce6;border-radius:10px;padding:10px 12px;font:600 15px/1.45 Manrope,system-ui,sans-serif;resize:vertical;background:#fff}
 .chp{position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom));z-index:55;border:0;border-radius:999px;background:#16161b;color:#fff;font:800 15px/1 inherit;font-family:inherit;padding:16px 20px;cursor:pointer;box-shadow:0 10px 28px rgba(0,0,0,.3);max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chp.new{background:#d3f75b;color:#16161b}
 .chs{display:grid;gap:8px;margin-top:10px}.chs button{border:0;background:var(--soft);border-radius:14px;padding:12px 14px;text-align:left;font:inherit;cursor:pointer}.chs span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:#5b6385}.chs em{float:right;font-style:normal;font-weight:800;background:#d3f75b;border-radius:99px;padding:2px 10px}
 .who+.lv-p{margin-top:10px}.lv-s{font-weight:800;font-size:14px;margin:14px 0 8px}.lv-s small{font-weight:600;color:#5b6385}.lv-f{gap:7px;max-height:34vh;overflow:auto}.lv-code{margin:0;background:#16161b;color:#eef0ff;border-radius:12px;padding:12px 14px;font:500 14px/1.5 ui-monospace,Menlo,Consolas,monospace;max-height:32vh;overflow:auto;white-space:pre}
@@ -1687,10 +1691,13 @@ function chatList() {
     <div class="row" style="margin-top:14px"><button class="pill p-ink" onclick="closeM()">Закрити</button></div>`);
   $$('[data-ch]').forEach(b => b.onclick = () => chatOpen(b.dataset.ch));
 }
+/* Tab у полі коду ставить 4 пробіли; Esc повертає звичайний Tab для переходу далі */
+function tabKey(t) { let on = true; t.addEventListener('focus', () => { on = true; }); t.addEventListener('keydown', e => { if (e.key === 'Escape') { on = false; e.stopPropagation(); } else if (e.key === 'Tab' && !e.shiftKey && on) { e.preventDefault(); t.setRangeText('    ', t.selectionStart, t.selectionEnd, 'end'); t.dispatchEvent(new Event('input', { bubbles: true })); } }); }
 function chatOpen(id) {
   liveId = null; chId = id; clearTimeout(chT);
   openM(`<div id="chM"><h3 id="chN">Чат</h3><p class="who" id="chW">Завантажую…</p><div class="chl" id="chL" role="log" aria-live="polite"></div><p class="err" id="chE"></p>
     <form class="chf" id="chF"><textarea id="chI" rows="2" maxlength="500" aria-label="Повідомлення учню" placeholder="Повідомлення учню"></textarea><button class="pill p-lime">Надіслати</button></form>
+    <details id="chK" style="margin-top:8px"><summary style="cursor:pointer;font-weight:800;font-size:14px;color:var(--blue)">Додати підказку з кодом</summary><textarea id="chKi" class="kod" rows="5" maxlength="2000" spellcheck="false" aria-label="Код підказки" style="width:100%;border-radius:10px;border:0;padding:10px 12px;margin-top:8px"></textarea></details>
     <div class="row" style="margin-top:12px"><button class="pill p-pink" id="chX" hidden>Закрити чат для учня</button><button class="pill p-soft" id="chC">Дії та код учня</button><button class="pill p-ink" id="chH">Згорнути</button></div></div>`);
   const root = $('#chM'), inp = $('#chI'), L = $('#chL'); let J = null, sig = ''; inp.value = chDraft[id] || '';
   const alive = () => root.isConnected && chId === id && $('#m').classList.contains('on') && token;
@@ -1702,18 +1709,18 @@ function chatOpen(id) {
         $('#chN').textContent = j.student; $('#chW').textContent = `${j.class} · ${j.online ? 'зараз на сайті' : 'зараз не на сайті'} · ${j.open ? 'чат відкрито' : 'чат закрито, нове повідомлення відкриє його знову'}`; $('#chX').hidden = !j.open;
         const g = JSON.stringify([j.open, j.messages]); if (g !== sig) {
           const low = !sig || L.scrollHeight - L.scrollTop - L.clientHeight < 90; sig = g; let c = null;
-          L.innerHTML = j.messages.map((m, i) => { const sep = c && c !== m.chat ? '<i>Попередню розмову завершено</i>' : ''; c = m.chat; return `${sep}<p class="${m.me ? 'me' : ''}">${esc(m.body)}<small>${esc(when(m.at))}${m.me ? m.seen ? ' · прочитано' : ' · ще не прочитано' : ''}</small></p>`; }).join('') + (!j.open && j.messages.length ? '<i>Розмову завершено</i>' : '') || '<i>Учень побачить повідомлення від Магістра Бамбалейо і зможе відповісти, доки ви не закриєте чат.</i>';
+          L.innerHTML = j.messages.map((m, i) => { const sep = c && c !== m.chat ? '<i>Попередню розмову завершено</i>' : ''; c = m.chat; return `${sep}<p class="${m.me ? 'me' : ''}">${m.about ? `<b>Про завдання: ${esc(m.about)}</b>` : ''}${esc(m.body)}${m.code ? `<code>${esc(m.code)}</code>` : ''}<small>${esc(when(m.at))}${m.me ? m.seen ? ' · прочитано' : ' · ще не прочитано' : ''}</small></p>`; }).join('') + (!j.open && j.messages.length ? '<i>Розмову завершено</i>' : '') || '<i>Учень побачить повідомлення від Магістра Бамбалейо і зможе відповісти, доки ви не закриєте чат.</i>';
           if (low) L.scrollTop = 1e6;
         }
       } catch (e) { if (alive() && !J) $('#chW').textContent = 'Не вдалося завантажити: ' + e.message; }
     }
     clearTimeout(chT); chT = setTimeout(load, 3500);
   };
-  inp.oninput = () => { chDraft[id] = inp.value; };
+  inp.oninput = () => { chDraft[id] = inp.value; }; tabKey($('#chKi'));
   inp.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#chF').requestSubmit(); } };
   $('#chF').onsubmit = async e => {
-    e.preventDefault(); const v = inp.value.trim(), b = $('#chF button'); if (!v || b.disabled) return; b.disabled = true; $('#chE').textContent = '';
-    try { await rpc('admin_chat_send', { p_token: token, p_student: id, p_body: v }); chDraft[id] = ''; if (alive()) { inp.value = ''; sig = ''; } await load(); chatPoll(); }
+    e.preventDefault(); const v = inp.value.trim(), kd = $('#chKi').value, b = $('#chF button'); if ((!v && !kd.trim()) || b.disabled) return; b.disabled = true; $('#chE').textContent = '';
+    try { await rpc('admin_chat_reply', { p_token: token, p_student: id, p_body: v, p_code: kd }); chDraft[id] = ''; if (alive()) { inp.value = ''; $('#chKi').value = ''; $('#chK').open = false; sig = ''; } await load(); chatPoll(); }
     catch (x) { if (alive()) $('#chE').textContent = x.message; } finally { b.disabled = false; if (alive()) inp.focus(); }
   };
   $('#chX').onclick = async () => {
@@ -2106,7 +2113,7 @@ function ideasDraw() {
 
 /* ---------- проблеми учнів: повідомлення й журнал труднощів ---------- */
 const PSTS = [['new', 'Нове'], ['read', 'Прочитано'], ['done', 'Вирішено']];
-let PBS = [], pbF = 'msg', pbNew = 0, pbLast = null;
+let PBS = [], pbF = 'msg', pbNew = 0, pbLast = null; const pbR = {}; // чернетки відповідей: { b, k, open, ko }
 function navRedraw() {
   const n = $('#nav'); if (n) { n.innerHTML = navHTML(); $$('[data-t]', n).forEach(b => b.dataset.t === tab && b.setAttribute('aria-current', 'page')); }
   const b = $('#burger'); if (b) { b.innerHTML = '☰' + (pbNew ? `<span class="cnt">${pbNew}</span>` : ''); b.setAttribute('aria-label', pbNew ? `Меню, нових повідомлень про проблеми: ${pbNew}` : 'Меню'); }
@@ -2115,8 +2122,9 @@ function navRedraw() {
 async function problemsCount() {
   let r; try { r = await rpc('admin_problems_new', { p_token: token }); } catch { return; }
   const fresh = r.last && r.last !== pbLast && r.n > 0; pbLast = r.last; pbNew = r.n; navRedraw();
+  if (!fresh && tab === 'pb' && !$('.idea details[open]') && !$('.rpf') && PBS.some(x => (x.replies || []).some(m => !m.seen && !m.closed))) return problemsTab(true);
   if (!fresh) return;
-  if (tab === 'pb') { if (!$('.idea details[open]')) problemsTab(true); } else toast(`🆘 ${r.who}: ${r.title || 'проблема із завданням'}`, 6000);
+  if (tab === 'pb' && !$('.idea details[open]') && !$('.rpf')) problemsTab(true); else toast(`🆘 ${r.who}: ${r.title || 'проблема із завданням'}`, 6000);
 }
 async function problemsTab(quiet) {
   if (quiet !== true) $('#v').innerHTML = '<div style="display:grid;place-items:center;padding:40px"><span class="spin"></span></div>';
@@ -2125,6 +2133,15 @@ async function problemsTab(quiet) {
   if (tab === 'pb') problemsDraw();
 }
 const PF = { msg: ['Повідомлення', x => x.sent_at && x.status !== 'done'], log: ['Журнал', x => !x.sent_at && x.status !== 'done'], done: ['Вирішені', x => x.status === 'done'] };
+/* відповідь учневі: йде в чат від Магістра Бамбалейо й чекає там, доки учень зайде */
+function replyForm(x) {
+  const D = pbR[x.id];
+  return `<form class="rpf"><textarea name="b" rows="3" maxlength="500" aria-label="Відповідь учню" placeholder="Напишіть, що перевірити або виправити">${esc(D.b)}</textarea>
+    ${D.ko ? `<label class="field">Підказка з кодом<textarea name="k" class="kod" rows="6" maxlength="2000" spellcheck="false">\n${esc(D.k)}</textarea></label>` : ''}
+    <div class="row">${D.ko ? '<button type="button" class="pill" data-kx>Прибрати код</button>' : '<button type="button" class="pill" data-ka>Додати код</button>'}${x.code ? '<button type="button" class="pill" data-ks>Взяти код учня</button>' : ''}</div>
+    <div class="err"></div><div class="row"><button type="submit" class="pill p-lime">Надіслати учню</button><button type="button" class="pill" data-rx>Згорнути</button></div>
+    <p class="hint">Прийде в чат від Магістра Бамбалейо. Якщо учня немає на сайті, лист зачекає на нього. Код учень не зможе скопіювати, лише переписати.</p></form>`;
+}
 function problemsDraw() {
   const L = PBS.filter(PF[pbF][1]);
   $('#v').innerHTML = `<div class="segc" style="margin-bottom:10px">${Object.entries(PF).map(([k, [t, f]]) => `<button type="button" data-f="${k}" aria-pressed="${pbF === k}">${t} ${PBS.filter(f).length}</button>`).join('')}</div>
@@ -2135,12 +2152,27 @@ function problemsDraw() {
       <div class="lbl">Невдалих спроб: ${x.fails}${x.device ? ' · ' + esc(PDEV[x.device.split(':')[0]] || '') + ' ' + esc(x.device.split(':')[1] || '') : ''}${x.solved_at ? ` · <span class="okk">✓ згодом вийшло, ${when(x.solved_at)}</span>` : ''}</div>
       ${x.errors.length ? `<div><div class="lbl">Останні помилки</div><ul class="ers">${x.errors.map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>` : ''}
       ${x.code ? `<details><summary>Код учня</summary><pre>${esc(x.code)}</pre></details>` : ''}
+      ${x.replies ? `<div class="rpl">${x.replies.map(m => `<div>${esc(m.body)}${m.code ? `<code>${esc(m.code)}</code>` : ''}<small>Ви, ${esc(when(m.at))} · ${m.seen ? 'прочитано' : m.closed ? 'чат закрито, учень не прочитав' : 'чекає, доки учень зайде й прочитає'}</small></div>`).join('')}</div>` : ''}
+      ${(pbR[x.id] || {}).open ? replyForm(x) : `<div class="row"><button class="pill p-lime" data-rp>💬 ${x.replies ? 'Написати ще' : 'Відповісти'}</button>${x.replies ? '<button class="pill" data-ro>Відкрити чат</button>' : ''}</div>`}
       <div class="row"><div class="segc">${PSTS.filter(([k]) => x.sent_at || k !== 'read').map(([k, t]) => `<button type="button" data-s="${k}" aria-pressed="${x.status === k}">${!x.sent_at && k === 'new' ? 'Відкрито' : t}</button>`).join('')}</div><span style="flex:1"></span><button class="pill danger" data-del>Видалити</button></div></article>`).join('')
       || `<div class="card empty-st"><b>${{ msg: 'Нових повідомлень немає', log: 'Журнал порожній', done: 'Вирішених ще немає' }[pbF]}</b>${pbF === 'msg' ? 'Кнопка з’являється в учня після кількох невдалих спроб поспіль.' : ''}</div>`}`;
   $$('[data-f]').forEach(b => b.onclick = () => { pbF = b.dataset.f; problemsDraw(); });
   $$('.idea').forEach(el => {
     const x = PBS.find(i => i.id === el.dataset.id);
     $$('[data-s]', el).forEach(b => b.onclick = async () => { if (x.status === b.dataset.s) return; try { await act('admin_problem_set', { p_id: x.id, p_status: b.dataset.s }, 'Статус змінено'); x.status = b.dataset.s; problemsDraw(); problemsCount(); } catch {} });
+    const D = pbR[x.id] || (pbR[x.id] = { b: '', k: '' }), rp = $('[data-rp]', el), ro = $('[data-ro]', el), f = $('.rpf', el);
+    if (rp) rp.onclick = () => { D.open = true; problemsDraw(); const t = $(`.idea[data-id="${x.id}"] .rpf textarea`); if (t) t.focus(); };
+    if (ro) ro.onclick = () => chatOpen(x.student_id);
+    if (f) {
+      const k = f.k; f.oninput = () => { D.b = f.b.value; if (k) D.k = k.value; }; if (k) tabKey(k);
+      const code = v => { D.ko = true; if (v != null) D.k = v.slice(0, 2000); problemsDraw(); const t = $(`.idea[data-id="${x.id}"] .kod`); if (t) t.focus(); };
+      if ($('[data-ka]', f)) $('[data-ka]', f).onclick = () => code(); if ($('[data-ks]', f)) $('[data-ks]', f).onclick = () => { if (D.k.trim() && D.k !== x.code && !confirm('Замінити вашу підказку кодом учня?')) return; code(x.code); };
+      if ($('[data-kx]', f)) $('[data-kx]', f).onclick = () => { D.ko = false; D.k = ''; problemsDraw(); };
+      $('[data-rx]', f).onclick = () => { D.open = false; problemsDraw(); };
+      f.onsubmit = async e => { e.preventDefault(); const bt = $('[type=submit]', f), er = $('.err', f); er.textContent = ''; if (!D.b.trim() && !D.k.trim()) { er.textContent = 'Напишіть повідомлення або додайте код.'; return; } bt.disabled = true;
+        try { await rpc('admin_chat_reply', { p_token: token, p_student: x.student_id, p_body: D.b, p_code: D.k, p_problem: x.id }); delete pbR[x.id]; toast(`Надіслано: ${x.student}`); problemsCount(); chatPoll(); await problemsTab(true); }
+        catch (a) { if (a.hint === 'auth') { token = null; store.set(TK, null); return gate(false); } if (er.isConnected) { er.textContent = a.message; bt.disabled = false; } } };
+    }
     $('[data-del]', el).onclick = async () => { if (!confirm(`Видалити запис від ${x.student}? Повернути його не можна.`)) return; try { await act('admin_problem_delete', { p_id: x.id }, 'Видалено'); PBS = PBS.filter(i => i !== x); problemsDraw(); problemsCount(); } catch {} };
   });
 }

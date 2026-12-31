@@ -19,8 +19,11 @@ body:has(.dock) .ct,.has-dock .ct{bottom:84px}body:has(.hp) .ct{bottom:78px}body
 .ct.ct-game{z-index:10040}
 .ct-b{display:flex;align-items:center;gap:12px;background:#16161b!important;color:#fff!important;border-radius:999px;padding:6px 20px 6px 6px;box-shadow:0 10px 30px rgba(14,16,40,.4);animation:ctin .45s cubic-bezier(.2,1.3,.4,1);max-width:min(350px,calc(100vw - 28px));text-align:left}
 .ct-b img{width:60px;height:60px;border-radius:50%;flex:none;display:block}.ct-b b{display:block;font-weight:800;font-size:15px;line-height:1.25}.ct-b span span{font-size:14px;font-weight:600;color:#d5d9ea}
-.ct-b.ct-sm{padding:5px;position:relative}.ct-b.ct-sm>span{display:none}
-.ct>em{pointer-events:none;font-style:normal;z-index:1;position:absolute;right:-3px;top:-3px;min-width:24px;height:24px;border-radius:99px;background:#d3f75b;color:#16161b;font:800 14px/24px Manrope,sans-serif;text-align:center;padding:0 6px}
+.ct-b{position:relative}.ct-b.ct-sm{padding:5px}.ct-b.ct-sm>span{display:none}
+.ct-l p.ct-c{max-width:100%;width:94%}.ct-l .ct-a{display:block;font-size:13px;font-weight:800;color:#2b50ec;margin-bottom:5px;text-decoration:none;line-height:1.3}.ct-l a.ct-a{text-decoration:underline;text-underline-offset:2px}
+.ct-l code{display:block;margin-top:9px;background:#16161b;color:#fff;border-radius:12px;padding:11px 13px;font:500 14px/1.55 "JetBrains Mono",Menlo,Consolas,monospace;white-space:pre;overflow-x:auto;overflow-wrap:normal;tab-size:4;user-select:none;-webkit-user-select:none}
+.ct-n::before{content:"";position:absolute;inset:0;border-radius:999px;box-shadow:0 0 0 0 rgba(255,91,58,.75);animation:ctring 1.9s ease-out infinite;pointer-events:none}@keyframes ctring{70%,100%{box-shadow:0 0 0 16px rgba(255,91,58,0)}}
+.ct>em{pointer-events:none;font-style:normal;z-index:1;position:absolute;right:-3px;top:-3px;min-width:24px;height:24px;border-radius:99px;background:#d92d20;color:#fff;box-shadow:0 0 0 3px #fff;font:800 14px/24px Manrope,sans-serif;text-align:center;padding:0 6px}
 .ct .ct-w,.ct .ct-h,.ct .ct-l,.ct .ct-f{margin:0;border:0;max-width:none}.ct .ct-w{padding:0;gap:0}
 .ct-w{width:min(370px,calc(100vw - 28px));height:min(500px,calc(100dvh - 190px));min-height:250px;display:flex;flex-direction:column;background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 18px 60px rgba(14,16,40,.45);animation:ctin .3s ease-out}
 .ct-h{display:flex;align-items:center;gap:11px;background:#16161b;color:#fff;padding:10px 8px 10px 12px;flex:none}.ct-h img{width:46px;height:46px;border-radius:50%}.ct-h>div{flex:1;min-width:0}.ct-h b{display:block;font-weight:800;line-height:1.2}.ct-h small{font-size:13px;color:#c9cee2}
@@ -42,7 +45,7 @@ body:has(.dock) .ct,.has-dock .ct{bottom:84px}body:has(.hp) .ct{bottom:78px}body
   const SVG = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
   const face = `<img alt="" src="${ROOT}site/bambaleyo.webp?v=1">`;
   const game = () => { const l = document.getElementById('lg'); return (!!l && !l.hidden) || /boss-/.test(location.pathname); };
-  const time = t => new Date(t).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
+  const time = t => { const d = new Date(t), o = { hour: '2-digit', minute: '2-digit' }; return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString('uk-UA', o) : d.toLocaleString('uk-UA', { day: 'numeric', month: 'long', ...o }); };
 
   function mark() {
     if (unread && !isOpen) { if (!title) title = document.title; document.title = '💬 ' + NAME + ' надіслав повідомлення'; }
@@ -52,13 +55,17 @@ body:has(.dock) .ct,.has-dock .ct{bottom:84px}body:has(.hp) .ct{bottom:78px}body
   function host() { if (!el) { if (!css.isConnected) document.head.append(css); el = document.createElement('div'); document.body.append(el); } el.className = 'ct' + (isOpen ? ' ct-open' : '') + (game() ? ' ct-game' : ''); }
   function icon() {
     host(); const small = !unread || quiet || game(), n = unread;
-    el.innerHTML = `<button type="button" class="ct-b ${small ? 'ct-sm' : ''}" aria-label="${n ? NAME + ' надіслав повідомлення. Відкрити чат' : 'Чат: ' + NAME}">${face}<span role="status"><b>${NAME}</b><span>надіслав повідомлення</span></span></button>${small && n ? `<em>${n}</em>` : ''}`;
+    el.innerHTML = `<button type="button" class="ct-b ${small ? 'ct-sm' : ''} ${n ? 'ct-n' : ''}" aria-label="${n ? NAME + ' надіслав повідомлення. Відкрити чат' : 'Чат: ' + NAME}">${face}<span role="status"><b>${NAME}</b><span>надіслав повідомлення</span></span></button>${n ? `<em aria-hidden="true">${n > 9 ? '9+' : n}</em>` : ''}`;
     el.firstChild.onclick = () => { isOpen = true; win(); tick(); };
     mark();
   }
   function bubble(m) {
     const p = document.createElement('p'), s = document.createElement('small'); if (m.me) p.className = 'ct-me';
-    p.textContent = m.body; s.textContent = time(m.at); p.append(s); return p;
+    if (m.about) { // відповідь на проблему: назва завдання веде на його сторінку
+      const ok = /^[A-Za-z0-9_][A-Za-z0-9_./#-]*$/.test(m.page || ''), a = document.createElement(ok ? 'a' : 'span'); a.className = 'ct-a'; a.textContent = 'Про завдання: ' + m.about; if (ok) a.href = ROOT + m.page; p.append(a); }
+    p.append(m.body);
+    if (m.code) { p.className += ' ct-c'; const c = document.createElement('code'); c.textContent = m.code; c.tabIndex = 0; c.setAttribute('aria-label', 'Підказка з кодом'); p.append(c); }
+    s.textContent = time(m.at); p.append(s); return p;
   }
   function win() {
     host();
