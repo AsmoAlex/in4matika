@@ -74,9 +74,10 @@ export function textSprite(text, height, o = {}) {
   const l = label(text, o), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: l.tex, transparent: true, depthWrite: false, toneMapped: false })); s.scale.set(height * l.aspect, height, 1); return s;
 }
 /* робот учня (той самий, що в кабінеті) у сцені гри: зріст h */
-const T = { BoxGeometry: THREE.BoxGeometry, CanvasTexture: THREE.CanvasTexture, CircleGeometry: THREE.CircleGeometry, ConeGeometry: THREE.ConeGeometry, CylinderGeometry: THREE.CylinderGeometry, DoubleSide: THREE.DoubleSide, Group: THREE.Group, LinearFilter: THREE.LinearFilter, Mesh: THREE.Mesh, MeshBasicMaterial: THREE.MeshBasicMaterial, MeshStandardMaterial: THREE.MeshStandardMaterial, OctahedronGeometry: THREE.OctahedronGeometry, PlaneGeometry: THREE.PlaneGeometry, RepeatWrapping: THREE.RepeatWrapping, RingGeometry: THREE.RingGeometry, SphereGeometry: THREE.SphereGeometry, TorusGeometry: THREE.TorusGeometry };
+const T = { BoxGeometry: THREE.BoxGeometry, BufferAttribute: THREE.BufferAttribute, BufferGeometry: THREE.BufferGeometry, Color: THREE.Color, CanvasTexture: THREE.CanvasTexture, CircleGeometry: THREE.CircleGeometry, ConeGeometry: THREE.ConeGeometry, CylinderGeometry: THREE.CylinderGeometry, DoubleSide: THREE.DoubleSide, Group: THREE.Group, LinearFilter: THREE.LinearFilter, Mesh: THREE.Mesh, MeshBasicMaterial: THREE.MeshBasicMaterial, MeshStandardMaterial: THREE.MeshStandardMaterial, OctahedronGeometry: THREE.OctahedronGeometry, PlaneGeometry: THREE.PlaneGeometry, RepeatWrapping: THREE.RepeatWrapping, RingGeometry: THREE.RingGeometry, SphereGeometry: THREE.SphereGeometry, TorusGeometry: THREE.TorusGeometry };
 export function robot(av, h) {
-  const b = window.In4Robot.build(T, av); b.root.scale.setScalar(h / 20);
+  // «Крижаний зомбі» малює лід власними шейдерами й без них не збирається; решті костюмів шейдери в іграх не потрібні
+  const b = window.In4Robot.build(av && av.costume === 'costume-icezombie' ? { ...T, ShaderMaterial: THREE.ShaderMaterial, AdditiveBlending: THREE.AdditiveBlending } : T, av); b.root.scale.setScalar(h / 20);
   b.tex.colorSpace = THREE.SRGBColorSpace; b.screen.material.toneMapped = false; return b;
 }
 export const myAvatar = () => { try { const m = JSON.parse(localStorage.getItem('in4.me') || 'null'); if (m && m.avatar) return { ...m.avatar }; } catch {} return { hoodie: 'orange', accent: 'lime', shoes: 'white', emotion: 'happy' }; };
