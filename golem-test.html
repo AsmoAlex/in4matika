@@ -14,6 +14,6 @@
   // свіжий вигляд робота: збережена в браузері копія могла застаріти
   try { const st = localStorage.getItem('in4.student'); if (st) { const r = await fetch('https://fdsqpjgaeczjvuyhtczk.supabase.co/rest/v1/rpc/student_brief', { method: 'POST', headers: { apikey: 'sb_publishable_eh4-relklduaxmz7EkGOSg_9MH_6-2p', 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: st }) }), m = r.ok ? await r.json() : null; if (m && m.avatar) localStorage.setItem('in4.me', JSON.stringify({ ...JSON.parse(localStorage.getItem('in4.me') || '{}'), id: m.id, nickname: m.nickname, avatar: m.avatar })); } } catch (e) {}
   document.getElementById('pre').hidden = false;
-  for (const u of ['app/assets/robot.js?v=29', 'app/assets/robot-new.js?v=26', 'golem/golem.js?v=5']) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.body.append(s); });
+  for (const u of ['app/assets/robot.js?v=29', 'app/assets/robot-new.js?v=26', 'golem/golem.js?v=6']) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.body.append(s); });
 })();
 </script></body></html>
