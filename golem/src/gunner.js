@@ -1,0 +1,51 @@
+/* Сценарій турелі: вихід із люка → крісло → п'ять влучних залпів → гора вибухає. Сцена — turret.js. */
+import { THREE, rnd, shuffle, lerp, ease } from '../../lab/src/engine.js';
+import { Turret } from './turret.js'; import { ACID } from './golem.js'; import { OUT1, OUT2 } from './tasks.js';
+const { PI, sin } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), $ = s => document.querySelector(s); export const SHOTS = 5;
+export async function gunner(X, quick) {
+  const { S, el, card, stage, audio, snd, say, hud, count, title, panel, fade, wait, CALM, touch, fill } = X; let over = false, ask = null, shots = 0;
+  const live = () => X.alive() && !over, base = S.done = S.need - SHOTS; S.cp = { turret: true, xp: S.xp, coins: S.coins, right: S.right, total: S.total, code: S.code }; const decks = [shuffle(OUT1).slice(0, 2), shuffle(OUT2)], next = () => { if (decks[0].length) return decks[0].pop(); if (!decks[1].length) decks[1] = shuffle(OUT2.concat(OUT1)); return decks[1].pop(); };
+  el.classList.add('tur', 'cine'); el.classList.remove('climb', 'term'); card.hidden = true;
+  const G = new Turret({ shot: b => shot(b), hit: () => { el.classList.remove('hurt'); void el.offsetWidth; el.classList.add('hurt'); audio.fx('hit', { v: .8, r: .7 }); G.ru.shm.uniforms.hit.value = 1; } }); stage.play(G); X.set(G); hud(); const R = G.ru, go = G.go;
+  R.ignore = true; R.g.position.set(0, -5, -7.2); G.go.pose = 'idle';
+  const settle = () => { G.seat = true; const v = G.view(); G.go2(v.p, v.l, 2.6, v.f); };
+  if (quick) { G.lid.rotation.x = -2.2; G.pw = 1; G.seat = true; const v = G.view(); G.jumpTo(v.p, v.l, v.f); fade(false, .6); audio.music(4); await wait(.8); }
+  else {
+    // з люка вириває світло, кришка відлітає, робот вилазить
+    G.jumpTo(V(6.5, 2.2, -11.5), V(0, .8, -7), 46); G.go2(V(5.6, 3.4, -13.5), V(0, 2, -6.4), .7, 50); fade(false, .55); await wait(.55); if (!live()) return; stage.tween(.3, k => { G.hg.material.opacity = k; }); for (let i = 0; i < 2; i++) { snd.bonk(); stage.shake(.25); stage.tween(.16, k => { G.lid.rotation.x = -.12 * sin(k * PI); }); await wait(.26); } if (!live()) return; snd.clank(.3); stage.shake(.6); stage.tween(.4, k => { G.lid.rotation.x = -2.2 * k; }, { ease: ease.back }); G.fx.parts.burst(0, .8, -7.2, 18, ['#d8ff4a', '#8d93a0'], { v: 8, up: 8, g: 18, s: .2, l: .8 }); await wait(.3);
+    R.cl = 1; stage.tween(.9, k => { R.g.position.y = lerp(-4, .35, k); R.cp = k * 16; R.g.rotation.y = 0; }, { ease: k => k }); await wait(.92); if (!live()) return; R.cl = 0; G.hg.material.opacity = .3; R.look(1.5, 'take'); await wait(.75); stage.tween(.5, k => { G.lid.rotation.x = lerp(-2.2, 0, k * k); }, { done: () => { snd.clank(.35); stage.shake(.5); } }); await wait(.75); if (!live()) return;
+    // стрибок у крісло
+    G.go2(V(7.5, 4.6, -7), V(0, 2.4, 0), 2, 52); snd.jump(); R.air = 1; const a = R.g.position.clone(); stage.tween(.62, k => { R.g.position.set(0, lerp(a.y, 1.73, k) + sin(k * PI) * 3.4, lerp(a.z, -.35, k)); R.g.rotation.y = 0; R.b.rig.rotation.x = -2 * PI * k * 0; }, { ease: k => k }); await wait(.64); if (!live()) return; G.seat = true; R.air = 0; snd.land(); snd.clank(.2); stage.shake(.3); await wait(.25);
+    // турель оживає: гармати висуваються, платформа обертається, камера облітає й стає за спину
+    snd.boot(); R.face('denial', .01); R.emo('happy'); stage.tween(1, k => { G.pw = k; }, { ease: ease.back }); [0, 1, 2].forEach(i => stage.after(.3 + i * .16, () => G.mz.forEach(m => G.fx.flash(m.getWorldPosition(V()), '#35e6ff', 3, .18, .8)))); G.go2(V(7.6, 4.4, 9.5), V(0, 3, 0), 2.4, 48); stage.tween(1.9, k => { const q = sin(k * PI * 2) * .9; G.aim.set(sin(q) * 40, 8 + 10 * sin(k * PI * 3), Math.cos(q) * 40); }, { ease: k => k }); await wait(1.15); if (!live()) return; snd.servo(.8); G.go2(V(4, 9, -14), V(0, 5, 18), 2.2, 54); await wait(.9); if (!live()) return; G.aim.set(0, 14, 64);
+    // наїзд на голема
+    G.go2(V(0, 9, 10), V(0, 20, 64), 2.6, G.tall ? 46 : 30); audio.music(4); await wait(1); if (!live()) return; go.pose = 'roar'; audio.fx('roar1', { v: 1.2, r: .66, alt: 'roar' }); stage.shake(.9); await wait(.65); go.beat = 1; for (let i = 0; i < 5; i++) { audio.fx('hit', { v: .35, r: .8 }); await wait(.2); } go.beat = 0; go.pose = 'idle'; if (!live()) return; settle(); await title('Турель', 'Збий бочку з правильною відповіддю', 1.7); if (!live()) return;
+  }
+  el.classList.remove('cine'); settle(); await wait(.3); if (!live()) return; round(next(), true);
+  /* ---------- залп ---------- */
+  async function round(q, first) {
+    const n = S.done - base; G.volley(shuffle(q.slice(1, 4))); G.slowT = 1; await wait(.05); card.querySelectorAll('.tx').forEach(e => { e.innerHTML = '<small>Що виведе програма?</small><b></b>'; e.querySelector('b').textContent = q[0]; }); card.className = ''; card.hidden = false; fill(0, 0);
+    // три кидки поспіль, різними руками
+    const order = shuffle([0, 1, 2]); for (let j = 0; j < 3; j++) { if (!live()) return; go.pose = 'lift'; go.speed = 22; await wait(.2); go.pose = 'toss'; go.speed = 34; await wait(.1); if (!live()) return; G.launch(G.bar[order[j]], 1.55 - j * .12); await wait(.12); } go.pose = 'idle'; go.speed = 0; if (first) say(touch ? 'Торкнись бочки з правильною відповіддю' : 'Наведи приціл і клацни. Або 1, 2, 3', 'hint', 3200);
+    while (live() && G.bar.some(b => b.ph !== 'hold')) await wait(.03); if (!live()) return; G.hk = 0; G.slowT = .22; audio.slow(true); G.ready = true; snd.charge && snd.servo(.3); const T = [11, 10, 9.5, 9, 8.5][Math.min(n, 4)] * CALM, me = ask = { q, T, t: 0 }; let t0 = stage.t;
+    while (live() && ask === me && me.t < T) { await wait(.033); if (!G.ready) { await wait(.01); continue; } me.t = stage.t - t0; const k = Math.min(1, me.t / T); G.hk = k; fill(k, me.t); card.classList.toggle('hot', k > .75); } if (!live() || ask !== me) return; if (!G.ready) return; G.ready = false; ask = null; miss(q, null);
+  }
+  function shot(b) { const a = ask; if (!a || !live()) return; ask = null; S.total++; shots++; if (b.t === a.q[1]) hit(a.q, b); else { G.kill(b, .8); miss(a.q, b); } }
+  const close = () => { card.className = 'pop'; setTimeout(() => { if (card.className === 'pop') card.hidden = true; }, 260); audio.slow(false); G.slowT = 1; };
+  async function hit(q, b) {
+    close(); S.right++; S.done++; S.xp += 6; count('#gXp'); audio.sfx('ok'); G.chain(b); say(`${q[1]}: ${q[4]}`, 'ok', 2400); stage.shake(.8); await wait(.5); if (!live()) return; R.emo('happy'); hud(); const win = S.done >= S.need;
+    go.hit = 1.3; G.tier(); snd.crumble(1.1); audio.fx('explode', { v: .9, alt: 'boom', duck: .3 }); snd.growl(1); go.pose = 'daze'; if (win) { await wait(.3); return finale(); } await wait(1.1); if (!live()) return; go.pose = 'roar'; snd.growl(1); await wait(.7); go.pose = 'idle'; if (live()) round(next());
+  }
+  async function miss(q, b) {
+    if (!b) S.total++; close(); audio.sfx('bad'); G.crash(); say(b ? `Не те. Це ${q[1]}: ${q[4]}` : `Час вийшов. Це ${q[1]}: ${q[4]}`, 'no', 3000); snd.fall(.35); await wait(.42); if (!live()) return; S.hp--; hud(); audio.fx('me1', { alt: 'hurt' }); R.shm.uniforms.c.value.set(S.hp <= 1 ? '#ff4a2a' : S.hp <= 3 ? '#ff9a1a' : '#ffd21a'); if (S.hp <= 0) return dead(); await wait(.35); R.look(1.6, 'scream'); snd.yelp(); go.beat = 1; await wait(1.6); go.beat = 0; await wait(.9); if (live()) round(next());
+  }
+  /* гора без ярусів: голем летить у повітря, кислота заливає дорогу */
+  async function finale() {
+    el.classList.add('cine'); audio.music(0); G.gOwn = true; const g = go.root, p = V(0, 0, 64); G.go2(V(0, 9, 0), V(0, 9, 64), 2.4, G.tall ? 54 : 38); for (let i = 0; i < 9; i++) stage.after(i * .13, () => { G.fx.boom(V(rnd(-13, 13), rnd(1, 9), 64 - rnd(13)), rnd(1.6, 2.8)); stage.shake(1.1); audio.fx('boom', { v: .7 }); }); await wait(.7); if (!live()) return; audio.fx('explode', { v: 1.2, alt: 'boom', duck: .3 }); G.fx.boom(V(0, 5, 60), 5); stage.shake(2.6); go.pose = 'fall'; go.speed = 14; while (go.strip(G.scene)); snd.fall(1.5);
+    stage.tween(1.75, k => { g.position.set(7 * k, 46 * 4 * k * (1 - k) * .55, lerp(64, 46, k)); g.rotation.x = -PI * 2 * k; }, { ease: k => k }); stage.tween(1.6, k => { G.cam.tl.set(6 * k, lerp(9, 4, k) + 20 * sin(k * PI), lerp(64, 46, k)); }, { ease: k => k }); await wait(1.76); if (!live()) return; g.rotation.x = 0; go.pose = 'daze'; go.eye = .12; go.speed = 0; stage.shake(2.4); G.fx.ring(V(7, .4, 46), ACID, 20, .8, true); G.fx.smoke(V(7, 1, 44), 7, 5); snd.crumble(1.6); audio.fx('explode', { v: 1, alt: 'boom' }); await wait(1); if (!live()) return; say('Голема збито!', 'ok', 1700); R.emo('happy'); await wait(1.5); if (!live()) return;
+    // рідина з бочок піднімається
+    const ac = G.w.acid; snd.splash(); stage.tween(3.2, k => { ac.position.y = lerp(-.5, .62, k); }, { ease: ease.io }); for (let i = 0; i < 22; i++) stage.after(i * .12, () => { const z = 58 - i * 2.4; for (let j = 0; j < 3; j++) G.fx.parts.burst(rnd(-6, 6), .8, z + rnd(3), 5, ['#dfff3a', '#c9d80e'], { v: 7, up: 8, g: 22, s: .4, l: .8 }); }); const v = G.view(); G.go2(v.p, V(0, 3, 14), 2, v.f); await wait(1.1); if (!live()) return; R.look(2.4, 'oops'); say('Кислота з бочок заливає все!', 'warn', 2200); await wait(1.5); if (!live()) return; go.eye = 1; go.core = 2.2; go.pose = 'roar'; audio.fx('roar1', { v: 1.2, r: .58, alt: 'roar' }); stage.shake(1); await wait(1.4); if (!live()) return;
+    over = true; audio.reward(); panel(`<small>Хвилю 2 пройдено</small><h2>Підлога стала кислотою!</h2>${X.loot()}<p>Правильних відповідей: <b>${S.right} з ${S.total}</b><br>Написано програм: <b>${S.code}</b><br>Сердець лишилось: <b>${S.hp}</b></p><p class="dim">Далі буде хвиля 3 «Підлога — кислота».</p>`, [['Ще раз', () => X.again(false)], ['Вийти', X.exit]]);
+  }
+  async function dead() { over = true; G.ready = false; el.classList.add('cine'); card.hidden = true; audio.music(0); audio.slow(false); R.face('stars', 99); snd.growl(1); go.beat = 1; G.go2(V(5, 5, 7), V(0, 3.4, 0), 2, 50); await wait(1.7); if (!X.alive()) return; panel(`<small>Хвиля 2</small><h2>Турель розбито</h2>${X.loot()}<p>Влучних залпів: <b>${S.done - base} з ${SHOTS}</b></p>`, [['Ще раз за турель', () => X.again(true)], ['Вийти', X.exit]]); }
+}

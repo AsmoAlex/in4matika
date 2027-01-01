@@ -27,5 +27,9 @@ export const snd = {
   stomp() { if (!ok()) return; const t = A.currentTime; o('sine', 420, 90, t, .16, .3); n(t, .14, .2, 1600, 400); }, splash() { if (!ok()) return; const t = A.currentTime; n(t, .5, .4, 2600, 300); [300, 420, 260, 520].forEach((f, i) => o('sine', f, f * 1.7, t + .08 + i * .07, .09, .12)); },
   bonk() { if (!ok()) return; const t = A.currentTime; o('square', 190, 110, t, .1, .14); o('sine', 130, 60, t, .14, .4); }, gate() { if (!ok()) return; const t = A.currentTime; n(t, .8, .25, 300, 900, 'bandpass', out, 3); o('sawtooth', 60, 110, t, .8, .1); }, toss() { if (!ok()) return; const t = A.currentTime; n(t, .35, .3, 500, 1800, 'bandpass'); o('sawtooth', 90, 60, t, .3, .14); },
   clank(v = .12) { if (!ok()) return; const t = A.currentTime; [310, 470, 690].forEach(f => o('triangle', f, f * .9, t, .16, v)); n(t, .08, v, 1800, 700); }, rung() { if (!ok()) return; o('triangle', 520, 480, A.currentTime, .06, .09); }, snap() { if (!ok()) return; const t = A.currentTime; n(t, .12, .4, 3000, 900); o('square', 240, 60, t, .2, .15); },
+  zap() { if (!ok()) return; const t = A.currentTime; o('sawtooth', 1500, 110, t, .22, .2); o('square', 760, 70, t, .18, .1); o('sine', 190, 40, t, .28, .6); n(t, .2, .4, 5200, 500); },
+  servo(d = .5) { if (!ok()) return; const t = A.currentTime; o('sawtooth', 120, 260, t, d * .5, .05); o('sawtooth', 260, 180, t + d * .5, d * .5, .05); n(t, d, .05, 1600, 900, 'bandpass', out, 4); },
+  boot() { if (!ok()) return; const t = A.currentTime; [220, 330, 440, 660, 880].forEach((f, i) => o('square', f, f, t + i * .09, .1, .05)); o('sawtooth', 50, 190, t, 1.1, .14); },
+  whoosh(p = 0) { if (!ok()) return; const t = A.currentTime; n(t, .5, .28, 400, 2200, 'bandpass', pan(p), 1.4); }, dry() { if (!ok()) return; o('square', 160, 150, A.currentTime, .05, .07); },
   drop() { if (!ok()) return; const t = A.currentTime; n(t, .3, .25, 1500, 300); o('sine', 380, 90, t, .22, .3); }
 };
