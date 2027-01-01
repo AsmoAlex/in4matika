@@ -10,10 +10,15 @@ export class Runner {
   }
   /* нові емоції є лише разом з robot-new.js */
   emo(e) { const E = window.In4Robot.EMOTIONS; e = e || this.emo0; if (E[e] && this.b.o.emotion !== e) this.b.set({ emotion: e }); }
+  /* озирнутися: голова на 180°, переляк на екрані й назад */
+  look(d = 1.15, e = 'shock') { if (this.lk > 0) return; this.lk = this.lkT = d; this.emo(e); }
   update(dt, t) {
-    const b = this.b, r = b.rig; this.ph += dt * 15.5 * this.v; const p = this.ph, v = this.v; b.pose(t); this.trip = max(0, this.trip - dt * 1.5);
+    const b = this.b, r = b.rig; this.ph += dt * 15.5 * this.v; const p = this.ph, v = this.v; b.pose(t); this.trip = max(0, this.trip - dt * 1.5); this.air = this.air || 0; this.sl = this.sl || 0;
     if (v > .05) { const s = sin(p) * v; this.legs.forEach((g, i) => { const q = sin(p + (i ? PI : 0)); g.rotation.x = -q * 1.05 * v; g.position.y = 4.2 + max(0, cos(p + (i ? PI : 0))) * 1 * v; }); b.arms[0].rotation.set(s * 1.25, 0, -.18); b.arms[1].rotation.set(-s * 1.25, 0, .18); r.position.y = abs(cos(p)) * 1.1 * v; r.rotation.x = .2 * v; r.rotation.z = -this.lean * .3; r.rotation.y = s * .1 + this.lean * .35; b.head.rotation.x = -.12 * v; } else { this.legs.forEach(g => { g.rotation.x = 0; g.position.y = 4.2; }); r.rotation.x = 0; b.head.rotation.x = 0; }
+    if (this.air > 0) { const k = this.air; this.legs.forEach((g, i) => { g.rotation.x = g.rotation.x * (1 - k) + (i ? -.9 : .5) * k; }); b.arms[0].rotation.set(-2.5 * k, 0, -.5 * k); b.arms[1].rotation.set(-2.5 * k, 0, .5 * k); r.position.y *= 1 - k; r.rotation.x = .1; }
+    r.position.z = 0; if (this.sl > 0) { const k = this.sl; r.rotation.x = r.rotation.x * (1 - k) - 1.28 * k; r.position.y = r.position.y * (1 - k) + 2.6 * k; r.position.z = 5 * k; this.legs.forEach((g, i) => { g.rotation.x = g.rotation.x * (1 - k) + (i ? -.25 : .1) * k; }); b.arms[0].rotation.set(-.6 * k, 0, -1.1 * k); b.arms[1].rotation.set(-.6 * k, 0, 1.1 * k); b.head.rotation.x = .55 * k; }
     if (this.trip > 0) { const k = sin(this.trip * PI); r.rotation.x += k * .55; b.arms[0].rotation.x = -2.6 * k; b.arms[1].rotation.x = -2.6 * k; r.rotation.z += sin(t * 30) * .12 * k; }
+    this.lk = max(0, (this.lk || 0) - dt); { const k = this.lk > 0 ? this.lk / this.lkT : 0, q = k > .78 ? (1 - k) / .22 : k > .24 ? 1 : k / .24, e = q * q * (3 - 2 * q); b.head.rotation.y = PI * e; if (e > 0) { b.head.rotation.x = .05; r.rotation.y *= 1 - e; } if (this.lk <= 0 && this.was) this.emo(); this.was = this.lk > 0; }
     this.root.position.y = this.hop; this.shm.uniforms.t.value = t; this.shm.uniforms.hit.value = max(0, this.shm.uniforms.hit.value - dt * 1.9);
   }
 }

@@ -1,119 +1,143 @@
-/* Боссфайт №2, прототип хвилі 1 «Тікай!»: робот учня біжить на камеру, голем женеться слідом, відповіді — це три смуги. */
-import { Stage, THREE, glow, neon, rbox, rnd, pick, shuffle, clamp, damp, lerp, ease, textPlane } from '../../lab/src/engine.js';
+/* Боссфайт №2, хвиля 1 «Тікай!»: раннер. Старт обличчям до голема, далі камера заходить за спину; питання — який тип даних: int, float чи str. */
+import { Stage, THREE, rnd, pick, shuffle, clamp, damp, lerp, ease } from '../../lab/src/engine.js';
 import { Fx } from '../../boss/src/arena.js'; import { audio } from '../../boss/src/audio.js';
-import { Golem, ACID } from './golem.js'; import { World } from './world.js'; import { Runner } from './runner.js'; import { RUN } from './tasks.js';
-const $ = (s, r = document) => r.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { sin, cos, PI, max, min, abs } = Math;
-const touch = matchMedia('(pointer:coarse)').matches, HEARTS = 5, HITS = 6, LX = 3.5, COL = ['#3d9bff', '#ff5fae', '#a98bff'], GZ = 16;
-const hl = s => esc(s).replace(/(&quot;.*?(?:&quot;|$))|\b(print|input|int|float|str)\b|\b(\d+(?:\.\d+)?)\b/g, (m, a, c, d) => a ? `<i class="s">${a}</i>` : c ? `<i class="f">${c}</i>` : `<i class="n">${d}</i>`);
+import { Golem, ACID } from './golem.js'; import { World } from './world.js'; import { Runner } from './runner.js'; import { Course, lx, LX } from './course.js'; import { LEVELS, TYPES } from './tasks.js'; import { snd } from './snd.js';
+const $ = (s, r = document) => r.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { sin, cos, PI, max, min, abs, round, sqrt } = Math;
+const touch = matchMedia('(pointer:coarse)').matches, HEARTS = 5, HITS = 6, FAR = 21, JUMP = 20.5, GRAV = 47, SLIDE = .78;
 
 class Chase {
   constructor() {
-    this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(50, 1, .1, 400); this.bloom = [.16, .45, 1.35]; this.w = new World(this.scene); this.parts = null;
-    this.fx = new Fx(this.scene, { light: (p, c, k) => { this.pl.position.copy(p); this.pl.color.set(c); this.pk = max(this.pk, k); } }); this.pl = new THREE.PointLight('#ffd34a', 0, 50, 1.6); this.pk = 0; this.scene.add(this.pl);
-    this.go = new Golem(); this.go.root.scale.setScalar(.9); this.go.root.position.z = -GZ; this.scene.add(this.go.root); this.go.onstep = () => { this.stage.shake(.1 + .12 * clamp((22 - this.gz) / 10, 0, 1)); audio.fx('step', { v: .5, r: .8 }); const p = this.go.at('fl'); this.fx.parts.burst(p.x, .3, p.z, 7, ['#c9d80e', '#5b6270'], { v: 7, up: 5, g: 20, s: .22, l: .7 }); };
-    this.ru = new Runner(); this.scene.add(this.ru.g); this.lane = 1; this.x = 0; this.gz = GZ; this.gzT = GZ; this.gx = 0; this.gy = 0; this.v = 0; this.vT = 0; this.slow = 1; this.slowT = 1; this.gates = []; this.wt = 0; this.danger = -1; this.smk = 0; this.things = [];
-    this.cam = { p: V(0, 5, 14), l: V(0, 4.4, -6), tp: V(0, 5, 14), tl: V(0, 4.4, -6), k: 2.4, follow: 1 }; this.push = 0;
+    this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(50, 1, .1, 400); this.bloom = [.16, .45, 1.35]; this.w = new World(this.scene);
+    this.pl = new THREE.PointLight('#ffd34a', 0, 50, 1.6); this.pk = 0; this.scene.add(this.pl); this.fx = new Fx(this.scene, { light: (p, c, k) => { this.pl.position.copy(p); this.pl.color.set(c); this.pk = max(this.pk, k); } });
+    this.go = new Golem(); this.go.root.scale.setScalar(.9); this.scene.add(this.go.root); this.go.onstep = () => { const n = this.near(); this.stage.shake(.05 + .28 * n * n); snd.step(n); if (n > .55) for (let i = 0; i < 3; i++) this.fx.parts.add(rnd(-5, 5), 6 + rnd(3), rnd(-3, 8), { vy: -3, g: 18, l: .8, s: .13, color: '#8d93a0' }); };
+    this.ru = new Runner(); this.scene.add(this.ru.g); this.co = new Course(this.scene, this.go); this.lane = 1; this.x = 0; this.y = 0; this.vy = 0; this.sl = 0; this.gz = this.gzT = FAR; this.gx = 0; this.v = this.vT = 0; this.slow = this.slowT = 1; this.wt = 0; this.dist = 0; this.marks = []; this.inv = 0; this.tired = 0; this.things = []; this.smk = 0; this.lookAt = 8; this.grr = 5; this.ctl = false;
+    this.orb = { a: 0, R: 14, y: 4.8, ly: 4.5, lz: -6, fx: .45 }; this.cam = { p: V(), l: V(), tp: V(), tl: V(), k: 2 }; this.free = false; this.stand = false;
   }
-  resize(w, h) { this.W = w; this.H = h; const a = w / h; this.tall = a < .8; this.camera.aspect = a; this.camera.fov = a < .8 ? 66 : a < 1.25 ? 58 : 46; this.camera.setViewOffset(w, h, 0, this.push * h, w, h); }
-  look(p, l, k = 2.4, follow = 0) { Object.assign(this.cam, { k, follow }); this.cam.tp.copy(p); this.cam.tl.copy(l); }
-  home(k = 2.4) { this.look(this.tall ? V(0, 6.4, 16.5) : V(0, 4.6, 14), this.tall ? V(0, 4.3, -6) : V(0, 4.7, -6), k, 1); }
-  gate(o, ok) { const g = new THREE.Group(), fr = new THREE.MeshStandardMaterial({ color: '#2a2f3d', metalness: .7, roughness: .4 }); g.position.z = 30; const doors = o.map((txt, i) => { const d = new THREE.Group(); d.position.x = (i - 1) * LX; g.add(d); const em = neon(COL[i], 2); [-1, 1].forEach(s => { rbox(.34, 5, .5, .08, fr, s * 1.66, 2.5, 0, d); rbox(.12, 4.5, .56, 0, em, s * 1.46, 2.4, 0, d).castShadow = false; }); rbox(3.6, .5, .6, .1, fr, 0, 5.1, 0, d); const pn = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 4.6), new THREE.MeshBasicMaterial({ color: COL[i], transparent: true, opacity: .2, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); pn.position.y = 2.4; d.add(pn); const t = textPlane(txt, 1.1, { bg: COL[i], color: '#0c0f18', radius: 24 }), q = min(1, 3 / t.userData.w); t.scale.setScalar(q); t.position.set(0, 5.95, .35); d.add(t); return { d, em, pn }; }); this.scene.add(g); const G = { g, doors, ok }; this.gates.push(G); return G; }
-  mark(G, l) { G.doors.forEach((d, i) => { const c = i === G.ok ? '#a8ff3a' : i === l ? '#ff3a2c' : '#3a4052'; d.em.color.set(c).multiplyScalar(i === G.ok || i === l ? 2.4 : .6); d.pn.material.color.set(c); d.pn.material.opacity = i === G.ok || i === l ? .5 : .06; }); }
-  smash(G) { G.g.children.forEach(d => { const p = d.getWorldPosition(V()); this.fx.parts.burst(p.x, 3, p.z, 14, ['#8d93a0', '#2a2f3d', ACID], { v: 15, up: 6, g: 24, s: .42, l: 1 }); }); this.drop(G); }
-  drop(G) { G.g.removeFromParent(); G.g.traverse(o => { if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); }); this.gates.splice(this.gates.indexOf(G), 1); }
+  near() { return clamp((FAR + 1 - this.gz) / 11, 0, 1); }
+  resize(w, h) { this.W = w; this.H = h; const a = w / h; this.tall = a < .8; this.camera.aspect = a; this.camera.fov = a < .8 ? 66 : a < 1.25 ? 58 : 50; this.camera.updateProjectionMatrix(); }
+  after(d) { return new Promise(ok => this.marks.push({ d: this.dist + d, ok })); }
+  /* камера: a = 0 — спереду, PI — зі спини */
+  swing(to, d) { const o = this.orb, A = { ...o }, B = to ? { a: PI, R: this.tall ? 11.5 : 12.6, y: this.tall ? 7.6 : 7.4, ly: this.tall ? 3 : 1.6, lz: 10, fx: .62 } : { a: 0, R: 14, y: 4.8, ly: 4.5, lz: -6, fx: .45 }; stage.tween(d, k => { for (const n in B) o[n] = lerp(A[n], B[n], k); o.y += sin(k * PI) * 1.6; this.w.turn = o.a / PI; }, { ease: ease.io, done: () => { this.w.back = to ? -34 : -200; } }); this.w.back = -200; }
+  cut(p, l, k, tp, tl) { this.free = true; const C = this.cam; C.p.copy(p); C.l.copy(l); C.tp.copy(tp || p); C.tl.copy(tl || l); C.k = k; }
+  jump() { if (this.y > .05) { this.want = 'j'; this.wantT = .16; return; } this.vy = JUMP; this.y = .06; this.sl = 0; snd.jump(); }
+  slide() { if (this.y > .05) { this.vy = min(this.vy, -34); this.want = 's'; this.wantT = .4; return; } this.sl = SLIDE; snd.slide(); }
   update(dt, t) {
     if (!this.scene.environment) { this.scene.environment = this.stage.env; this.scene.environmentIntensity = .5; }
-    this.slow = damp(this.slow, this.slowT, 7, dt); const g = dt * this.slow; this.wt += g; const T = this.wt; this.v = damp(this.v, this.vT, 2.2, g); this.w.update(g, T, this.v);
-    // робот
-    const R = this.ru, tx = (this.lane - 1) * LX, px = this.x; if (!this.free) { this.x = damp(this.x, tx, 11, dt); R.g.position.x = this.x; } R.lean = damp(R.lean, clamp((this.x - px) / max(dt, .001) / 16, -1, 1), 14, dt); R.v = damp(R.v, this.stand ? 0 : clamp(this.v / 15, 0, 1.15), 6, g); R.update(g, T);
-    // голем
-    const G = this.go; this.gz = damp(this.gz, this.gzT, 2.6, g); this.gx = damp(this.gx, this.leap ? this.leap.x : this.x * .55, this.leap ? 5 : 1.6, g); G.root.position.set(this.gx, this.gy, -this.gz); G.update(g, T, this.v);
-    this.smk -= g; if (this.smk < 0) { this.smk = .16; const p = G.at('stack'); if (this.stage.tier > 0) this.fx.smoke(p, 1, 2.2, '#a9b52a', 5); if (this.v > 4) this.fx.parts.add(R.g.position.x + rnd(-.5, .5), .2, R.g.position.z - .6, { vz: -this.v * .6, vy: rnd(2, 4), g: 14, l: .5, s: .16, color: pick(['#c9d80e', '#8d93a0']) }); }
-    for (let i = this.gates.length - 1; i >= 0; i--) { const q = this.gates[i], z = q.g.position.z; q.g.position.z -= this.v * g; if (q.onpass && z > 0 && q.g.position.z <= 0) { const f = q.onpass; q.onpass = null; f(); } if (q.g.position.z < -this.gz + 3.5) { const f = q.onboss; this.smash(q); f && f(); } }
+    this.slow = damp(this.slow, this.slowT, 7, dt); const g = dt * this.slow, T = this.wt += g, R = this.ru, G = this.go; this.v = damp(this.v, this.vT, 2.2, g); this.dist += this.v * g; this.w.update(g, T, this.v); this.co.update(g, T, this.v);
+    for (let i = this.marks.length - 1; i >= 0; i--) if (this.dist >= this.marks[i].d) this.marks.splice(i, 1)[0].ok();
+    // стрибок, підкат, зміна смуги
+    this.wantT = max(0, (this.wantT || 0) - g); if (this.y > 0) { this.vy -= GRAV * g; this.y += this.vy * g; if (this.y <= 0) { this.y = 0; this.vy = 0; snd.land(); this.fx.parts.burst(R.g.position.x, .2, 0, 5, ['#8d93a0'], { v: 4, up: 2, g: 16, s: .13, l: .4 }); if (this.wantT > 0) this.want === 'j' ? this.jump() : this.slide(); } }
+    if (this.sl > 0) { this.sl -= g; if (Math.random() < .7) this.fx.parts.add(R.g.position.x + rnd(-.6, .6), .15, .6, { vz: -this.v * .5, vy: rnd(1, 5), vx: rnd(-3, 3), g: 20, l: .35, s: .1, color: pick(['#ffe27a', '#ffb347']), k: 2 }); }
+    const px = this.x; if (!this.own) { this.x = damp(this.x, lx(this.lane), 13, dt); R.g.position.x = this.x; R.hop = this.y; } R.lean = damp(R.lean, clamp((this.x - px) / max(dt, .001) / 16, -1, 1), 14, dt); R.v = damp(R.v, this.stand ? 0 : clamp(this.v / 15, 0, 1.15), 6, g); R.air = damp(R.air || 0, this.y > .3 ? 1 : 0, 16, g); R.sl = damp(R.sl || 0, this.sl > 0 ? 1 : 0, 18, g); R.update(g, T);
+    if (this.ctl) { this.lookAt -= g; if (this.lookAt < 0 && this.y === 0 && this.sl <= 0) { this.lookAt = rnd(6, 10); R.look(); } this.grr -= g; if (this.grr < 0) { this.grr = rnd(4.5, 8); snd.growl(this.near()); } }
+    // голем: майже завжди за кадром, тож його видає тінь, тремтіння й звук
+    this.inv = max(0, this.inv - g); if (this.tired > 0) { this.tired -= g; if (this.tired <= 0) this.gzT = FAR; } this.gz = damp(this.gz, this.gzT, 2.2, g); this.gx = damp(this.gx, this.x * .5, 1.6, g); G.root.position.set(this.gx, 0, -this.gz); G.update(g, T, this.v);
+    this.smk -= g; if (this.smk < 0) { this.smk = .16; if (this.orb.a < 1.6 || this.free) { const p = G.at('stack'); if (this.stage.tier > 0) this.fx.smoke(p, 1, 2.2, '#a9b52a', 5); } if (this.v > 4 && this.y === 0) this.fx.parts.add(R.g.position.x + rnd(-.5, .5), .2, -.6, { vz: -this.v * .6, vy: rnd(2, 4), g: 14, l: .5, s: .14, color: pick(['#c9d80e', '#8d93a0']) }); }
+    if (this.ctl) this.touchAll();
     for (let i = this.things.length - 1; i >= 0; i--) { const q = this.things[i]; q.v.y -= 24 * g; q.o.position.addScaledVector(q.v, g); q.o.position.z -= this.v * g; q.o.rotation.x += q.w * g; q.o.rotation.z += q.w * .6 * g; if (q.o.position.y < .9 && q.v.y < 0) { q.v.y *= -.4; q.v.x *= .6; q.v.z *= .6; q.w *= .5; q.o.position.y = .9; } if ((q.l -= g) < 0) { q.o.removeFromParent(); this.things.splice(i, 1); } }
-    this.w.lanes.forEach((m, i) => { const d = this.danger === i, a = d ? .32 + .22 * sin(t * 18) : S.ask ? (i === this.lane ? .34 : .1) : 0; m.material.color.set(d ? '#ff2a1c' : COL[i]); m.material.opacity = damp(m.material.opacity, a, 12, dt); });
     this.pk *= Math.exp(-g * 6); this.pl.intensity = this.pk; this.fx.update(g);
-    const C = this.cam, k = 1 - Math.exp(-C.k * dt), fx = C.follow * this.x; C.p.lerp(C.tp, k); C.l.lerp(C.tl, k); this.camera.position.copy(C.p).add(V(fx * .45 + sin(t * .8) * .12, sin(T * 7.6) * .05 * this.v / 15, 0)); this.camera.lookAt(C.l.x + fx * .3, C.l.y, C.l.z); this.camera.rotation.z += -R.lean * .02;
-    this.push = damp(this.push, S.ask ? (this.tall ? .03 : -.045) : 0, 4, dt); this.camera.setViewOffset(this.W, this.H, 0, this.push * this.H, this.W, this.H); tickAsk(g);
+    const C = this.cam, c = this.camera; if (this.free) { const k = 1 - Math.exp(-C.k * dt); C.p.lerp(C.tp, k); C.l.lerp(C.tl, k); c.position.copy(C.p); c.lookAt(C.l); } else { const o = this.orb, f = o.fx * this.x, yy = this.y * .22 * this.w.turn; c.position.set(sin(o.a) * o.R * .82 + f + sin(t * .8) * .08, o.y + yy + sin(T * 7.6) * .05 * this.v / 15, cos(o.a) * o.R); c.lookAt(f * .9, o.ly + yy, o.lz); c.rotation.z += R.lean * .025 * (this.w.turn * 2 - 1); }
+    tickAsk();
   }
+  touchAll() {
+    const co = this.co, x = this.x, y = this.y, sl = this.sl > 0;
+    for (const q of co.ob) { const z = q.g.position.z, L = q.kind === 'block' ? 3.9 : .7; if (q.hit || z > .8 || z < -L) continue; if (q.lane !== null && abs(lx(q.lane) - x) > 2.05) continue; if (q.kind === 'low' ? y > 1.15 : q.kind === 'high' ? sl && y < .3 : q.kind === 'pipe' ? sl && y < .3 || y > 2.35 : false) continue; q.hit = true; stumble(q); }
+    for (let i = co.it.length - 1; i >= 0; i--) { const q = co.it[i]; if (q.z > 1.3 || q.z < -1.2 || abs(q.x - x) > 1.75) continue; const top = y + (sl ? 1.7 : 3.4); if (q.y < y - .5 || q.y > top + .5) continue; co.it.splice(i, 1); got(q); }
+  }
+  /* перешкода розлітається, щоб не бігти крізь неї */
+  wreck(q) { const p = q.g.position; this.fx.parts.burst(p.x, 1.8, p.z, 18, ['#ffc60a', '#17181d', '#8d93a0'], { v: 13, up: 6, g: 24, s: .36, l: .9 }); this.co.drop(q.g); this.co.ob.splice(this.co.ob.indexOf(q), 1); }
 }
 
 /* ---------- гра ---------- */
-const el = $('#g'), S = { hp: HEARTS, done: 0, right: 0, total: 0, ask: null }; let stage, F, run = 0, CALM = 1, deck = [];
-const wait = s => new Promise((ok, no) => { const id = run; stage.after(s, () => id === run ? ok() : 0); });
-const next = () => { if (!deck.length) deck = shuffle(RUN); return deck.pop(); };
+const el = $('#g'), S = { hp: HEARTS, done: 0, right: 0, total: 0, ask: null }; let stage, F, run = 0, CALM = 1, decks = [];
+const wait = s => new Promise(ok => { const id = run; stage.after(s, () => id === run && ok()); }), far = d => new Promise(ok => { const id = run; F.after(d).then(() => id === run && ok()); });
 const HEART = '<svg viewBox="0 0 24 22"><path d="M12 21 2.600 11.600A6 6 0 0 1 12 4.300a6 6 0 0 1 9.400 7.300z"/></svg>';
-function hud() { $('#gHearts').innerHTML = Array.from({ length: HEARTS }, (_, i) => `<i class="${i < S.hp ? '' : 'off'}">${HEART}</i>`).join(''); $('#gHearts').setAttribute('aria-label', `Сердець: ${S.hp} з ${HEARTS}`); $('#gBar').innerHTML = Array.from({ length: HITS }, (_, i) => `<i class="${i < HITS - S.done ? '' : 'off'}"></i>`).join(''); }
+function hud() { $('#gHearts').innerHTML = Array.from({ length: HEARTS }, (_, i) => `<i class="${i < S.hp ? '' : 'off'}">${HEART}</i>`).join(''); $('#gHearts').setAttribute('aria-label', `Сердець: ${S.hp} з ${HEARTS}`); $('#gBar').innerHTML = Array.from({ length: HITS }, (_, i) => `<i class="${i < HITS - S.done ? '' : 'off'}"></i>`).join(''); count(); }
+function count(k) { $('#gXp').textContent = S.xp; $('#gCo').textContent = S.coins; if (k) { const e = $(k).parentElement; e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); } }
 let sayT; function say(t, c = '', d = 1900) { const e = $('#gSay'); e.textContent = t; e.className = 'on ' + c; clearTimeout(sayT); sayT = setTimeout(() => { e.className = ''; }, d); }
 async function title(a, b, s = 1.8) { const e = $('#gTitle'); e.innerHTML = `<b>${esc(a)}</b><span>${esc(b)}</span>`; e.className = 'on'; await wait(s); e.className = ''; await wait(.2); }
-function setLane(i) { if (i < 0 || i > 2 || !F || stage.paused || F.free) return; if (S.ask && i === F.lane && S.ask.touched) return S.ask.rush(); if (S.ask) S.ask.touched = true; if (i !== F.lane) audio.sfx('type'); F.lane = i; paint(); }
-function paint() { document.querySelectorAll('#gLanes button').forEach((b, i) => { b.setAttribute('aria-pressed', i === F.lane); $('small', b).textContent = S.ask && i === F.lane && S.ask.touched ? 'Ще раз — ривок!' : ''; }); }
-function tickAsk(dt) { const a = S.ask; if (!a || a.fired) return; a.t -= dt; const k = clamp(a.t / a.T, 0, 1); $('#gTime u').style.transform = `scaleX(${k})`; $('#gTime').classList.toggle('low', k < .3); if (a.t <= 0) a.rush(); }
-/* питання: обираєш смугу, ворота прилітають, коли спливе час або натиснеш «ривок» */
+function got(q) { const p = V(q.x, q.y, .3); if (q.k === 'o') { S.streak = stage.t - S.last < .5 ? S.streak + 1 : 0; S.last = stage.t; S.xp++; snd.orb(S.streak); F.fx.parts.burst(p.x, p.y, p.z, 4, ['#9ff4ff', '#29b8ff'], { v: 6, up: 2, g: 6, s: .12, l: .4, k: 1.6 }); count('#gXp'); } else { S.coins++; snd.coin(); F.fx.parts.burst(p.x, p.y, p.z, 8, ['#ffc928', '#fff1b0'], { v: 7, up: 3, g: 12, s: .14, l: .5, k: 1.6 }); count('#gCo'); } }
+/* удар: перший раз спіткнувся, вдруге поспіль — серце. Як у класичних раннерах */
+function stumble(q) {
+  const block = q.kind === 'block'; F.wreck(q); if (F.inv > 0) return; F.ru.trip = 1; F.v *= .55; snd.crash(); F.stage.shake(.7); F.ru.shm.uniforms.hit.value = .7; F.sl = 0;
+  if (F.tired > 0 || block) return hurt(block ? 'Просто в контейнер!' : 'Голем наздогнав!'); F.tired = 9; F.gzT = 12.5; F.inv = .7; F.lookAt = .5; snd.growl(.8); say(S.warned ? 'Голем близько!' : 'Голем близько! Ще раз — і мінус серце', 'warn', 2000); S.warned = true;
+}
+function hurt(why, c = 'no') {
+  if (S.hp <= 0) return; S.hp--; F.inv = 1.6; F.tired = 5; F.gzT = 11; F.ru.trip = 1; const u = F.ru.shm.uniforms; u.hit.value = 1; u.c.value.set(S.hp <= 1 ? '#ff4a2a' : S.hp <= 3 ? '#ff9a1a' : '#ffd21a'); u.k.value = .14 + .09 * S.hp; F.stage.shake(1.1); F.lookAt = .7; el.classList.remove('hurt'); void el.offsetWidth; el.classList.add('hurt'); audio.fx('me1', { alt: 'hurt' }); audio.fx('roar1', { v: .6, r: .72, alt: 'roar' }); hud(); if (why) say(why, c, 2200); if (S.hp <= 0) over();
+}
+/* ---------- питання: плашка наповнюється жовтою рідиною й вибухає, коли робот добігає до воріт ---------- */
+const card = $('#gCard'), liq = $('.liq', card);
+function fill(k, t) { const p = []; for (let i = 0; i <= 24; i++) { const x = i / 24, a = 3.2 * (1 - k * .4) * min(1, k * 8); p.push(`${(x * 100).toFixed(1)}% ${(100 - k * 106 + sin(x * 9 + t * 5) * a + sin(x * 17 - t * 7.5) * a * .5).toFixed(1)}%`); } liq.style.clipPath = `polygon(0% 101%,${p.join(',')},100% 101%)`; }
+function tickAsk() { const a = S.ask; if (!a) return; const G = F.co.g; if (!G) return; const z = G.g.position.z, k = clamp(1 - z / a.z0, 0, 1); fill(k, F.wt); card.classList.toggle('hot', k > .78); if (z <= 0) { S.ask = null; a.pass(); } }
+function burst(ok) { const r = card.getBoundingClientRect(), b = $('#gBoom'); b.innerHTML = ''; if (!matchMedia('(prefers-reduced-motion:reduce)').matches) for (let i = 0; i < 34; i++) { const d = document.createElement('i'), a = rnd(6.28), q = rnd(60, 260), s = rnd(7, 26); d.style.cssText = `left:${r.left + rnd(r.width)}px;top:${r.top + rnd(r.height)}px;width:${s}px;height:${s}px;--x:${cos(a) * q}px;--y:${sin(a) * q * .7 + 90}px;background:${ok ? pick(['#a8ff3a', '#ffe21a']) : pick(['#ff4a2a', '#ffc60a'])}`; b.append(d); } setTimeout(() => { b.innerHTML = ''; }, 900); card.className = 'pop'; setTimeout(() => { if (!S.ask) card.hidden = true; }, 260); snd.drop(); }
+function next() { const l = S.done < 2 ? 0 : S.done < 4 ? 1 : 2; if (!decks[l] || !decks[l].length) decks[l] = shuffle(LEVELS[l]); return decks[l].pop(); }
 function ask(q, practice) {
   return new Promise(done => {
-    const o = shuffle(q.o), ok = o.indexOf(q.o[0]), T = (q.c ? 13 : 10) * CALM * (touch ? 1.15 : 1), id = run;
-    $('#gCard').innerHTML = `${practice ? '<em>Пробне, серце не втратиш</em>' : ''}<p>${esc(q.q)}</p>${q.c ? `<pre>${hl(q.c)}</pre>` : ''}`; $('#gCard').hidden = false; document.querySelectorAll('#gLanes button').forEach((b, i) => { $('b', b).textContent = o[i]; b.className = o[i].length > 7 ? 'sm' : ''; }); el.classList.add('ask');
-    const a = S.ask = { T, t: T, touched: false, fired: false, rush: () => {
-      if (a.fired) return; a.fired = true; $('#gTime u').style.transform = 'scaleX(0)'; audio.sfx('charge'); F.vT = 21; const G = F.gate(o, ok);
-      G.onpass = () => { if (id !== run) return; const l = F.lane, good = l === ok; S.ask = null; el.classList.remove('ask'); F.mark(G, l); document.querySelectorAll('#gLanes button').forEach((b, i) => { b.className += i === ok ? ' ok' : i === l ? ' no' : ''; }); done({ ok: good, G, pick: o[l] }); };
-    } }; paint();
+    const id = run, z0 = F.vT * (practice ? 9.5 : 8.5) * CALM + 6; F.co.gate(shuffle(TYPES), z0);
+    card.querySelectorAll('.tx').forEach(e => { e.innerHTML = `<small>${practice ? 'Пробне: який тип даних?' : 'Який тип даних?'}</small><b></b>`; $('b', e).textContent = q[0]; }); card.className = q[0].length > 11 ? 'long' : ''; card.hidden = false; fill(0, 0);
+    // дорогою до воріт — легкі перешкоди; останні метри чисті
+    const P = S.done < 1 ? ['line', 'calm'] : ['line', 'calm', 'calm2']; for (let z = 46; z < z0 - 44; z += 32) F.co.pattern(pick(P), z);
+    S.ask = { z0, pass: () => { if (id !== run) return; const mine = F.co.g.order[clamp(round(1 - F.x / LX), 0, 2)], ok = mine === q[1]; F.co.mark(q[1], mine); burst(ok); done({ ok, mine }); } };
   });
 }
-const clearCard = () => { $('#gCard').hidden = true; document.querySelectorAll('#gLanes button').forEach(b => { b.className = ''; $('b', b).textContent = ''; $('small', b).textContent = ''; }); };
-async function good(r, q) {
-  S.right++; S.done++; audio.sfx('ok'); F.ru.emo('xd'); F.ru.shm.uniforms.hit.value = .35; F.fx.ring(V(F.x, 1.6, 0), '#c8ff3a', 6, .4); F.gzT = GZ + 7; say(pick(['Так!', 'Чисто!', 'Проскочив!', 'Є!']) + ' ' + q.e, 'ok', 2400);
-  await new Promise(z => { r.G.onboss = z; }); const c = F.go.at('core'); F.go.hit = 1; F.fx.boom(c, 1.15); F.stage.shake(.8); const p = F.go.strip(F.scene); if (p) { F.fx.boom(p, .8); F.fx.sparks(p, 16); } audio.impact(S.done / HITS, 1.4, S.done); F.go.core = 1 - S.done * .08; hud(); F.vT = 15; await wait(.9); clearCard(); F.ru.emo(); F.gzT = GZ;
+async function good(q) {
+  S.right++; S.done++; audio.sfx('ok'); F.ru.shm.uniforms.hit.value = .4; F.fx.ring(V(F.x, 1.8, .5), '#c8ff3a', 6, .4); F.tired = 0; F.gzT = FAR + 2; F.vT = Math.min(21, F.vT + .7); say(`${q[1]}: ${q[2]}`, 'ok', 2300);
+  // голем влітає у ворота позаду: чути удар, а зірвана плита летить повз камеру вперед
+  stage.after(.75, () => { snd.crash(); audio.impact(S.done / HITS, 1.3, S.done); F.stage.shake(.9); F.go.hit = 1; const p = F.go.strip(F.scene), f = F.go.flying[F.go.flying.length - 1]; if (p && f) { f.b.position.z = -12; f.b.position.y = 7.5; f.v.set(rnd(3, 6) * (Math.random() < .5 ? -1 : 1), 8, 50); } hud(); });
 }
-async function bad(r, q, practice) {
-  audio.sfx('bad'); F.ru.emo('shock'); F.ru.trip = 1; F.vT = 9; F.gzT = 8.5; F.go.pose = 'roar'; say(`Правильно: ${q.o[0]}. ${q.e}`, 'no', 4200); await wait(.55);
-  if (!practice) S.hp--; F.ru.shm.uniforms.hit.value = 1; F.ru.shm.uniforms.c.value.set(S.hp <= 1 ? '#ff4a2a' : S.hp <= 3 ? '#ff9a1a' : '#ffd21a'); F.ru.shm.uniforms.k.value = .14 + .09 * S.hp; F.stage.shake(1); el.classList.remove('hurt'); void el.offsetWidth; el.classList.add('hurt'); audio.fx('me1', { alt: 'hurt' }); audio.fx('roar1', { v: .7, r: .72, alt: 'roar' }); hud();
-  await wait(1.1); F.go.pose = 'idle'; F.vT = 15; F.gzT = GZ; await wait(1.9); clearCard(); F.ru.emo();
+function bad(q, practice) { audio.sfx('bad'); const m = `Це ${q[1]}: ${q[2]}`; if (practice) { F.ru.trip = 1; F.tired = 3; F.gzT = 13; F.lookAt = .5; say(m, 'no', 3200); snd.growl(.8); } else hurt(m); }
+/* промінь: жовта смуга пульсує, зі звуком звужується, розжарюється й стріляє */
+async function beam(two) {
+  const l = [F.lane]; if (two) l.push(pick([0, 1, 2].filter(i => i !== F.lane))); const D = (two ? 1.95 : 1.7) * (CALM > 1 ? 1.35 : 1), id = run; snd.charge(D); F.grr = 3; F.lookAt = .35; let T = 0; await new Promise(ok => stage.tween(D, k => { if (id === run) F.co.aim(l, k, F.wt); }, { ease: k => k, done: ok })); if (id !== run) return; F.co.aim([], 1, 0);
+  snd.fire(); F.stage.shake(1.2); F.pk = 700; F.pl.position.set(lx(l[0]), 3, 4); l.forEach((n, i) => { const m = F.co.shot[i], x = lx(n); m.position.x = x; m.visible = true; stage.tween(.5, k => { const q = k < .12 ? k / .12 : 1 - (k - .12) / .88; m.scale.set(.25 + 1.25 * q, .25 + 1.25 * q, 1); m.material.uniforms.k.value = q; }, { ease: k => k, done: () => { m.visible = false; } }); [...F.co.ob].forEach(o => { if (o.lane === n && o.g.position.z < 60) F.wreck(o); }); F.co.it = F.co.it.filter(o => abs(o.x - x) > 1 || o.z > 60); for (let z = 0; z < 50; z += 9) F.fx.parts.burst(x, .3, z, 5, ['#ffe21a', '#c9d80e', '#8d93a0'], { v: 9, up: 6, g: 20, s: .2, l: .7, k: 1.4 }); });
+  S.beams++; if (l.some(n => abs(lx(n) - F.x) < 1.7)) { if (F.inv <= 0) hurt('Влучив! Тікай зі смуги, коли вона жовтіє'); } else { S.dodge++; say('Ухилився!', 'ok', 1100); } await wait(.5);
 }
-/* голем стрибає на твою смугу: відскоч */
-async function pounce() {
-  const l = F.lane, x = (l - 1) * LX; F.danger = l; say('Стрибає! Міняй смугу!', 'warn', 1500); audio.fx('roar2', { v: .8, r: .74, alt: 'roar' }); F.go.run = 0; F.go.pose = 'wind'; F.leap = { x }; F.ru.emo('shock'); el.classList.add('dodge'); await wait(.45);
-  stage.tween(1.05, k => { F.gy = sin(k * PI) * 9; F.gzT = lerp(GZ, 7.5, k); F.gz = F.gzT; }, { ease: k => k }); await wait(.72); F.go.speed = 22; F.go.pose = 'slam'; await wait(.35); F.gy = 0; F.go.speed = 0;
-  const p = V(x, .3, -7.5 * .2 - 1); F.fx.boom(p, 1.2, [ACID, '#c9d80e', '#ffffff', '#5b6270']); F.fx.ring(V(x, .15, -1), ACID, 9, .6, true); F.stage.shake(1.3); audio.fx('boom', { v: 1 }); F.danger = -1; el.classList.remove('dodge');
-  if (F.lane === l) { F.ru.trip = 1; F.ru.shm.uniforms.hit.value = .8; F.vT = 8; say('Ледь не зачепив! Щит витримав', 'no', 1700); audio.sfx('bad'); } else { S.dodge++; say('Ухилився!', 'ok', 1300); audio.sfx('coin'); F.ru.emo('xd'); }
-  await wait(.7); F.go.pose = 'idle'; F.go.run = 1; F.leap = null; F.gzT = GZ; F.vT = 15; await wait(1); F.ru.emo();
+async function section(n) {
+  const sets = [['jump', 'slide', 'choice'], ['fork', 'choice'], ['snake', 'choice', 'fork'], ['choice', 'wall'], ['snake', 'choice', 'wall'], ['choice', 'fork', 'wall']][min(n, 5)], list = n ? shuffle(sets) : sets, gap = 27 + F.vT * .25; let z = 62; list.forEach((p, i) => F.co.pattern(p, z + i * gap)); const L = z + (list.length - 1) * gap + 6;
+  if (!n) { const h = touch ? ['Свайп угору — стрибок', 'Свайп униз — підкат', 'Зверху одне, знизу інше: обирай'] : ['↑ або W — стрибок', '↓ або S — підкат', 'Зверху одне, знизу інше: обирай']; for (let i = 0; i < 3; i++) { await far(i ? gap : z - 34); say(h[i], 'hint', 1700); } await far(40); return; }
+  await far(L); F.co.line('o', F.lane, 50, 7); F.co.line('o', (F.lane + 1) % 3, 74, 6); await beam(n >= 4); await far(8);
 }
 async function intro() {
-  el.classList.add('cine');  F.stand = true; F.v = F.vT = 0; F.go.run = 0; F.go.pose = 'idle'; F.gz = F.gzT = 21; F.cam.p.set(-7, 2.4, 9); F.cam.l.set(0, 5, -12); F.look(V(-5, 2, 6), V(0, 7, -18), .8); F.ru.g.rotation.y = PI; await wait(.9);
+  el.classList.add('cine'); F.stand = true; F.v = F.vT = 0; F.go.run = 0; F.go.pose = 'idle'; F.cut(V(-7, 2.4, 9), V(0, 5, -12), .8, V(-5, 2, 6), V(0, 7, -18)); F.ru.g.rotation.y = PI; await wait(.9);
   F.go.pose = 'roar'; audio.fx('roar1', { v: 1.1, r: .7, alt: 'roar' }); F.stage.shake(1.1); await wait(.6); F.go.beat = 1; for (let i = 0; i < 6; i++) { audio.fx('hit', { v: .45, r: .8 }); F.stage.shake(.35); F.fx.flash(F.go.at('core'), ACID, 9, .2, .7); await wait(.24); } F.go.beat = 0; F.ru.emo('shock');
-  stage.tween(.45, k => { F.ru.g.rotation.y = PI * (1 - k); }); F.home(2.2); F.go.pose = 'idle'; F.stand = false; F.vT = 15; await wait(.35); F.go.run = 1; F.gzT = GZ; audio.music(2); el.classList.remove('cine'); await title('Хвиля 1 · Тікай!', 'Біжи крізь ворота з правильною відповіддю', 2); F.ru.emo();
+  stage.tween(.45, k => { F.ru.g.rotation.y = PI * (1 - k); }); await start(true);
+}
+/* робот біжить на камеру, голем за ним; потім камера облітає збоку й стає за спину */
+async function start(first) {
+  F.free = false; F.go.pose = 'idle'; F.stand = false; F.vT = 16; F.gzT = 15; await wait(first ? .3 : .1); F.go.run = 1; audio.music(2); if (first) await title('Хвиля 1 · Тікай!', 'Знайди ворота з правильним типом даних', 2); else await wait(.9); F.swing(true, 1.5); F.gzT = FAR; await wait(1.15); F.ru.emo(); el.classList.remove('cine'); F.ctl = true; if (first) say(touch ? 'Свайп ліворуч чи праворуч — змінити смугу' : '← → або A D — змінити смугу', 'hint', 1900); await wait(.5);
 }
 async function finale() {
-  el.classList.add('cine'); F.ru.emo('shock'); say('Попереду гора брухту!', 'warn', 2200); const M = F.w.mountain(); M.position.set(0, 0, 74); F.vT = 19; F.gzT = 12; await wait(.5);
-  // ріжемо на камеру позаду голема: видно гору, в яку він летить
-  const cut = (p, l, k, tp, tl) => { F.cam.p.copy(p); F.cam.l.copy(l); F.look(tp || p, tl || l, k); }; cut(V(-3.4, 9.5, -33), V(0, 4, 6), .9, V(-3.8, 7.6, -27), V(0, 4.6, 8)); stage.tween(2.1, k => { M.position.z = lerp(74, 13, k); }, { ease: k => k }); await wait(1.25);
-  F.free = true; F.ru.emo('xd'); const x0 = F.x; stage.tween(.85, k => { F.ru.g.position.set(lerp(x0, -4.4, k), 0, lerp(0, -3, k)); F.ru.hop = sin(k * PI) * 4.5; }, { ease: k => k }); stage.tween(.85, k => { F.gzT = F.gz = lerp(12, -3, k); }, { ease: k => k * k }); await wait(.6); F.slowT = .3; await wait(.3); F.slowT = 1;
+  F.ctl = false; F.co.clear(); el.classList.add('cine'); say('Попереду гора брухту!', 'warn', 2200); const M = F.w.mountain(); M.position.set(0, 0, 104); F.gzT = 12; F.vT = 20; F.lane = 1; await wait(1); F.w.back = -80; F.cut(V(-3.4, 9.5, -33), V(0, 4, 6), .9, V(-3.8, 7.6, -27), V(0, 4.6, 8)); stage.tween(2, k => { M.position.z = lerp(84, 13, k); }, { ease: k => k }); await wait(1.15);
+  F.own = true; const x0 = F.x, R = F.ru.g; stage.tween(.85, k => { R.position.set(lerp(x0, -4.4, k), 0, lerp(0, -3, k)); F.ru.hop = sin(k * PI) * 4.5; }, { ease: k => k }); stage.tween(.85, k => { F.gzT = F.gz = lerp(12, -3, k); }, { ease: k => k * k }); await wait(.6); F.slowT = .3; await wait(.3); F.slowT = 1;
   F.vT = F.v = 0; F.stand = true; F.go.run = 0; F.go.pose = 'slam'; F.go.hit = 1.2; F.fx.boom(V(0, 5, 7), 2.4); F.fx.ring(V(0, .2, 5), ACID, 16, .8, true); F.stage.shake(2.4); audio.fx('explode', { v: 1.1, alt: 'boom', duck: .3 }); while (F.go.strip(F.scene));
   for (let i = 0; i < 16; i++) { const o = F.w.barrel(rnd(-3, 3), rnd(7, 13), rnd(4, 9)); F.things.push({ o, v: V(rnd(-9, 9), rnd(4, 15), rnd(-14, 1)), w: rnd(-7, 7), l: 9 }); } for (let i = 0; i < 5; i++) stage.after(.25 + i * .28, () => { F.fx.boom(V(rnd(-5, 5), rnd(3, 9), rnd(1, 5)), rnd(.6, 1.1)); F.stage.shake(.5); audio.fx('boom', { v: .5 }); });
-  // голем падає обличчям до нас
-  F.go.pose = 'daze'; F.go.eye = .12; stage.tween(1, k => { F.go.root.rotation.y = PI * k; F.gzT = lerp(-3, -1.5, k); }, { ease: ease.io, delay: .5 }); await wait(1.4); F.ru.emo('gg'); F.ru.g.position.set(F.tall ? 1.6 : -4.6, 0, -8.5); F.ru.g.rotation.y = PI; cut(F.tall ? V(0, 5.5, -25) : V(-1, 4.6, -21), V(0, 5, 0), .7, F.tall ? V(0, 4.6, -22.5) : V(-1, 3.8, -18), V(0, 4.9, 0)); await wait(2); audio.reward(); panel(`<small>Хвилю 1 пройдено</small><h2>Голем у купі брухту!</h2><p>Правильних ворот: <b>${S.right} з ${S.total}</b><br>Ухилянь: <b>${S.dodge} з ${S.pounces}</b><br>Сердець лишилось: <b>${S.hp}</b></p><p class="dim">Далі буде «Бочкопад»: голем вилізе на цю гору.</p>`, [['Ще раз', () => fight()], ['Вийти', exit]]);
+  F.go.pose = 'daze'; F.go.eye = .12; stage.tween(1, k => { F.go.root.rotation.y = PI * k; F.gzT = lerp(-3, -1.5, k); }, { ease: ease.io, delay: .5 }); await wait(1.4); F.ru.emo('gg'); R.position.set(F.tall ? 1.6 : -4.6, 0, -8.5); R.rotation.y = PI; F.cut(F.tall ? V(0, 5.5, -25) : V(-1, 4.6, -21), V(0, 5, 0), .7, F.tall ? V(0, 4.6, -22.5) : V(-1, 3.8, -18), V(0, 4.9, 0)); await wait(2); audio.reward();
+  panel(`<small>Хвилю 1 пройдено</small><h2>Голем у купі брухту!</h2>${loot()}<p>Правильних воріт: <b>${S.right} з ${S.total}</b><br>Ухилянь від променя: <b>${S.dodge} з ${S.beams}</b><br>Сердець лишилось: <b>${S.hp}</b></p><p class="dim">Далі буде «Бочкопад»: голем вилізе на цю гору.</p>`, [['Ще раз', () => fight()], ['Вийти', exit]]);
 }
-async function over() { F.slowT = .3; F.ru.emo('ko'); F.go.pose = 'roar'; F.gzT = 7; audio.music(0); audio.fx('roar1', { v: 1, r: .7, alt: 'roar' }); await wait(.7); F.slowT = 1; F.vT = 0; F.stand = true; F.go.run = 0; panel(`<small>Хвиля 1</small><h2>Голем наздогнав</h2><p>Зірвано бронеплит: <b>${S.done} з ${HITS}</b></p><p class="dim">Час не рухається без тебе: подивись на підказки й спробуй ще раз.</p>`, [['Ще раз', () => fight(true)], ['Вийти', exit]]); }
-function panel(h, bs) { const p = $('#gPanel'); p.innerHTML = `<div role="dialog" aria-modal="true">${h}<div class="r"></div></div>`; bs.forEach(([t, f], i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.className = i ? 'alt' : ''; b.onclick = f; $('.r', p).append(b); }); p.hidden = false; $('button', p).focus(); }
-export async function fight(skip) {
-  const id = ++run; try { audio.wake(); } catch {} $('#gPanel').hidden = true; el.hidden = false; document.documentElement.classList.add('fighting'); el.classList.remove('ask', 'hurt', 'dodge', 'cine'); clearCard(); $('#gTitle').className = ''; $('#gSay').className = ''; CALM = $('#calm').checked ? 1.7 : 1;
-  Object.assign(S, { hp: HEARTS, done: 0, right: 0, total: 0, dodge: 0, pounces: 0, ask: null }); stage = stage || new Stage($('#gCv')); stage.paused = false; F = new Chase(); stage.play(F); F.home(99); hud();
-  if (skip) { F.v = F.vT = 15; F.go.run = 1; audio.music(2); await title('Хвиля 1 · Тікай!', 'Ще спроба', 1.2); } else await intro();
-  let practice = !skip; while (S.done < HITS) {
-    if (S.done === HITS - 1) { F.ru.emo('rage'); stage.tween(1.5, k => { F.w.rage.value = k; }); }
-    const q = next(), r = await ask(q, practice); if (id !== run) return; if (!practice || r.ok) S.total++; if (r.ok) await good(r, q); else { await bad(r, q, practice); if (S.hp <= 0) return over(); deck.unshift(q); } practice = false;
-    if (S.done < HITS && S.total % 2 === 0 && S.total !== S.last) { S.last = S.total; S.pounces++; await pounce(); }
+const loot = () => `<p class="loot"><span class="xp">+${S.xp} досвіду</span><span class="co">+${S.coins} Байтсів</span></p>`;
+async function over() {
+  const id = ++run, go = () => id === run; S.ask = null; card.hidden = true; snd.stop(); F.co.aim([], 1, 0); F.ctl = false; F.co.clear(); el.classList.add('cine'); F.marks = []; audio.music(0); F.slowT = .45; F.ru.emo('shock'); F.swing(false, 1); F.gzT = 9.5; F.tired = 0; await wait(.8); if (!go()) return; F.slowT = 1; F.vT = 0; F.stand = true; F.go.run = 0; F.go.pose = 'roar'; audio.fx('roar1', { v: 1.1, r: .7, alt: 'roar' }); F.ru.emo('ko'); await wait(1.3);
+  panel(`<small>Хвиля 1</small><h2>Голем наздогнав</h2>${loot()}<p>Зірвано бронеплит: <b>${S.done} з ${HITS}</b></p><p class="dim">Двічі поспіль спіткнувся — мінус серце. Промінь і хибні ворота теж забирають серце.</p>`, [['Ще раз', () => fight(true)], ['Вийти', exit]]);
+}
+function panel(h, bs) { const p = $('#gPanel'); p.innerHTML = `<div role="dialog" aria-modal="true">${h}<div class="r"></div></div>`; bs.forEach(([t, f], i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.className = i ? 'alt' : ''; b.onclick = f; $('.r', p).append(b); }); p.hidden = false; $('button', p).focus({ preventScroll: true }); }
+async function fight(skip) {
+  const id = ++run; try { audio.wake(); snd.init(); } catch {} $('#gPanel').hidden = true; el.hidden = false; document.documentElement.classList.add('fighting'); el.classList.remove('hurt', 'cine'); card.hidden = true; $('#gTitle').className = ''; $('#gSay').className = ''; CALM = $('#calm').checked ? 1.5 : 1;
+  Object.assign(S, { hp: HEARTS, done: 0, right: 0, total: 0, dodge: 0, beams: 0, ask: null, xp: 0, coins: 0, streak: 0, last: -9, warned: false }); stage = stage || new Stage($('#gCv')); stage.paused = false; F = new Chase(); stage.play(F); hud();
+  if (skip) { el.classList.add('cine'); F.gz = F.gzT = 17; F.v = 10; await start(false); } else await intro(); if (id !== run) return;
+  let n = skip ? 1 : 0, practice = !skip; while (S.done < HITS) {
+    await section(n++); if (id !== run) return; if (S.done === HITS - 1) stage.tween(1.5, k => { F.w.rage.value = k; });
+    const q = next(), r = await ask(q, practice); if (id !== run) return; if (!practice || r.ok) S.total++; if (r.ok) await good(q); else bad(q, practice); if (id !== run) return; practice = false; await far(r.ok ? 14 : 22); if (id !== run) return;
   }
-  await finale();
+  await wait(.9); if (id === run) await finale();
 }
-function exit() { run++; audio.music(-1); audio.stop(); stage && stage.stop(); el.hidden = true; document.documentElement.classList.remove('fighting'); $('#start').focus(); }
-function pause(v) { if (!stage || el.hidden || !$('#gPanel').hidden && v) return; stage.paused = v; if (v) { audio.hold(); panel('<h2>Пауза</h2>', [['Продовжити', () => pause(false)], ['Вийти', exit]]); } else { $('#gPanel').hidden = true; audio.unhold(); } }
-document.querySelectorAll('#gLanes button').forEach((b, i) => b.addEventListener('pointerdown', e => { e.preventDefault(); setLane(i); })); document.querySelectorAll('#gLanes button').forEach((b, i) => b.addEventListener('click', e => { if (e.detail === 0) setLane(i); }));
-addEventListener('keydown', e => { if (el.hidden || e.repeat) return; if (e.key === 'Escape') return pause(!stage.paused); if (!$('#gPanel').hidden) return; const k = { ArrowLeft: () => setLane(F.lane - 1), ArrowRight: () => setLane(F.lane + 1), a: () => setLane(F.lane - 1), d: () => setLane(F.lane + 1), 1: () => setLane(0), 2: () => setLane(1), 3: () => setLane(2), ArrowUp: () => S.ask && S.ask.rush(), ' ': () => S.ask && S.ask.rush() }[e.key]; if (k) { e.preventDefault(); k(); } });
-let sx = null; $('#gCv').addEventListener('pointerdown', e => { sx = e.clientX; }); addEventListener('pointerup', e => { if (sx === null || !F) return; const d = e.clientX - sx; sx = null; if (abs(d) > 34) setLane(F.lane + (d > 0 ? 1 : -1)); });
+function exit() { run++; audio.music(-1); audio.stop(); snd.stop(); stage && stage.stop(); el.hidden = true; document.documentElement.classList.remove('fighting'); $('#start').focus(); }
+function pause(v) { if (!stage || el.hidden || !$('#gPanel').hidden && v) return; stage.paused = v; snd.hold(v); if (v) { audio.hold(); panel('<h2>Пауза</h2>', [['Продовжити', () => pause(false)], ['Вийти', () => { snd.hold(false); exit(); }]]); } else { $('#gPanel').hidden = true; audio.unhold(); } }
+/* ---------- керування: свайпи (спрацьовують ще під час руху пальця), стрілки, WASD ---------- */
+function act(a) { if (!F || !F.ctl || stage.paused || el.hidden) return; if (a === 'u') F.jump(); else if (a === 'd') F.slide(); else { const n = clamp(F.lane + (a === 'r' ? 1 : -1), 0, 2); if (n !== F.lane) { F.lane = n; snd.lane(); } } }
+addEventListener('keydown', e => { if (el.hidden) return; if (e.key === 'Escape') { if (!e.repeat) pause(!stage.paused); return; } if (!$('#gPanel').hidden) return; const a = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', Space: 'u', ArrowDown: 'd', KeyS: 'd' }[e.code]; if (a) { e.preventDefault(); if (!e.repeat) act(a); } });
+let sw = null; el.addEventListener('pointerdown', e => { if (e.target.closest('button,#gPanel')) return; sw = { x: e.clientX, y: e.clientY, id: e.pointerId }; }); addEventListener('pointermove', e => { if (!sw || e.pointerId !== sw.id || sw.done) return; const x = e.clientX - sw.x, y = e.clientY - sw.y; if (max(abs(x), abs(y)) < 26) return; sw.done = true; act(abs(x) > abs(y) ? x > 0 ? 'r' : 'l' : y > 0 ? 'd' : 'u'); }); ['pointerup', 'pointercancel'].forEach(n => addEventListener(n, () => { sw = null; }));
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
-const snd = () => { $('#gSnd').setAttribute('aria-pressed', audio.on); $('#gSnd').setAttribute('aria-label', audio.on ? 'Вимкнути звук' : 'Увімкнути звук'); }; $('#gSnd').onclick = () => { audio.toggle(); snd(); }; snd(); $('#gP').onclick = () => pause(true); $('#start').onclick = () => fight(); $('#start').disabled = false;
+const sb = () => { $('#gSnd').setAttribute('aria-pressed', audio.on); $('#gSnd').setAttribute('aria-label', audio.on ? 'Вимкнути звук' : 'Увімкнути звук'); }; $('#gSnd').onclick = () => { audio.toggle(); if (!audio.on) snd.stop(); sb(); }; sb(); $('#gP').onclick = () => pause(true); $('#start').onclick = () => fight(); $('#start').disabled = false;
 /* для тесту: вдягнути будь-який костюм */
 { const R = window.In4Robot.COSTUMES, s = $('#bot'); for (const k in R) s.add(new Option(R[k].name, k)); s.onchange = () => { window.__bot = s.value === 'me' ? null : { costume: s.value || null }; }; }
-window.__golem = { S, get F() { return F; }, get stage() { return stage; }, fight, ans: () => S.ask, RUN, finale: async () => { await fight0(); } };
-async function fight0() { S.done = HITS; await finale(); }
+window.__golem = { S, get F() { return F; }, get stage() { return stage; }, fight, act, LEVELS, lx };
