@@ -49,7 +49,7 @@ export class Course {
       const t = textPlane(n, 1.5, { bg: TCOL[n], color: '#0c0f18', radius: 26, minW: 220 }); t.rotation.y = PI; t.scale.setScalar(min(1, 3.3 / t.userData.w)); t.position.x = lx(i); t.material.fog = false; t.material.transparent = true; t.material.depthTest = false; t.renderOrder = 20; row.add(t); return { n, em, pn }; });
     this.s.add(g); this.g = { g, row, doors, order }; this.scaleGate(); return this.g;
   }
-  scaleGate() { const q = this.g; if (!q) return; const z = q.g.position.z, s = max(1, z / 24), o = min(1, max(0, (z - 1) / 4)); q.row.visible = o > 0; q.row.children.forEach(t => { t.material.opacity = o; }); q.row.scale.setScalar(s); q.row.position.y = 4.1 + 2.6 * s; }
+  scaleGate() { const q = this.g; if (!q) return; const z = q.g.position.z, s = max(1, z / 24), o = min(1, max(0, (z - 1) / 4)); q.row.visible = o > 0; q.row.children.forEach(t => { t.material.opacity = o; }); q.row.scale.setScalar(s); q.row.position.y = 4.1 + 2.6 * s - min(5.5, (s - 1) * 1.1); }
   mark(right, mine) { this.g.doors.forEach(d => { const c = d.n === right ? '#a8ff3a' : d.n === mine ? '#ff3a2c' : '#3a4052'; d.em.color.set(c).multiplyScalar(d.n === right || d.n === mine ? 2.2 : .6); d.pn.material.color.set(c); d.pn.material.opacity = d.n === right || d.n === mine ? .5 : .05; }); }
   drop(g) { g.removeFromParent(); g.traverse(o => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); }); }
   clear(z0 = -1e9) { this.ob = this.ob.filter(q => { if (q.g.position.z < z0) return true; this.drop(q.g); return false; }); this.it = this.it.filter(q => q.z < z0); }

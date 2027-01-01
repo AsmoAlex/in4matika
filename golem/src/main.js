@@ -1,7 +1,7 @@
 /* Боссфайт №2, хвиля 1 «Тікай!»: раннер. Старт обличчям до голема, далі камера заходить за спину; питання — який тип даних: int, float чи str. */
 import { Stage, THREE, rnd, pick, shuffle, clamp, damp, lerp, ease } from '../../lab/src/engine.js';
 import { Fx } from '../../boss/src/arena.js'; import { audio } from '../../boss/src/audio.js';
-import { Golem, ACID } from './golem.js'; import { World } from './world.js'; import { Runner } from './runner.js'; import { Course, lx, LX } from './course.js'; import { LEVELS, TYPES } from './tasks.js'; import { snd } from './snd.js';
+import { Golem, ACID } from './golem.js'; import { World } from './world.js'; import { Runner } from './runner.js'; import { Course, lx, LX } from './course.js'; import { LEVELS, TYPES } from './tasks.js'; import { snd } from './snd.js'; import { wave2 } from './wave2.js';
 const $ = (s, r = document) => r.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { sin, cos, PI, max, min, abs, round, sqrt } = Math;
 const touch = matchMedia('(pointer:coarse)').matches, HEARTS = 5, HITS = 6, FAR = 21, JUMP = 20.5, GRAV = 47, SLIDE = .78;
 
@@ -17,7 +17,7 @@ class Chase {
   resize(w, h) { this.W = w; this.H = h; const a = w / h; this.tall = a < .8; this.camera.aspect = a; this.camera.fov = a < .8 ? 66 : a < 1.25 ? 58 : 50; this.camera.updateProjectionMatrix(); }
   after(d) { return new Promise(ok => this.marks.push({ d: this.dist + d, ok })); }
   /* камера: a = 0 — спереду, PI — зі спини */
-  swing(to, d) { const o = this.orb, A = { ...o }, B = to ? { a: PI, R: this.tall ? 11.5 : 12.6, y: this.tall ? 7.6 : 7.4, ly: this.tall ? 3 : 1.6, lz: 10, fx: .62 } : { a: 0, R: 14, y: 4.8, ly: 4.5, lz: -6, fx: .45 }; stage.tween(d, k => { for (const n in B) o[n] = lerp(A[n], B[n], k); o.y += sin(k * PI) * 1.6; this.w.turn = o.a / PI; }, { ease: ease.io, done: () => { this.w.back = to ? -34 : -200; } }); this.w.back = -200; }
+  swing(to, d) { const o = this.orb, A = { ...o }, B = to ? { a: PI, R: this.tall ? 11.5 : 12.6, y: this.tall ? 7.6 : 7.4, ly: this.tall ? 3 : 2.5, lz: 10, fx: .62 } : { a: 0, R: 14, y: 4.8, ly: 4.5, lz: -6, fx: .45 }; stage.tween(d, k => { for (const n in B) o[n] = lerp(A[n], B[n], k); o.y += sin(k * PI) * 1.6; this.w.turn = o.a / PI; }, { ease: ease.io, done: () => { this.w.back = to ? -34 : -200; } }); this.w.back = -200; }
   cut(p, l, k, tp, tl) { this.free = true; const C = this.cam; C.p.copy(p); C.l.copy(l); C.tp.copy(tp || p); C.tl.copy(tl || l); C.k = k; }
   jump() { if (this.y > .05) { this.want = 'j'; this.wantT = .16; return; } this.vy = JUMP; this.y = .06; this.sl = 0; snd.jump(); }
   slide() { if (this.y > .05) { this.vy = min(this.vy, -34); this.want = 's'; this.wantT = .4; return; } this.sl = SLIDE; snd.slide(); }
@@ -28,10 +28,11 @@ class Chase {
     // стрибок, підкат, зміна смуги
     this.wantT = max(0, (this.wantT || 0) - g); if (this.y > 0) { this.vy -= GRAV * g; this.y += this.vy * g; if (this.y <= 0) { this.y = 0; this.vy = 0; snd.land(); this.fx.parts.burst(R.g.position.x, .2, 0, 5, ['#8d93a0'], { v: 4, up: 2, g: 16, s: .13, l: .4 }); if (this.wantT > 0) this.want === 'j' ? this.jump() : this.slide(); } }
     if (this.sl > 0) { this.sl -= g; if (Math.random() < .7) this.fx.parts.add(R.g.position.x + rnd(-.6, .6), .15, .6, { vz: -this.v * .5, vy: rnd(1, 5), vx: rnd(-3, 3), g: 20, l: .35, s: .1, color: pick(['#ffe27a', '#ffb347']), k: 2 }); }
-    const px = this.x; if (!this.own) { this.x = damp(this.x, lx(this.lane), 13, dt); R.g.position.x = this.x; R.hop = this.y; } R.lean = damp(R.lean, clamp((this.x - px) / max(dt, .001) / 16, -1, 1), 14, dt); R.v = damp(R.v, this.stand ? 0 : clamp(this.v / 15, 0, 1.15), 6, g); R.air = damp(R.air || 0, this.y > .3 ? 1 : 0, 16, g); R.sl = damp(R.sl || 0, this.sl > 0 ? 1 : 0, 18, g); R.update(g, T);
-    if (this.ctl) { this.lookAt -= g; if (this.lookAt < 0 && this.y === 0 && this.sl <= 0) { this.lookAt = rnd(6, 10); R.look(); } this.grr -= g; if (this.grr < 0) { this.grr = rnd(4.5, 8); snd.growl(this.near()); } }
+    const px = this.x; if (!this.own) { this.x = damp(this.x, lx(this.lane), 13, dt); R.g.position.x = this.x; R.hop = this.y; } R.lean = damp(R.lean, clamp((this.x - px) / max(dt, .001) / 16, -1, 1), 14, dt); R.v = damp(R.v, this.stand ? 0 : clamp(this.v / 15, 0, 1.15), 6, g); R.air = damp(R.air || 0, this.y > .3 || this.fly && !this.hang ? 1 : 0, 16, g); R.sl = damp(R.sl || 0, this.sl > 0 ? 1 : 0, 18, g); R.update(g, T);
+    if (this.hang) { R.legs.forEach((l, i) => { l.rotation.x = Math.sin(T * 34 + i * PI) * 1.2; }); }
+    if (this.ctl) { this.lookAt -= g; if (this.lookAt < 0 && this.y === 0 && this.sl <= 0) { this.lookAt = rnd(5.5, 9); if (R.look()) snd.yelp(); } this.grr -= g; if (this.grr < 0) { this.grr = rnd(4.5, 8); snd.growl(this.near()); } }
     // голем: майже завжди за кадром, тож його видає тінь, тремтіння й звук
-    this.inv = max(0, this.inv - g); if (this.tired > 0) { this.tired -= g; if (this.tired <= 0) this.gzT = FAR; } this.gz = damp(this.gz, this.gzT, 2.2, g); this.gx = damp(this.gx, this.x * .5, 1.6, g); G.root.position.set(this.gx, 0, -this.gz); G.update(g, T, this.v);
+    this.inv = max(0, this.inv - g); if (this.tired > 0) { this.tired -= g; if (this.tired <= 0) this.gzT = FAR; } this.gz = damp(this.gz, this.gzT, 2.2, g); this.gx = damp(this.gx, this.x * .5, 1.6, g); if (!this.gOwn) { const q = this.free ? 0 : this.w.turn; G.root.position.set(this.gx, 0, -max(this.gz, q * (this.orb.R + 11))); } G.update(g, T, this.v);
     this.smk -= g; if (this.smk < 0) { this.smk = .16; if (this.orb.a < 1.6 || this.free) { const p = G.at('stack'); if (this.stage.tier > 0) this.fx.smoke(p, 1, 2.2, '#a9b52a', 5); } if (this.v > 4 && this.y === 0) this.fx.parts.add(R.g.position.x + rnd(-.5, .5), .2, -.6, { vz: -this.v * .6, vy: rnd(2, 4), g: 14, l: .5, s: .14, color: pick(['#c9d80e', '#8d93a0']) }); }
     if (this.ctl) this.touchAll();
     for (let i = this.things.length - 1; i >= 0; i--) { const q = this.things[i]; q.v.y -= 24 * g; q.o.position.addScaledVector(q.v, g); q.o.position.z -= this.v * g; q.o.rotation.x += q.w * g; q.o.rotation.z += q.w * .6 * g; if (q.o.position.y < .9 && q.v.y < 0) { q.v.y *= -.4; q.v.x *= .6; q.v.z *= .6; q.w *= .5; q.o.position.y = .9; } if ((q.l -= g) < 0) { q.o.removeFromParent(); this.things.splice(i, 1); } }
@@ -59,11 +60,11 @@ async function title(a, b, s = 1.8) { const e = $('#gTitle'); e.innerHTML = `<b>
 function got(q) { const p = V(q.x, q.y, .3); if (q.k === 'o') { S.streak = stage.t - S.last < .5 ? S.streak + 1 : 0; S.last = stage.t; S.xp++; snd.orb(S.streak); F.fx.parts.burst(p.x, p.y, p.z, 4, ['#9ff4ff', '#29b8ff'], { v: 6, up: 2, g: 6, s: .12, l: .4, k: 1.6 }); count('#gXp'); } else { S.coins++; snd.coin(); F.fx.parts.burst(p.x, p.y, p.z, 8, ['#ffc928', '#fff1b0'], { v: 7, up: 3, g: 12, s: .14, l: .5, k: 1.6 }); count('#gCo'); } }
 /* удар: перший раз спіткнувся, вдруге поспіль — серце. Як у класичних раннерах */
 function stumble(q) {
-  const block = q.kind === 'block'; F.wreck(q); if (F.inv > 0) return; F.ru.trip = 1; F.v *= .55; snd.crash(); F.stage.shake(.7); F.ru.shm.uniforms.hit.value = .7; F.sl = 0;
+  const block = q.kind === 'block'; F.wreck(q); if (F.inv > 0) return; F.ru.trip = 1; F.v *= .55; snd.crash(); F.stage.shake(.7); F.sl = 0;
   if (F.tired > 0 || block) return hurt(block ? 'Просто в контейнер!' : 'Голем наздогнав!'); F.tired = 9; F.gzT = 12.5; F.inv = .7; F.lookAt = .5; snd.growl(.8); say(S.warned ? 'Голем близько!' : 'Голем близько! Ще раз — і мінус серце', 'warn', 2000); S.warned = true;
 }
 function hurt(why, c = 'no') {
-  if (S.hp <= 0) return; S.hp--; F.inv = 1.6; F.tired = 5; F.gzT = 11; F.ru.trip = 1; const u = F.ru.shm.uniforms; u.hit.value = 1; u.c.value.set(S.hp <= 1 ? '#ff4a2a' : S.hp <= 3 ? '#ff9a1a' : '#ffd21a'); u.k.value = .14 + .09 * S.hp; F.stage.shake(1.1); F.lookAt = .7; el.classList.remove('hurt'); void el.offsetWidth; el.classList.add('hurt'); audio.fx('me1', { alt: 'hurt' }); audio.fx('roar1', { v: .6, r: .72, alt: 'roar' }); hud(); if (why) say(why, c, 2200); if (S.hp <= 0) over();
+  if (S.hp <= 0) return; S.hp--; F.inv = 1.6; F.tired = 5; F.gzT = 11; F.ru.trip = 1; const u = F.ru.shm.uniforms; u.hit.value = 1; u.c.value.set(S.hp <= 1 ? '#ff4a2a' : S.hp <= 3 ? '#ff9a1a' : '#ffd21a'); F.stage.shake(1.1); F.lookAt = .7; el.classList.remove('hurt'); void el.offsetWidth; el.classList.add('hurt'); audio.fx('me1', { alt: 'hurt' }); audio.fx('roar1', { v: .6, r: .72, alt: 'roar' }); hud(); if (why) say(why, c, 2200); if (S.hp <= 0) over();
 }
 /* ---------- питання: плашка наповнюється жовтою рідиною й вибухає, коли робот добігає до воріт ---------- */
 const card = $('#gCard'), liq = $('.liq', card);
@@ -81,7 +82,7 @@ function ask(q, practice) {
   });
 }
 async function good(q) {
-  S.right++; S.done++; audio.sfx('ok'); F.ru.shm.uniforms.hit.value = .4; F.fx.ring(V(F.x, 1.8, .5), '#c8ff3a', 6, .4); F.tired = 0; F.gzT = FAR + 2; F.vT = Math.min(21, F.vT + .7); say(`${q[1]}: ${q[2]}`, 'ok', 2300);
+  S.right++; S.done++; audio.sfx('ok'); F.fx.ring(V(F.x, 1.8, .5), '#c8ff3a', 6, .4); F.tired = 0; F.gzT = FAR + 2; F.vT = Math.min(21, F.vT + .7); say(`${q[1]}: ${q[2]}`, 'ok', 2300);
   // голем влітає у ворота позаду: чути удар, а зірвана плита летить повз камеру вперед
   stage.after(.75, () => { snd.crash(); audio.impact(S.done / HITS, 1.3, S.done); F.stage.shake(.9); F.go.hit = 1; const p = F.go.strip(F.scene), f = F.go.flying[F.go.flying.length - 1]; if (p && f) { f.b.position.z = -12; f.b.position.y = 7.5; f.v.set(rnd(3, 6) * (Math.random() < .5 ? -1 : 1), 8, 50); } hud(); });
 }
@@ -99,30 +100,41 @@ async function section(n) {
 }
 async function intro() {
   el.classList.add('cine'); F.stand = true; F.v = F.vT = 0; F.go.run = 0; F.go.pose = 'idle'; F.cut(V(-7, 2.4, 9), V(0, 5, -12), .8, V(-5, 2, 6), V(0, 7, -18)); F.ru.g.rotation.y = PI; await wait(.9);
-  F.go.pose = 'roar'; audio.fx('roar1', { v: 1.1, r: .7, alt: 'roar' }); F.stage.shake(1.1); await wait(.6); F.go.beat = 1; for (let i = 0; i < 6; i++) { audio.fx('hit', { v: .45, r: .8 }); F.stage.shake(.35); F.fx.flash(F.go.at('core'), ACID, 9, .2, .7); await wait(.24); } F.go.beat = 0; F.ru.emo('shock');
+  F.go.pose = 'roar'; audio.fx('roar1', { v: 1.1, r: .7, alt: 'roar' }); F.stage.shake(1.1); await wait(.6); F.go.beat = 1; for (let i = 0; i < 6; i++) { audio.fx('hit', { v: .45, r: .8 }); F.stage.shake(.35); F.fx.flash(F.go.at('core'), ACID, 9, .2, .7); await wait(.24); } F.go.beat = 0; F.ru.face('bulge', 3);
   stage.tween(.45, k => { F.ru.g.rotation.y = PI * (1 - k); }); await start(true);
 }
 /* робот біжить на камеру, голем за ним; потім камера облітає збоку й стає за спину */
 async function start(first) {
-  F.free = false; F.go.pose = 'idle'; F.stand = false; F.vT = 16; F.gzT = 15; await wait(first ? .3 : .1); F.go.run = 1; audio.music(2); if (first) await title('Хвиля 1 · Тікай!', 'Знайди ворота з правильним типом даних', 2); else await wait(.9); F.swing(true, 1.5); F.gzT = FAR; await wait(1.15); F.ru.emo(); el.classList.remove('cine'); F.ctl = true; if (first) say(touch ? 'Свайп ліворуч чи праворуч — змінити смугу' : '← → або A D — змінити смугу', 'hint', 1900); await wait(.5);
+  F.free = false; F.go.pose = 'idle'; F.stand = false; F.vT = 16; F.gzT = 15; await wait(first ? .3 : .1); F.go.run = 1; audio.music(2); if (first) await title('Хвиля 1 · Тікай!', 'Знайди ворота з правильним типом даних', 2); else await wait(.9); F.swing(true, 1.5); F.gzT = FAR; await wait(1.15); el.classList.remove('cine'); F.ctl = true; if (first) say(touch ? 'Свайп ліворуч чи праворуч — змінити смугу' : '← → або A D — змінити смугу', 'hint', 1900); await wait(.5);
 }
+/* кроки позаду стихли… голем падає з неба попереду, проламує дорогу, і всі летять під землю */
 async function finale() {
-  F.ctl = false; F.co.clear(); el.classList.add('cine'); say('Попереду гора брухту!', 'warn', 2200); const M = F.w.mountain(); M.position.set(0, 0, 104); F.gzT = 12; F.vT = 20; F.lane = 1; await wait(1); F.w.back = -80; F.cut(V(-3.4, 9.5, -33), V(0, 4, 6), .9, V(-3.8, 7.6, -27), V(0, 4.6, 8)); stage.tween(2, k => { M.position.z = lerp(84, 13, k); }, { ease: k => k }); await wait(1.15);
-  F.own = true; const x0 = F.x, R = F.ru.g; stage.tween(.85, k => { R.position.set(lerp(x0, -4.4, k), 0, lerp(0, -3, k)); F.ru.hop = sin(k * PI) * 4.5; }, { ease: k => k }); stage.tween(.85, k => { F.gzT = F.gz = lerp(12, -3, k); }, { ease: k => k * k }); await wait(.6); F.slowT = .3; await wait(.3); F.slowT = 1;
-  F.vT = F.v = 0; F.stand = true; F.go.run = 0; F.go.pose = 'slam'; F.go.hit = 1.2; F.fx.boom(V(0, 5, 7), 2.4); F.fx.ring(V(0, .2, 5), ACID, 16, .8, true); F.stage.shake(2.4); audio.fx('explode', { v: 1.1, alt: 'boom', duck: .3 }); while (F.go.strip(F.scene));
-  for (let i = 0; i < 16; i++) { const o = F.w.barrel(rnd(-3, 3), rnd(7, 13), rnd(4, 9)); F.things.push({ o, v: V(rnd(-9, 9), rnd(4, 15), rnd(-14, 1)), w: rnd(-7, 7), l: 9 }); } for (let i = 0; i < 5; i++) stage.after(.25 + i * .28, () => { F.fx.boom(V(rnd(-5, 5), rnd(3, 9), rnd(1, 5)), rnd(.6, 1.1)); F.stage.shake(.5); audio.fx('boom', { v: .5 }); });
-  F.go.pose = 'daze'; F.go.eye = .12; stage.tween(1, k => { F.go.root.rotation.y = PI * k; F.gzT = lerp(-3, -1.5, k); }, { ease: ease.io, delay: .5 }); await wait(1.4); F.ru.emo('gg'); R.position.set(F.tall ? 1.6 : -4.6, 0, -8.5); R.rotation.y = PI; F.cut(F.tall ? V(0, 5.5, -25) : V(-1, 4.6, -21), V(0, 5, 0), .7, F.tall ? V(0, 4.6, -22.5) : V(-1, 3.8, -18), V(0, 4.9, 0)); await wait(2); audio.reward();
-  panel(`<small>Хвилю 1 пройдено</small><h2>Голем у купі брухту!</h2>${loot()}<p>Правильних воріт: <b>${S.right} з ${S.total}</b><br>Ухилянь від променя: <b>${S.dodge} з ${S.beams}</b><br>Сердець лишилось: <b>${S.hp}</b></p><p class="dim">Далі буде «Бочкопад»: голем вилізе на цю гору.</p>`, [['Ще раз', () => fight()], ['Вийти', exit]]);
+  const G = F.go, R = F.ru, P = F.ru.g; F.ctl = false; F.co.clear(); snd.stop(); el.classList.add('cine'); F.lane = 1; F.tired = 0; F.gzT = FAR + 30; G.run = 0; G.root.visible = false; audio.music(0); await wait(1); say('Кроки стихли…', 'warn', 1700); await wait(.5); R.look(1.5, 'denial'); await wait(1.55);
+  // тінь росте попереду
+  const sh = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0, depthWrite: false })); sh.rotation.x = -PI / 2; sh.position.set(0, .08, 24); F.scene.add(sh); snd.fall(1.05); F.vT = 7; stage.tween(1.05, k => { sh.scale.setScalar(1.5 + 5 * k); sh.material.opacity = .65 * k; }, { ease: k => k * k }); await wait(.55);
+  F.gOwn = true; G.root.visible = true; G.root.rotation.y = PI; G.pose = 'fall'; G.speed = 30; stage.tween(.5, k => { G.root.position.set(0, lerp(70, 0, k), 24); }, { ease: k => k * k }); await wait(.5);
+  sh.removeFromParent(); F.v = F.vT = 0; F.stand = true; G.pose = 'slam'; G.speed = 0; while (G.strip(F.scene)); F.stage.shake(2.2); F.fx.ring(V(0, .3, 22), ACID, 18, .7, true); F.fx.smoke(V(0, 1, 20), 6, 4); audio.fx('explode', { v: 1, alt: 'boom', duck: .3 }); snd.step(1); hud(); await wait(.5);
+  R.look(1.7, 'bulge'); await wait(.75); G.pose = 'roar'; audio.fx('roar1', { v: 1.1, r: .7, alt: 'roar' }); F.stage.shake(.9); await wait(1.05); G.pose = 'wind'; G.speed = 14; await wait(.5); G.pose = 'slam'; G.speed = 34; await wait(.13);
+  // пролом
+  F.w.crack(); F.w.collapse(20); F.stage.shake(2.6); F.fx.boom(V(0, 1, 15), 2); snd.crumble(2.6); audio.fx('explode', { v: 1.1, alt: 'boom', duck: .3 }); for (let i = 0; i < 9; i++) stage.after(i * .1, () => { F.fx.smoke(V(rnd(-4, 4), .5, 18 - i * 3), 2, 3, '#8a8f74'); F.fx.parts.burst(rnd(-4, 4), .5, 18 - i * 3, 9, ['#3a3f4c', '#ffc60a', '#8d93a0'], { v: 10, up: 8, g: 24, s: .4, l: 1 }); });
+  G.pose = 'fall'; G.speed = 8; stage.tween(2.4, k => { G.root.position.y = -75 * k; G.root.rotation.x = -.5 * k; G.root.rotation.z = .4 * k; }, { ease: k => k * k, delay: .15 });
+  // робот ще мить висить у повітрі, як у мультиках
+  F.own = true; F.stand = false; F.fly = true; F.cut(F.camera.position.clone(), V(0, F.orb.ly, 10), 1.6, V(0, F.tall ? 13 : 10.5, -8.5), V(0, -2, 3.5)); R.v = 1.2; F.hang = true; await wait(1); R.look(1.25, 'oops'); await wait(1.15); F.hang = false; snd.slip(); R.face('scream', 3); const y0 = R.hop; stage.tween(1.5, k => { R.hop = y0 - 62 * k; P.rotation.x = -.9 * k; P.rotation.z = .5 * sin(k * 9); F.cam.tp.y = lerp(F.tall ? 13 : 10.5, -34, k); F.cam.tl.y = lerp(-2, -70, k); F.cam.k = 5; }, { ease: k => k * k }); await wait(.95); fade(true, .45); await wait(.6);
+  S.w1 = { xp: S.xp, coins: S.coins, right: S.right, total: S.total }; await sewer(false);
 }
+const fade = (v, d = .4) => { const e = $('#gFade'); e.style.transitionDuration = d + 's'; e.className = v ? 'on' : ''; };
+/* хвиля 2 живе у wave2.js: своя сцена, своя фізика, спільні сердечка, лічильники й плашка */
+let W2 = null; const pad = $('#gPadL');
+async function sewer(tower) { const id = ++run; F = null; S.ask = null; S.wave = 2; card.hidden = true; $('#gPanel').hidden = true; await wave2({ id, alive: () => id === run, stop: () => ++run, tower, S, el, card, stage, audio, snd, say, hud, count, title, panel, fade, wait, esc, CALM, touch, HEARTS, HITS, set: g => { W2 = g; }, again: t => sewer(t), exit, loot }); }
 const loot = () => `<p class="loot"><span class="xp">+${S.xp} досвіду</span><span class="co">+${S.coins} Байтсів</span></p>`;
 async function over() {
-  const id = ++run, go = () => id === run; S.ask = null; card.hidden = true; snd.stop(); F.co.aim([], 1, 0); F.ctl = false; F.co.clear(); el.classList.add('cine'); F.marks = []; audio.music(0); F.slowT = .45; F.ru.emo('shock'); F.swing(false, 1); F.gzT = 9.5; F.tired = 0; await wait(.8); if (!go()) return; F.slowT = 1; F.vT = 0; F.stand = true; F.go.run = 0; F.go.pose = 'roar'; audio.fx('roar1', { v: 1.1, r: .7, alt: 'roar' }); F.ru.emo('ko'); await wait(1.3);
+  const id = ++run, go = () => id === run; S.ask = null; card.hidden = true; snd.stop(); F.co.aim([], 1, 0); F.ctl = false; F.co.clear(); el.classList.add('cine'); F.marks = []; audio.music(0); F.slowT = .45; F.ru.face('scream', 2.2); F.swing(false, 1); F.gzT = 9.5; F.tired = 0; await wait(.8); if (!go()) return; F.slowT = 1; F.vT = 0; F.stand = true; F.go.run = 0; F.go.pose = 'roar'; audio.fx('roar1', { v: 1.1, r: .7, alt: 'roar' }); F.ru.face('stars', 99); await wait(1.3);
   panel(`<small>Хвиля 1</small><h2>Голем наздогнав</h2>${loot()}<p>Зірвано бронеплит: <b>${S.done} з ${HITS}</b></p><p class="dim">Двічі поспіль спіткнувся — мінус серце. Промінь і хибні ворота теж забирають серце.</p>`, [['Ще раз', () => fight(true)], ['Вийти', exit]]);
 }
 function panel(h, bs) { const p = $('#gPanel'); p.innerHTML = `<div role="dialog" aria-modal="true">${h}<div class="r"></div></div>`; bs.forEach(([t, f], i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.className = i ? 'alt' : ''; b.onclick = f; $('.r', p).append(b); }); p.hidden = false; $('button', p).focus({ preventScroll: true }); }
-async function fight(skip) {
-  const id = ++run; try { audio.wake(); snd.init(); } catch {} $('#gPanel').hidden = true; el.hidden = false; document.documentElement.classList.add('fighting'); el.classList.remove('hurt', 'cine'); card.hidden = true; $('#gTitle').className = ''; $('#gSay').className = ''; CALM = $('#calm').checked ? 1.5 : 1;
-  Object.assign(S, { hp: HEARTS, done: 0, right: 0, total: 0, dodge: 0, beams: 0, ask: null, xp: 0, coins: 0, streak: 0, last: -9, warned: false }); stage = stage || new Stage($('#gCv')); stage.paused = false; F = new Chase(); stage.play(F); hud();
+async function fight(skip, second) {
+  const id = ++run; W2 = null; S.wave = 1; fade(false, 0); el.classList.remove('w2', 'climb'); try { audio.wake(); snd.init(); } catch {} $('#gPanel').hidden = true; el.hidden = false; document.documentElement.classList.add('fighting'); el.classList.remove('hurt', 'cine'); card.hidden = true; $('#gTitle').className = ''; $('#gSay').className = ''; CALM = $('#calm').checked ? 1.5 : 1;
+  Object.assign(S, { hp: HEARTS, done: 0, right: 0, total: 0, dodge: 0, beams: 0, ask: null, xp: 0, coins: 0, streak: 0, last: -9, warned: false }); stage = stage || new Stage($('#gCv')); stage.paused = false; if (second) { el.classList.add('cine'); return sewer(second === 'tower'); } F = new Chase(); stage.play(F); hud();
   if (skip) { el.classList.add('cine'); F.gz = F.gzT = 17; F.v = 10; await start(false); } else await intro(); if (id !== run) return;
   let n = skip ? 1 : 0, practice = !skip; while (S.done < HITS) {
     await section(n++); if (id !== run) return; if (S.done === HITS - 1) stage.tween(1.5, k => { F.w.rage.value = k; });
@@ -130,14 +142,17 @@ async function fight(skip) {
   }
   await wait(.9); if (id === run) await finale();
 }
-function exit() { run++; audio.music(-1); audio.stop(); snd.stop(); stage && stage.stop(); el.hidden = true; document.documentElement.classList.remove('fighting'); $('#start').focus(); }
-function pause(v) { if (!stage || el.hidden || !$('#gPanel').hidden && v) return; stage.paused = v; snd.hold(v); if (v) { audio.hold(); panel('<h2>Пауза</h2>', [['Продовжити', () => pause(false)], ['Вийти', () => { snd.hold(false); exit(); }]]); } else { $('#gPanel').hidden = true; audio.unhold(); } }
+function exit() { run++; W2 = null; fade(false, 0); el.classList.remove('w2', 'climb'); audio.music(-1); audio.stop(); snd.stop(); stage && stage.stop(); el.hidden = true; document.documentElement.classList.remove('fighting'); $('#start').focus(); }
+function pause(v) { if (!stage || el.hidden || !$('#gPanel').hidden && v) return; stage.paused = v; snd.hold(v); W2 && W2.release(); if (v) { audio.hold(); panel('<h2>Пауза</h2>', [['Продовжити', () => pause(false)], ['Вийти', () => { snd.hold(false); exit(); }]]); } else { $('#gPanel').hidden = true; audio.unhold(); } }
 /* ---------- керування: свайпи (спрацьовують ще під час руху пальця), стрілки, WASD ---------- */
 function act(a) { if (!F || !F.ctl || stage.paused || el.hidden) return; if (a === 'u') F.jump(); else if (a === 'd') F.slide(); else { const n = clamp(F.lane + (a === 'r' ? 1 : -1), 0, 2); if (n !== F.lane) { F.lane = n; snd.lane(); } } }
-addEventListener('keydown', e => { if (el.hidden) return; if (e.key === 'Escape') { if (!e.repeat) pause(!stage.paused); return; } if (!$('#gPanel').hidden) return; const a = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', Space: 'u', ArrowDown: 'd', KeyS: 'd' }[e.code]; if (a) { e.preventDefault(); if (!e.repeat) act(a); } });
+addEventListener('keydown', e => { if (el.hidden) return; if (W2 && $('#gPanel').hidden && !stage.paused && W2.key(e.code, true, e.repeat)) { e.preventDefault(); return; } if (e.key === 'Escape') { if (!e.repeat) pause(!stage.paused); return; } if (!$('#gPanel').hidden) return; const a = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', Space: 'u', ArrowDown: 'd', KeyS: 'd' }[e.code]; if (a) { e.preventDefault(); if (!e.repeat) act(a); } });
+addEventListener('keyup', e => { W2 && W2.key(e.code, false); });
 let sw = null; el.addEventListener('pointerdown', e => { if (e.target.closest('button,#gPanel')) return; sw = { x: e.clientX, y: e.clientY, id: e.pointerId }; }); addEventListener('pointermove', e => { if (!sw || e.pointerId !== sw.id || sw.done) return; const x = e.clientX - sw.x, y = e.clientY - sw.y; if (max(abs(x), abs(y)) < 26) return; sw.done = true; act(abs(x) > abs(y) ? x > 0 ? 'r' : 'l' : y > 0 ? 'd' : 'u'); }); ['pointerup', 'pointercancel'].forEach(n => addEventListener(n, () => { sw = null; }));
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
-const sb = () => { $('#gSnd').setAttribute('aria-pressed', audio.on); $('#gSnd').setAttribute('aria-label', audio.on ? 'Вимкнути звук' : 'Увімкнути звук'); }; $('#gSnd').onclick = () => { audio.toggle(); if (!audio.on) snd.stop(); sb(); }; sb(); $('#gP').onclick = () => pause(true); $('#start').onclick = () => fight(); $('#start').disabled = false;
+const sb = () => { $('#gSnd').setAttribute('aria-pressed', audio.on); $('#gSnd').setAttribute('aria-label', audio.on ? 'Вимкнути звук' : 'Увімкнути звук'); }; $('#gSnd').onclick = () => { audio.toggle(); if (!audio.on) snd.stop(); sb(); }; sb(); $('#gP').onclick = () => pause(true); $('#start').onclick = () => fight(); $('#start').disabled = false; $('#start2').onclick = () => fight(false, true); $('#start2').disabled = false;
+/* кнопки платформера: лівий блок — рух (палець можна перетягувати між стрілками), правий — стрибок і драбина */
+{ const dir = e => { const r = pad.getBoundingClientRect(), d = e.type === 'pointerup' || e.type === 'pointercancel' ? 0 : e.clientX < r.left + r.width / 2 ? -1 : 1; pad.dataset.d = d; W2 && (W2.inp.x = d); }; let id = null; pad.addEventListener('pointerdown', e => { id = e.pointerId; try { pad.setPointerCapture(id); } catch {} dir(e); }); ['pointermove', 'pointerup', 'pointercancel'].forEach(n => pad.addEventListener(n, e => { if (e.pointerId !== id) return; dir(e); if (n !== 'pointermove') id = null; })); const J = $('#gJump'); J.addEventListener('pointerdown', e => { e.preventDefault(); W2 && W2.jump(true); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => J.addEventListener(n, () => W2 && W2.jump(false))); $('#gUp').addEventListener('pointerdown', e => { e.preventDefault(); W2 && W2.climb(); }); el.addEventListener('contextmenu', e => e.preventDefault()); }
 /* для тесту: вдягнути будь-який костюм */
 { const R = window.In4Robot.COSTUMES, s = $('#bot'); for (const k in R) s.add(new Option(R[k].name, k)); s.onchange = () => { window.__bot = s.value === 'me' ? null : { costume: s.value || null }; }; }
-window.__golem = { S, get F() { return F; }, get stage() { return stage; }, fight, act, LEVELS, lx };
+window.__golem = { S, get F() { return F; }, get W2() { return W2; }, get run() { return run; }, finale: () => finale(), get stage() { return stage; }, fight, act, LEVELS, lx };
